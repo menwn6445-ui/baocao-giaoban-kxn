@@ -186,7 +186,7 @@ function renderSlide() {
     }
 
     case 4:
-      html = `${hnTitle(4, 'III. Tình hình nội kiểm – Hạ tầng / CNTT', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
+      html = `${hnTitle(4, 'III. Báo cáo nhanh tình hình QLCL – Nội kiểm', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
         <div class="hn-body">
           <div class="hn-card flush">
             <table class="hn-table compact qct">
@@ -204,7 +204,7 @@ function renderSlide() {
       break;
 
     case 5:
-      html = `${hnTitle(5, 'III. Kho máu', `${m.totalTui} túi · ${fmtNum(m.totalMl)} ml`)}
+      html = `${hnTitle(5, 'III. QLCL – Kho máu', `${m.totalTui} túi · ${fmtNum(m.totalMl)} ml`)}
         <div class="hn-body">
           <div class="hn-grid hn-split2" style="flex:1;min-height:0">
             <div class="hn-card flush">

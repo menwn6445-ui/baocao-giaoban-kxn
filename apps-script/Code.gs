@@ -15,12 +15,15 @@
  *  4. Sao chép URL dạng https://script.google.com/macros/s/.../exec
  *     → dán vào website: Cài đặt CSDL › URL Web App (+ nhập Mã truy cập).
  *
+ * Trang tính "KhoaNgay": các ngày Admin CSDL đã khóa (máy chủ chặn mọi thao tác ghi / xóa ngày đó).
  * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab5),
  * nên nhiều máy nhập các mục khác nhau trong cùng ngày không ghi đè lẫn nhau.
  * Khi sửa code này, cần Triển khai → Quản lý triển khai → Chỉnh sửa → Phiên bản mới.
  */
-const MA_TRUY_CAP = 'doi-ma-nay';   // ← ĐỔI thành mã bí mật của Khoa
+const MA_TRUY_CAP = 'doi-ma-nay';   // ← ĐỔI thành mã bí mật của Khoa (nhân viên nhập liệu)
+const MA_ADMIN = 'doi-ma-admin';    // ← ĐỔI thành mã Admin CSDL (chỉ người được quyền KHÓA / MỞ KHÓA ngày báo cáo)
 const SHEET_NAME = 'DB_GiaoBan';
+const LOCK_SHEET = 'KhoaNgay';
 const VALID_TABS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,6 +37,33 @@ function getSheet_() {
     sh.getRange('A:A').setNumberFormat('@');
   }
   return sh;
+}
+
+function getLockSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(LOCK_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LOCK_SHEET);
+    sh.appendRow(['Ngay', 'KhoaLuc', 'NguoiKhoa']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@');
+  }
+  return sh;
+}
+
+/* { 'YYYY-MM-DD': { at, by } } các ngày đã khóa */
+function readLocks_() {
+  const values = getLockSheet_().getDataRange().getValues();
+  const out = {};
+  for (let i = 1; i < values.length; i++) {
+    const d = dateCell_(values[i][0]);
+    if (DATE_RE.test(d)) out[d] = { at: values[i][1] instanceof Date ? values[i][1].toISOString() : String(values[i][1] || ''), by: String(values[i][2] || '') };
+  }
+  return out;
+}
+
+function isAdmin_(k) {
+  return MA_ADMIN !== 'doi-ma-admin' && String(k || '') === MA_ADMIN;
 }
 
 function json_(obj) {
@@ -58,7 +88,7 @@ function dateCell_(v) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!checkKey_(p.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
-  if (p.action === 'ping') return json_({ ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName() });
+  if (p.action === 'ping') return json_({ ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName(), admin: isAdmin_(p.adminKey) });
 
   const from = DATE_RE.test(p.from || '') ? p.from : (DATE_RE.test(p.ngay || '') ? p.ngay : '');
   const to = DATE_RE.test(p.to || '') ? p.to : from;
@@ -76,7 +106,9 @@ function doGet(e) {
       if (!updated[d] || t > updated[d]) updated[d] = t;
     } catch (err) { /* bỏ qua dòng lỗi */ }
   }
-  return json_({ ok: true, from: from, to: to, reports: reports, updated: updated });
+  const allLocks = readLocks_(), locks = {};
+  Object.keys(allLocks).forEach(function (d) { if (d >= from && d <= to) locks[d] = allLocks[d]; });
+  return json_({ ok: true, from: from, to: to, reports: reports, updated: updated, locks: locks });
 }
 
 /**
@@ -91,6 +123,21 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     if (!checkKey_(body.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
     if (!DATE_RE.test(body.ngay || '')) return json_({ ok: false, error: 'Sai ngày' });
+
+    /* Khóa / mở khóa ngày: chỉ Admin CSDL */
+    if (body.action === 'lock' || body.action === 'unlock') {
+      if (!isAdmin_(body.adminKey)) return json_({ ok: false, error: 'Không có quyền Admin CSDL' });
+      const ls = getLockSheet_();
+      const lv = ls.getDataRange().getValues();
+      for (let i = lv.length - 1; i >= 1; i--) if (dateCell_(lv[i][0]) === body.ngay) ls.deleteRow(i + 1);
+      if (body.action === 'lock') ls.appendRow([body.ngay, new Date(), String(body.nguoi || 'Admin CSDL')]);
+      return json_({ ok: true, ngay: body.ngay, locked: body.action === 'lock', lock: readLocks_()[body.ngay] || null });
+    }
+
+    /* Ngày đã khóa: chặn mọi thao tác thêm / sửa / xóa */
+    const lk = readLocks_()[body.ngay];
+    if (lk) return json_({ ok: false, locked: true, lock: lk, error: 'Ngày ' + body.ngay + ' đã bị khóa – không thể thêm, sửa hoặc xóa' });
+
     const sh = getSheet_();
     const values = sh.getDataRange().getValues();
 

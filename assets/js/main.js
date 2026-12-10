@@ -18,6 +18,12 @@ function getCurrentReport() { return getReport(currentDate); }
 /* ---------- Persistence ---------- */
 /* Mỗi lần sửa: lưu nháp trên máy + đánh dấu mục chưa lưu. Bấm 💾 Lưu để ghi lên CSDL chung (db.js). */
 function persistDB(changedTabKey = null) {
+  if (changedTabKey && isLocked(currentDate)) {
+    /* Ngày đã khóa: không ghi nhận thay đổi, nạp lại dữ liệu đã lưu */
+    showToast(`🔒 Ngày ${formatDateVN(currentDate)} đã khóa – không thể sửa`);
+    fetchMonths([currentDate.slice(0, 7)], { force: true }).then(() => renderCurrentView());
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
     if (changedTabKey) markDirty(currentDate, changedTabKey);
@@ -57,7 +63,7 @@ function renderCurrentView() {
   switch (currentView) {
     case 'dashboard': renderDashboard(); break;
     case 'entry': renderAllEntryViews(); break;
-    case 'iso': renderISOForm(); break;
+    case 'iso': renderISOForm(); applyLockState(); break;
     case 'history': renderHistory(); break;
     case 'settings': renderSettingsView(); break;
   }
@@ -66,6 +72,7 @@ function renderCurrentView() {
 function setDate(iso) {
   if (!iso) return;
   currentDate = iso;
+  freshenReport(iso);
   document.getElementById('report-date').value = iso;
   if (slidesOpen) { updateSlideHash(); renderSlide(); }
   renderCurrentView();
@@ -104,6 +111,7 @@ function showToast(msg) {
 window.addEventListener('DOMContentLoaded', () => {
   loadAppState();
   loadDirty();
+  Object.keys(reportsDB).forEach(freshenReport);
 
   document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
   document.addEventListener('click', e => {
@@ -137,6 +145,11 @@ window.addEventListener('DOMContentLoaded', () => {
   routeFromHash();
   syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
 });
+
+/* Đang mở form: 60 giây kiểm tra 1 lần (ngày vừa bị khóa, số liệu máy khác vừa lưu) */
+setInterval(() => {
+  if (dbUrl() && document.visibilityState === 'visible' && currentView === 'entry') syncAround(currentDate, { force: true });
+}, 60000);
 
 /* Quay lại cửa sổ → cập nhật dữ liệu mới các máy khác đã lưu */
 document.addEventListener('visibilitychange', () => {

@@ -15,8 +15,35 @@ function persistSynced() { localStorage.setItem(STORAGE_KEY_SYNCED, JSON.stringi
 /* Ngày chỉ có trên máy này, chưa từng lưu lên CSDL */
 const isLocalOnly = d => Boolean(dbUrl()) && !syncedDates.has(d) && reportHasData(reportsDB[d]) && !isSampleReport(reportsDB[d]);
 
+/* ---------- Khóa ngày (Admin CSDL) ---------- */
+const STORAGE_KEY_LOCKS = 'kxn_hnh_giaoban_v3_locks';
+let lockedDates = {};           // { 'YYYY-MM-DD': { at, by } } – theo CSDL
+const isLocked = d => Boolean(dbUrl() && lockedDates[d]);
+const isDbAdmin = () => Boolean(dbUrl() && appConfig.dbAdminKey && appConfig._isAdmin);
+function persistLocks() { localStorage.setItem(STORAGE_KEY_LOCKS, JSON.stringify(lockedDates)); }
+function lockText(d) {
+  const l = lockedDates[d];
+  if (!l) return '';
+  const t = l.at ? new Date(l.at) : null;
+  return `Đã khóa${l.by ? ' bởi ' + l.by : ''}${t && !isNaN(t) ? ' lúc ' + t.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + t.toLocaleDateString('vi-VN') : ''}`;
+}
+/* Cập nhật danh sách khóa trong khoảng ngày; ngày vừa bị khóa → hủy thay đổi chưa lưu của ngày đó */
+function applyLocks(from, to, locks) {
+  if (!locks) return [];
+  const newly = [];
+  Object.keys(lockedDates).forEach(d => { if (d >= from && d <= to && !locks[d]) delete lockedDates[d]; });
+  Object.entries(locks).forEach(([d, l]) => {
+    if (!lockedDates[d]) newly.push(d);
+    lockedDates[d] = l;
+    if (isDirty(d)) { delete dirtyTabs[d]; persistDirty(); }
+  });
+  persistLocks();
+  return newly;
+}
+
 function loadDirty() {
   loadSynced();
+  try { lockedDates = JSON.parse(localStorage.getItem(STORAGE_KEY_LOCKS) || '{}') || {}; } catch { lockedDates = {}; }
   try { dirtyTabs = JSON.parse(localStorage.getItem(STORAGE_KEY_DIRTY) || '{}') || {}; } catch { dirtyTabs = {}; }
 }
 function persistDirty() { localStorage.setItem(STORAGE_KEY_DIRTY, JSON.stringify(dirtyTabs)); }
@@ -42,8 +69,29 @@ async function dbPost(body) {
     body: JSON.stringify({ ...body, key: appConfig.dbKey || '' })
   });
   const json = await res.json();
-  if (!json.ok) throw new Error(json.error || 'Lỗi CSDL');
+  if (!json.ok) throw Object.assign(new Error(json.error || 'Lỗi CSDL'), { locked: json.locked, lock: json.lock });
   return json;
+}
+
+/* Máy chủ báo ngày đã khóa → ghi nhận, hủy thay đổi chưa lưu, tải lại bản trên CSDL */
+async function handleLockedDay(date, lock) {
+  lockedDates[date] = lock || { at: '', by: '' };
+  persistLocks();
+  const lost = isDirty(date);
+  delete dirtyTabs[date]; persistDirty();
+  await fetchMonths([date.slice(0, 7)], { force: true });
+  if (date === currentDate) renderCurrentView();
+  updateSaveState();
+  showToast(`🔒 Ngày ${formatDateVN(date)} đã bị Admin CSDL khóa – không thể thêm / sửa / xóa.${lost ? ' Thay đổi chưa lưu không được ghi.' : ''}`);
+}
+
+async function setDayLock(date, lock) {
+  const json = await dbPost({ ngay: date, action: lock ? 'lock' : 'unlock', adminKey: appConfig.dbAdminKey || '', nguoi: 'Admin CSDL' });
+  if (json.locked) lockedDates[date] = json.lock || { at: new Date().toISOString(), by: 'Admin CSDL' };
+  else delete lockedDates[date];
+  persistLocks();
+  if (json.locked && isDirty(date)) { delete dirtyTabs[date]; persistDirty(); }
+  return json.locked;
 }
 
 /* ---------- Lưu ---------- */
@@ -54,13 +102,16 @@ async function saveReport(date = currentDate) {
     showToast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} trên máy này. Chưa kết nối CSDL dùng chung (Cài đặt CSDL).`);
     return true;
   }
+  if (isLocked(date)) { showToast(`🔒 Ngày ${formatDateVN(date)} đã khóa – không thể lưu thay đổi`); return false; }
   if (dbBusy) return false;
   dbBusy = true;
   setSaveStatus('Đang lưu lên CSDL…');
   try {
     /* Lấy bản mới nhất của ngày trên CSDL trước: chỉ gửi mục đã sửa + mục CSDL chưa có
        (không ghi đè mục máy khác vừa lưu) */
-    const srvAll = (await dbGet({ action: 'range', from: date, to: date })).reports || {};
+    const pre = await dbGet({ action: 'range', from: date, to: date });
+    if (pre.locks && pre.locks[date]) { dbBusy = false; await handleLockedDay(date, pre.locks[date]); return false; }
+    const srvAll = pre.reports || {};
     const srv = srvAll[date] || {};
     const wasSynced = syncedDates.has(date);
     const merged = mergeRange(date, date, srvAll);
@@ -83,6 +134,7 @@ async function saveReport(date = currentDate) {
     return true;
   } catch (err) {
     console.warn(err);
+    if (err.locked) { dbBusy = false; await handleLockedDay(date, err.lock); return false; }
     updateSaveState(true);
     showToast(`❌ Chưa lưu được lên CSDL: ${err.message}. Dữ liệu vẫn giữ trên máy, bấm Lưu lại khi có mạng.`);
     return false;
@@ -135,7 +187,9 @@ async function fetchMonths(months, { force = false, quiet = true } = {}) {
     setSaveStatus('Đang tải từ CSDL…');
     const json = await dbGet({ action: 'range', from, to });
     todo.forEach(ym => loadedMonths.add(ym));
-    const changed = mergeRange(from, to, json.reports || {});
+    const newly = applyLocks(from, to, json.locks);
+    const changed = mergeRange(from, to, json.reports || {}) || newly.length > 0;
+    if (newly.includes(currentDate) && currentView === 'entry') showToast(`🔒 Ngày ${formatDateVN(currentDate)} vừa được Admin CSDL khóa – chỉ xem`);
     if (changed) localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
     updateSaveState();
     if (!quiet) showToast(`✅ Đã tải dữ liệu ${Object.keys(json.reports || {}).length} ngày từ CSDL dùng chung`);
@@ -152,13 +206,15 @@ async function fetchMonths(months, { force = false, quiet = true } = {}) {
 async function syncAround(date = currentDate, opts = {}) {
   const ym = date.slice(0, 7);
   const changed = await fetchMonths([prevMonth(ym), ym], opts);
-  const typing = currentView === 'entry' && document.activeElement && document.getElementById('view-entry').contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
+  const typing = !isLocked(date) && currentView === 'entry' && document.activeElement && document.getElementById('view-entry').contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
   if (changed && !typing) renderCurrentView();
   return changed;
 }
 
 async function dbPing() {
-  const json = await dbGet({ action: 'ping' });
+  const json = await dbGet({ action: 'ping', adminKey: appConfig.dbAdminKey || '' });
+  appConfig._isAdmin = Boolean(json.admin);
+  saveConfig();
   return json.sheet;
 }
 
@@ -172,11 +228,13 @@ async function pushAllToDB() {
   const dates = Object.keys(reportsDB).filter(d => reportHasData(reportsDB[d]) && !isSampleReport(reportsDB[d])).sort();
   let ok = 0;
   for (const d of dates) {
+    if (isLocked(d)) continue;
     setSaveStatus(`Đang đẩy ${ok + 1}/${dates.length}…`);
     const rep = reportsDB[d];
     const tabs = {};
     TAB_KEYS.forEach(t => { tabs[t] = rep[t]; });
-    await dbPost({ ngay: d, tabs, nguoiLap: leaderName(rep) });
+    try { await dbPost({ ngay: d, tabs, nguoiLap: leaderName(rep) }); }
+    catch (err) { if (err.locked) { lockedDates[d] = err.lock; persistLocks(); continue; } throw err; }
     delete dirtyTabs[d];
     syncedDates.add(d);
     ok++;
@@ -191,6 +249,11 @@ function updateSaveState(isError = false, msg = '') {
   const dirty = isDirty(currentDate) || isLocalOnly(currentDate);
   const btn = document.getElementById('btn-save');
   btn.classList.toggle('pending', dirty);
+  const locked = isLocked(currentDate);
+  btn.disabled = locked;
+  document.getElementById('btn-save-2').disabled = locked;
+  if (typeof applyLockState === 'function') applyLockState();
+  if (locked && !isError) { setSaveStatus('🔒 Ngày đã khóa – chỉ xem', 'warn'); return; }
   if (isError) { setSaveStatus(msg || 'Chưa lưu lên CSDL!', true); return; }
   if (dirty) setSaveStatus(dbUrl() ? 'Có thay đổi chưa lưu' : 'Nháp trên máy – bấm Lưu', 'warn');
   else setSaveStatus(dbUrl() ? 'Đã lưu CSDL chung ✓' : 'Đã lưu trên máy');

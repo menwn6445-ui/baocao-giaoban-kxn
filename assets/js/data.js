@@ -4,7 +4,7 @@
    Cấu trúc 5 mục nhập:
      tab1  I.   Hành chính (1. Tua trực, 2. Văn bản đến)
      tab2  II.  Mẫu ngoại viện (Nhận mẫu về / Gửi mẫu đi)
-     tab3  III. Quản lý kỹ thuật (Tình hình nội kiểm) – Hạ tầng – Kho
+     tab3  III. Báo cáo nhanh tình hình QLCL (Nội kiểm IQC, Hạ tầng, Kho máu)
      tab4  IV.  Báo cáo số liệu XN (1. Mùa dịch, 2. Số lượng XN)
      tab5  IV.3 Ca bệnh đặc biệt
    ========================================================================= */
@@ -18,7 +18,7 @@ const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
 /* Các bước nhập trên giao diện: gộp I–II, III–IV */
 const STEPS = [
   { label: 'I – II. Hành chính – Mẫu ngoại viện', tabs: [1, 2] },
-  { label: 'III – IV. Kỹ thuật – Số liệu XN', tabs: [3, 4] },
+  { label: 'III – IV. QLCL – Số liệu XN', tabs: [3, 4] },
   { label: 'IV.3 Ca bệnh đặc biệt', tabs: [5] }
 ];
 const STEP_COUNT = STEPS.length;
@@ -59,8 +59,8 @@ const DEFAULT_XN_ROWS = [
   { id: 'vs_ksd', team: 'vs', label: 'Vi sinh kháng sinh đồ' },
   { id: 'vs_test', team: 'vs', label: 'Vi sinh (test, nhuộm soi)' },
   { id: 'dt_poct', team: 'shpt', label: 'Panel POCT' },
-  { id: 'dt_10h', team: 'shpt', label: '(Mẻ 10h)' },
-  { id: 'dt_8h', team: 'shpt', label: '(Mẻ 8h)' },
+  { id: 'dt_10h', team: 'shpt', label: 'Mẻ 10h' },
+  { id: 'dt_8h', team: 'shpt', label: 'Mẻ 8h' },
   { id: 'gp_ca', team: 'gpb', label: 'Số ca bệnh' },
   { id: 'gp_lam', team: 'gpb', label: 'Số lam', count: false },
   { id: 'gp_block', team: 'gpb', label: 'Số block', count: false }
@@ -158,13 +158,16 @@ function emptyBlood() {
 }
 function defaultDevices() {
   return [
-    newDevice('hhtm', 'Máy Huyết học tế bào', 'dev3'),
-    newDevice('hhtm', 'Máy Đông máu tự động', 'dev4'),
-    newDevice('hsmd', 'Hệ thống Hóa sinh DxC 700 AU', 'dev1'),
-    newDevice('hsmd', 'Hệ thống Miễn dịch', 'dev2'),
-    newDevice('vs', 'Hệ thống Cấy máu tự động', 'dev5'),
-    newDevice('shpt', 'Hệ thống Real-time PCR', 'dev6'),
-    newDevice('gpb', 'Máy xử lý mô – nhuộm tiêu bản', 'dev7')
+    newDevice('hhtm', 'Sysmex XN-1000', 'hh_xn1000'),
+    newDevice('hhtm', 'Nihon Kohden Celltac G (MEK-9100)', 'hh_celltac'),
+    newDevice('hhtm', 'Werfen ACL TOP 550 CTS (máy đông máu)', 'hh_acltop'),
+    newDevice('hsmd', 'Beckman Coulter DxC 700 AU', 'hs_dxc'),
+    newDevice('hsmd', 'Roche cobas e 801 (mô-đun của cobas pro)', 'hs_e801'),
+    newDevice('hsmd', 'Analyticon Urilyzer 500 Pro', 'hs_urilyzer'),
+    newDevice('vs', 'bioMérieux VITEK 2', 'vs_vitek'),
+    newDevice('vs', 'bioMérieux BACT/ALERT', 'vs_bact'),
+    newDevice('shpt', 'Bio-Rad CFX96', 'dt_cfx96'),
+    newDevice('shpt', 'Applied Biosystems QuantStudio', 'dt_quant')
   ];
 }
 function emptyExtRow(unit = '') {
@@ -341,7 +344,7 @@ function seedInitialData(anchorDate) {
     duTruMau: 'Dự trù lĩnh bổ sung kho máu: 02 túi KHC B+ (250 ml) cho BN SID 24120561 (Khoa Huyết học).',
     hoaChat: 'Hóa chất/vật tư sắp hết hoặc cận hạn: Không.'
   };
-  const QC = { dev3: [6, 0], dev4: [8, 0], dev1: [14, 1, 'AST 1-3s level 1', 'Lỗi ngẫu nhiên'], dev2: [10, 0], dev5: [2, 0], dev6: [4, 0], dev7: [2, 0] };
+  const QC = { hh_xn1000: [6, 0], hh_celltac: [4, 0], hh_acltop: [8, 0], hs_dxc: [14, 1, 'AST 1-3s level 1', 'Lỗi ngẫu nhiên'], hs_e801: [10, 0], hs_urilyzer: [2, 0], vs_vitek: [2, 0], vs_bact: [2, 0], dt_cfx96: [4, 0], dt_quant: [2, 0] };
   day.tab3.devices.forEach(d => { const [qcLuot, viPham, moTa = '', nhanDinh = ''] = QC[d.id]; Object.assign(d, { qcLuot, viPham, moTa, nhanDinh }); });
   const XN = { hh_hh: [252, 49], hh_dm: [58, 11], hh_tm: [11, 2], hs_mau: [362, 70], hs_dich: [9, 2], hs_nt: [21, 5], hs_md: [6, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [24, 8], gp_block: [10, 3] };
   day.tab4.rows.forEach(r => { [r.hc, r.tt] = XN[r.id]; });
@@ -393,21 +396,16 @@ function saveConfig() {
 
 function getReport(dateStr) {
   if (!reportsDB[dateStr]) reportsDB[dateStr] = createEmptyDayReport(dateStr);
-  syncXNRows(reportsDB[dateStr]);
   return reportsDB[dateStr];
 }
 
-/* Ngày chưa nhập số lượng XN và chưa tự sửa phân nhóm → dùng danh sách phân nhóm (tên, thứ tự)
-   của ngày gần nhất trước đó, để phân nhóm thêm / đổi tên được áp dụng cho các ngày sau */
-function syncXNRows(rep) {
-  const t4 = rep.tab4;
-  if (t4.rowsEdited) return;
-  if (t4.rows.some(r => num(r.hc) || num(r.tt) || num(r.full) || hasText(r.note))) return;
-  const prev = Object.keys(reportsDB).filter(k => k < rep.date && reportsDB[k].tab4?.rows?.length).sort().pop();
-  if (!prev) return;
-  const src = reportsDB[prev].tab4.rows;
-  const sig = rows => rows.map(r => `${r.id}|${r.team}|${r.label}|${r.count}`).join(';');
-  if (sig(src) !== sig(t4.rows)) t4.rows = src.map(r => newXNRow(r.team, r.label, r.count !== false, r.id));
+/* Gọi khi MỞ một ngày: ngày còn trống, chưa sửa → làm mới theo danh mục mặc định
+   (thiết bị IQC, phân nhóm XN). Báo cáo đã có dữ liệu hoặc đang sửa giữ nguyên. */
+function freshenReport(dateStr) {
+  const rep = reportsDB[dateStr];
+  if (rep && !reportHasData(rep) && !(typeof isDirty === 'function' && isDirty(dateStr))) {
+    reportsDB[dateStr] = createEmptyDayReport(dateStr);
+  }
 }
 
 function reportHasData(rep) {

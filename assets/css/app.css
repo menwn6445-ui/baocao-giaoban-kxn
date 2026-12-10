@@ -683,3 +683,21 @@ body.slides-on { overflow: hidden; }
 .lock-form { justify-content: center; margin-top: 14px; }
 .lock-form .input { max-width: 220px; text-align: center; letter-spacing: 2px; }
 [hidden] { display: none !important; }
+
+/* Kho máu gọn */
+.table.table-blood { width: auto; min-width: 0; }
+.table-blood th, .table-blood td { padding: 4px 10px; }
+.table-blood td:first-child { min-width: 110px; max-width: 150px; }
+.table-blood td:first-child small { font-size: 11px; line-height: 1.25; }
+.table-blood .cell-input.xs { width: 58px; height: 30px; padding: 3px 6px; }
+.table-blood th.hl, .table-blood td.hl { min-width: 76px; }
+
+/* Khóa ngày */
+.lock-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; margin-bottom: 14px; border: 1px solid var(--line); background: #fff; }
+.lock-banner > div { display: flex; flex-direction: column; gap: 2px; }
+.lock-banner span { font-size: 13px; color: var(--ink-2); }
+.lock-banner.locked { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+.lock-banner.admin { background: #f8fafc; }
+#view-entry.is-locked .tab-panel { opacity: .92; }
+#view-entry.is-locked .tab-panel input, #view-entry.is-locked .tab-panel textarea, #view-entry.is-locked .tab-panel select { background: #f8fafc; cursor: not-allowed; }
+#view-entry.is-locked .tab-panel button:disabled { opacity: .35; cursor: not-allowed; }

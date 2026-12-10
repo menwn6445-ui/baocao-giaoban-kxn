@@ -235,7 +235,52 @@ function renderAllEntryViews() {
   renderCasesList();
   recalcEntrySummaries();
   selectTab(currentTab);
+  applyLockState();
 }
+
+/* Ngày đã khóa (Admin CSDL): hiện banner, khóa toàn bộ ô nhập / nút thêm / xóa; Admin có nút khóa / mở khóa */
+function applyLockState() {
+  const view = document.getElementById('view-entry');
+  const banner = document.getElementById('lock-banner');
+  const locked = isLocked(currentDate);
+  view.classList.toggle('is-locked', locked);
+  view.querySelectorAll('.tab-panel input, .tab-panel textarea, .tab-panel select, .tab-panel button').forEach(el => {
+    if (locked) { if (!el.disabled) { el.disabled = true; el.dataset.lockDis = '1'; } }
+    else if (el.dataset.lockDis) { el.disabled = false; delete el.dataset.lockDis; }
+  });
+  const adminBtn = !isDbAdmin() ? '' : locked
+    ? `<button class="btn btn-sm btn-ghost" data-lock-day="0">🔓 Mở khóa ngày này</button>`
+    : `<button class="btn btn-sm btn-danger-ghost" data-lock-day="1">🔒 Khóa ngày này</button>`;
+  if (locked) {
+    banner.className = 'lock-banner locked';
+    banner.innerHTML = `<div><b>🔒 Báo cáo ngày ${formatDateVN(currentDate)} – ${escapeHtml(lockText(currentDate))}</b><span>Chỉ xem: không thể thêm, sửa hoặc xóa dữ liệu của ngày này.</span></div>${adminBtn}`;
+    banner.hidden = false;
+  } else if (adminBtn) {
+    banner.className = 'lock-banner admin';
+    banner.innerHTML = `<div><b>Admin CSDL</b><span>Khóa ngày khi báo cáo đã duyệt để không ai sửa được nữa.</span></div>${adminBtn}`;
+    banner.hidden = false;
+  } else banner.hidden = true;
+  const ib = document.getElementById('iso-lock-badge');
+  if (ib) { ib.hidden = !locked; ib.title = locked ? lockText(currentDate) : ''; }
+}
+
+async function toggleDayLock(date, lock) {
+  if (!confirm(lock ? `Khóa báo cáo ngày ${formatDateVN(date)}? Sau khi khóa, mọi máy chỉ xem được, không sửa / xóa được.` : `Mở khóa báo cáo ngày ${formatDateVN(date)} để cho phép sửa?`)) return;
+  try {
+    await setDayLock(date, lock);
+    showToast(lock ? `🔒 Đã khóa ngày ${formatDateVN(date)}` : `🔓 Đã mở khóa ngày ${formatDateVN(date)}`);
+  } catch (err) {
+    showToast(`❌ ${err.message}`);
+  }
+  renderCurrentView();
+  updateSaveState();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-lock-day]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  toggleDayLock(b.dataset.date || currentDate, b.dataset.lockDay === '1');
+}, true);
 
 function handleFieldInput(el) {
   const rep = getCurrentReport();

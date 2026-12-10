@@ -50,6 +50,7 @@ function initSettings() {
   document.getElementById('btn-backup').addEventListener('click', downloadBackup);
   document.getElementById('file-restore').addEventListener('change', restoreBackup);
   document.getElementById('btn-clear-day').addEventListener('click', async () => {
+    if (isLocked(currentDate)) { showToast(`🔒 Ngày ${formatDateVN(currentDate)} đã khóa – không thể xóa`); return; }
     const shared = Boolean(dbUrl());
     if (!confirm(`Xóa toàn bộ báo cáo ngày ${formatDateVN(currentDate)}${shared ? ' trên CSDL dùng chung (mọi máy)' : ''}? Không thể hoàn tác.`)) return;
     try {
@@ -85,6 +86,7 @@ function renderSettingsView() {
   document.getElementById('cfg-gsheet-url').value = appConfig.gsheetUrl || '';
   document.getElementById('cfg-gsheet-url').placeholder = SHARED_CONFIG.DB_URL || 'https://script.google.com/macros/s/AKfycb.../exec';
   document.getElementById('cfg-db-key').value = appConfig.dbKey || '';
+  document.getElementById('cfg-db-admin').value = appConfig.dbAdminKey || '';
   document.getElementById('db-url-note').textContent = SHARED_CONFIG.DB_URL
     ? 'Website đã cấu hình sẵn URL CSDL chung (config.js) – để trống ô URL để dùng URL này; chỉ cần nhập Mã truy cập.'
     : 'Chưa cấu hình URL chung trong config.js – nhập URL trên từng máy hoặc làm bước 5 của hướng dẫn.';
@@ -113,6 +115,8 @@ async function saveSettings() {
   }
   appConfig.gsheetUrl = url;
   appConfig.dbKey = document.getElementById('cfg-db-key').value.trim();
+  appConfig.dbAdminKey = document.getElementById('cfg-db-admin').value.trim();
+  appConfig._isAdmin = false;
   appConfig._dbOk = false;
   saveConfig();
   if (!dbUrl()) { renderSettingsView(); showToast('✅ Đã lưu – dữ liệu chỉ lưu trên máy này'); return; }
@@ -122,7 +126,7 @@ async function saveSettings() {
     appConfig._dbOk = true;
     saveConfig();
     renderSettingsView();
-    showToast(`✅ Đã kết nối CSDL “${name}”`);
+    showToast(`✅ Đã kết nối CSDL “${name}”${appConfig.dbAdminKey ? (appConfig._isAdmin ? ' – quyền Admin CSDL ✓' : ' – Mã Admin CSDL KHÔNG đúng') : ''}`);
     loadedMonths.clear();
     await syncAround(currentDate, { force: true });
   } catch (err) {

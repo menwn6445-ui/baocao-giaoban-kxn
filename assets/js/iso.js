@@ -102,7 +102,7 @@ function renderISOForm() {
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">III. Quản lý kỹ thuật – Hạ tầng – Kho</div>
+      <div class="iso-h">III. Báo cáo nhanh tình hình QLCL</div>
       <p class="iso-sub">1. Tình hình nội kiểm</p>
       <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `Tổng ${fmtNum(m.qcLuot)} lượt QC – ${m.qcViPham} lượt vi phạm; ${m.devIssues.length} thiết bị cần lưu ý`}${devOk ? ` (${fmtNum(m.qcLuot)} lượt QC)` : ''}.</li></ul>
       <table class="iso-table sm">

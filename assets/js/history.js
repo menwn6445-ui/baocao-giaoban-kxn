@@ -52,7 +52,7 @@ function renderHistory(resetMonth = true) {
     const m = has ? computeMetrics(rep) : null;
     const cls = [iso === currentDate ? 'sel' : '', iso === today ? 'today' : '', has ? 'has' : '', iso > today ? 'future' : ''].join(' ');
     html += `<button class="cal-cell ${cls}" data-day="${iso}">
-      <div class="cal-top"><span class="cal-d">${d}</span>${has && flags.every(Boolean) ? '<span class="cal-ok">✓</span>' : ''}</div>
+      <div class="cal-top"><span class="cal-d">${d}${isLocked(iso) ? ' 🔒' : ''}</span>${has && flags.every(Boolean) ? '<span class="cal-ok">✓</span>' : ''}</div>
       ${has ? `<div class="cal-num">${fmtNum(m.grandTotal)}<small> XN</small></div>
         <div class="cal-meta">${isDirty(iso) ? '<span class="text-amber">● chưa lưu</span>' : `${m.cases.length} ca ĐB`}</div>` : `<div class="cal-empty">${iso > today ? '' : 'Chưa nhập'}</div>`}
       <div class="cal-dots">${flags.map(f => `<i class="${f ? 'on' : ''}"></i>`).join('')}</div>
@@ -90,13 +90,15 @@ function renderHistory(resetMonth = true) {
         <td class="tc ${m.qcViPham ? 'text-rose' : ''}">${m.qcLuot}/${m.qcViPham}</td>
         <td class="tc">${m.cases.length}</td>
         <td class="tc"><span class="badge ${f === STEP_COUNT ? 'ok' : ''}">${f}/${STEP_COUNT}</span></td>
-        <td class="tc">${isSampleReport(reportsDB[d]) && !syncedDates.has(d) ? '<span class="badge">Dữ liệu mẫu</span>'
+        <td class="tc">${isLocked(d) ? `<span class="badge bad" title="${escapeHtml(lockText(d))}">🔒 Đã khóa</span>`
+          : isSampleReport(reportsDB[d]) && !syncedDates.has(d) ? '<span class="badge">Dữ liệu mẫu</span>'
           : dirty || isLocalOnly(d) ? `<button class="btn btn-xs btn-amber" data-act="save" data-date="${d}" title="Lưu lên CSDL">● ${dirty ? 'Chưa lưu' : 'Chỉ trên máy'} – Lưu</button>`
           : `<span class="badge ok">${dbUrl() ? 'Đã lưu CSDL' : 'Trên máy'}</span>`}</td>
         <td><div class="btn-row nowrap">
           <button class="btn btn-ghost btn-xs" data-act="iso" data-date="${d}" title="Xem bản in">📄 Xem</button>
           <button class="btn btn-ghost btn-xs" data-act="entry" data-date="${d}" title="Sửa số liệu">✏️ Sửa</button>
           <button class="btn btn-ghost btn-xs" data-act="slides" data-date="${d}" title="Trình chiếu">▶</button>
+          ${isDbAdmin() ? `<button class="btn btn-ghost btn-xs" data-lock-day="${isLocked(d) ? 0 : 1}" data-date="${d}" title="${isLocked(d) ? 'Mở khóa' : 'Khóa ngày'}">${isLocked(d) ? '🔓' : '🔒'}</button>` : ''}
         </div></td>
       </tr>`;
     }).join('')}</tbody>`;

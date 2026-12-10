@@ -93,9 +93,10 @@
 
       <!-- ===================== VIEW: ENTRY (3 BƯỚC) ===================== -->
       <section class="view" id="view-entry">
+        <div class="lock-banner" id="lock-banner" hidden></div>
         <div class="stepper" id="tab-bar">
           <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I – II. Hành chính – Mẫu ngoại viện</span></button>
-          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>III – IV. Kỹ thuật – Số liệu XN</span></button>
+          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>III – IV. QLCL – Số liệu XN</span></button>
           <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>IV.3 Ca bệnh đặc biệt</span></button>
         </div>
 
@@ -135,10 +136,10 @@
         <!-- TAB III -->
         <section class="card tab-panel" id="tab-panel-3">
           <div class="card-head">
-            <div><h2>III. Quản lý kỹ thuật – Hạ tầng – Kho</h2><p>1. Tình hình nội kiểm · 2. Hạ tầng / CNTT · 3. Kho máu</p></div>
+            <div><h2>III. Báo cáo nhanh tình hình QLCL</h2><p>1. Tình hình nội kiểm · 2. Hạ tầng / CNTT · 3. Kho máu</p></div>
             <button class="btn btn-primary btn-sm" id="btn-add-equip">+ Thêm thiết bị</button>
           </div>
-          <h3 class="sec-h">1. Tình hình nội kiểm <span class="badge" id="qc-badge">0 lượt QC</span></h3>
+          <h3 class="sec-h">1. Tình hình nội kiểm (IQC) <span class="badge" id="qc-badge">0 lượt QC</span></h3>
           <p class="muted small" style="margin:-4px 0 10px">Ví dụ: Máy DxC – 14 lượt – 1 vi phạm – AST 1-3s level 1 – Nhận định: Lỗi ngẫu nhiên</p>
           <div class="table-wrap">
             <table class="table table-qc">
@@ -212,7 +213,7 @@
       <!-- ===================== VIEW: ISO PRINT ===================== -->
       <section class="view iso-wrapper" id="view-iso">
         <div class="iso-toolbar no-print">
-          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu lấy từ báo cáo của ngày đang chọn</p></div>
+          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b> <span class="badge bad" id="iso-lock-badge" hidden>🔒 Đã khóa</span><p class="muted">Dữ liệu lấy từ báo cáo của ngày đang chọn</p></div>
           <div class="btn-row">
             <button class="btn btn-ghost btn-sm" data-goto="entry">← Sửa số liệu</button>
             <button class="btn btn-primary btn-sm" onclick="window.print()">⎙ In / Xuất PDF</button>
@@ -263,6 +264,7 @@
           <div class="grid grid-2">
             <label class="field"><span>URL Web App (Google Apps Script)</span><input type="url" id="cfg-gsheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" /></label>
             <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" placeholder="Mã do quản trị cấp" autocomplete="off" /></label>
+            <label class="field"><span>Mã Admin CSDL <small class="muted">(chỉ máy của người được quyền khóa ngày – để trống nếu không)</small></span><input type="password" id="cfg-db-admin" placeholder="MA_ADMIN trong Apps Script" autocomplete="off" /></label>
           </div>
           <p class="muted small" id="db-url-note"></p>
           <div class="btn-row">

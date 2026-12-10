@@ -17,9 +17,10 @@ Người quản trị làm 1 lần (khoảng 10 phút). Các máy khác chỉ c�
 2. Vào https://sheets.new để tạo Google Sheet mới, đặt tên **“CSDL Giao ban KXN”**.
 3. Menu **Tiện ích mở rộng › Apps Script**.
 4. Xóa toàn bộ nội dung mặc định, rồi dán toàn bộ file [`apps-script/Code.gs`](apps-script/Code.gs).
-5. Sửa dòng sau thành một mã bí mật của Khoa, ví dụ `KXN-2026-xyz`:
+5. Sửa 2 dòng sau:
    ```js
-   const MA_TRUY_CAP = 'doi-ma-nay';
+   const MA_TRUY_CAP = 'doi-ma-nay';    // mã cho nhân viên nhập liệu
+   const MA_ADMIN = 'doi-ma-admin';     // mã Admin CSDL (khóa / mở khóa ngày)
    ```
 6. Bấm 💾 **Lưu dự án**.
 
@@ -71,6 +72,21 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 - Nhiều máy có thể nhập **các bước khác nhau trong cùng ngày**. Mỗi mục lưu riêng nên không ghi đè lên nhau. Khi bấm Lưu, website lấy bản mới nhất trên CSDL trước rồi chỉ gửi các mục máy đó đã sửa.
 - **Xem lại các ngày:** lịch tháng và danh sách báo cáo. Mỗi ngày có nút 📄 Xem (bản in), ✏️ Sửa, ▶ Trình chiếu. Ngày chưa lưu có nút “● Chưa lưu – Lưu”.
 - Khi quay lại cửa sổ trình duyệt, website tự tải số liệu mới các máy khác vừa lưu. Có thể bấm **↻ Tải lại dữ liệu từ CSDL** trong Cài đặt CSDL.
+
+## Khóa ngày báo cáo (Admin CSDL)
+
+- Trong Apps Script có 2 mã:
+  - `MA_TRUY_CAP`: nhân viên nhập liệu.
+  - `MA_ADMIN`: **chỉ người được quyền khóa ngày**.
+- Máy của Admin: vào **Cài đặt CSDL**, nhập thêm **Mã Admin CSDL**, bấm **Lưu & kiểm tra kết nối**. Thông báo phải có chữ “quyền Admin CSDL ✓”.
+- Admin khóa / mở khóa bằng một trong hai cách:
+  - nút **🔒 Khóa ngày này** ở đầu trang Nhập liệu;
+  - nút 🔒 / 🔓 trong danh sách **Xem lại các ngày**.
+- Ngày đã khóa:
+  - mọi máy vẫn xem được báo cáo (Nhập liệu, Form in, Trình chiếu), có biểu tượng **🔒 Đã khóa**;
+  - không ai thêm, sửa hay xóa được ngày đó.
+  - Việc chặn thực hiện **ngay trên máy chủ**, nên form đã mở từ trước khi khóa bấm Lưu cũng bị từ chối. Thay đổi chưa lưu của ngày đó sẽ không được ghi.
+- Danh sách ngày đã khóa nằm ở trang tính `KhoaNgay` trong Google Sheet.
 
 ## Bảo mật và lưu trữ
 
