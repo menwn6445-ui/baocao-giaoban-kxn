@@ -52,18 +52,13 @@ function initSettings() {
   document.getElementById('btn-clear-day').addEventListener('click', async () => {
     if (isLocked(currentDate)) { showToast(`🔒 Ngày ${formatDateVN(currentDate)} đã khóa – không thể xóa`); return; }
     const shared = Boolean(dbUrl());
-    if (!confirm(`Xóa toàn bộ báo cáo ngày ${formatDateVN(currentDate)}${shared ? ' trên CSDL dùng chung (mọi máy)' : ''}? Không thể hoàn tác.`)) return;
-    try {
-      if (shared) await dbDeleteDay(currentDate);
-    } catch (err) {
-      showToast(`❌ Không xóa được trên CSDL: ${err.message}`);
-      return;
-    }
-    delete reportsDB[currentDate];
-    delete dirtyTabs[currentDate]; persistDirty();
-    persistDB();
+    const ans = await askAdminPass(`Xóa báo cáo ngày ${formatDateVN(currentDate)}`,
+      `Xóa toàn bộ báo cáo ngày <b>${formatDateVN(currentDate)}</b>${shared ? ' trên <b>CSDL dùng chung (mọi máy)</b>' : ''}. Không thể hoàn tác. Nhập mật khẩu Admin CSDL để xác nhận.`);
+    if (!ans) return;
+    const r = await deleteDays([currentDate], ans.pass, ans.nguoi);
     renderSettingsView();
-    showToast(`🗑 Đã xóa báo cáo ngày ${formatDateVN(currentDate)}`);
+    if (r.fail.length) showToast(`❌ Không xóa được: ${r.fail[0].msg}`);
+    else showToast(`🗑 Đã xóa báo cáo ngày ${formatDateVN(currentDate)}`);
   });
   document.getElementById('btn-clear-all').addEventListener('click', () => {
     if (!confirm('Xóa toàn bộ dữ liệu báo cáo lưu trên MÁY NÀY (không xóa CSDL dùng chung)? Dữ liệu chưa bấm Lưu sẽ mất.')) return;

@@ -2,6 +2,7 @@
    VIEW: XEM LẠI DỮ LIỆU CÁC NGÀY (LỊCH THÁNG + DANH SÁCH BÁO CÁO)
    ========================================================================= */
 let historyMonth = null; // 'YYYY-MM'
+const histSelected = new Set();  // các ngày được tick để xóa
 
 function initHistory() {
   document.getElementById('month-prev').addEventListener('click', () => moveMonth(-1));
@@ -13,7 +14,18 @@ function initHistory() {
     switchView(reportHasData(reportsDB[currentDate]) ? 'iso' : 'entry');
     syncAround(currentDate);
   });
+  document.getElementById('month-table').addEventListener('change', e => {
+    const ck = e.target;
+    if (ck.matches('[data-sel-all]')) {
+      document.querySelectorAll('#month-table [data-sel]:not(:disabled)').forEach(x => { x.checked = ck.checked; ck.checked ? histSelected.add(x.dataset.sel) : histSelected.delete(x.dataset.sel); });
+    } else if (ck.dataset.sel) {
+      ck.checked ? histSelected.add(ck.dataset.sel) : histSelected.delete(ck.dataset.sel);
+    } else return;
+    updateHistBulk();
+  });
+  document.getElementById('btn-del-days').addEventListener('click', deleteSelectedDays);
   document.getElementById('month-table').addEventListener('click', e => {
+    if (e.target.closest('input[type="checkbox"], td.ck')) { e.stopPropagation(); return; }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     e.stopPropagation();
@@ -22,6 +34,35 @@ function initHistory() {
     if (b.dataset.act === 'save') { saveReport(currentDate).then(() => renderHistory(false)); return; }
     switchView(b.dataset.act);
   });
+}
+
+function updateHistBulk() {
+  [...histSelected].forEach(d => { if (!d.startsWith(historyMonth) || !reportsDB[d] || isLocked(d)) histSelected.delete(d); });
+  const n = histSelected.size;
+  document.getElementById('btn-del-days').disabled = !n;
+  document.getElementById('hist-sel-info').innerHTML = n
+    ? `Đã chọn <b>${n}</b> ngày: ${[...histSelected].sort().map(formatDateVN).join(', ')}`
+    : 'Tick ô ☐ đầu dòng để chọn ngày cần xóa (ngày đã khóa 🔒 không xóa được).';
+  const all = document.querySelector('#month-table [data-sel-all]');
+  if (all) {
+    const boxes = [...document.querySelectorAll('#month-table [data-sel]:not(:disabled)')];
+    all.checked = boxes.length > 0 && boxes.every(x => x.checked);
+  }
+}
+
+async function deleteSelectedDays() {
+  const dates = [...histSelected].sort();
+  if (!dates.length) return;
+  const shared = Boolean(dbUrl());
+  const ans = await askAdminPass(`Xóa ${dates.length} ngày báo cáo`,
+    `Xóa <b>toàn bộ dữ liệu</b> của: <b>${dates.map(formatDateVN).join(', ')}</b>${shared ? ' trên <b>CSDL dùng chung (mọi máy)</b>' : ' trên máy này'}. Không thể hoàn tác.<br/>Nhập người thực hiện và <b>mật khẩu Admin CSDL</b> để xác nhận.`);
+  if (!ans) return;
+  setSaveStatus('Đang xóa…');
+  const r = await deleteDays(dates, ans.pass, ans.nguoi);
+  r.ok.forEach(d => histSelected.delete(d));
+  renderHistory(false);
+  if (r.fail.length) showToast(`⚠ Đã xóa ${r.ok.length} ngày; không xóa được: ${r.fail.map(x => `${formatDateVN(x.d)} (${x.msg})`).join('; ')}`);
+  else showToast(`🗑 Đã xóa ${r.ok.length} ngày (người xóa: ${ans.nguoi})`);
 }
 
 function moveMonth(delta) {
@@ -75,13 +116,14 @@ function renderHistory(resetMonth = true) {
   ].join('');
 
   const table = document.getElementById('month-table');
-  if (!ms.length) { table.innerHTML = `<tbody><tr><td class="empty">Chưa có báo cáo trong tháng này.</td></tr></tbody>`; return; }
+  if (!ms.length) { table.innerHTML = `<tbody><tr><td class="empty">Chưa có báo cáo trong tháng này.</td></tr></tbody>`; updateHistBulk(); return; }
   table.innerHTML = `
-    <thead><tr><th class="tl">Ngày</th><th class="tl">Trưởng tua</th>${LAB_TEAMS.map(t => `<th>${t.short}</th>`).join('')}<th class="hl">Tổng XN</th><th>Ngoại viện<br/><small>nhận/gửi</small></th><th>QC<br/><small>lượt/vi phạm</small></th><th>Ca ĐB</th><th>Đã nhập</th><th>Trạng thái</th><th class="tl">Xem lại</th></tr></thead>
+    <thead><tr><th class="ck"><input type="checkbox" data-sel-all title="Chọn tất cả" /></th><th class="tl">Ngày</th><th class="tl">Trưởng tua</th>${LAB_TEAMS.map(t => `<th>${t.short}</th>`).join('')}<th class="hl">Tổng XN</th><th>Ngoại viện<br/><small>nhận/gửi</small></th><th>QC<br/><small>lượt/vi phạm</small></th><th>Ca ĐB</th><th>Đã nhập</th><th>Trạng thái</th><th class="tl">Xem lại</th></tr></thead>
     <tbody>${ms.map(({ d, m }) => {
       const f = stepFillFlags(reportsDB[d]).filter(Boolean).length;
       const dirty = isDirty(d);
       return `<tr class="click ${d === currentDate ? 'sel' : ''}" data-goto="iso" data-date="${d}">
+        <td class="ck"><input type="checkbox" data-sel="${d}" ${histSelected.has(d) ? 'checked' : ''} ${isLocked(d) ? 'disabled title="Ngày đã khóa"' : ''} /></td>
         <td><b>${formatDateVN(d)}</b><small class="muted"> ${weekdayVN(d)}</small></td>
         <td>${escapeHtml(leaderName(reportsDB[d]) || '—')}</td>
         ${LAB_TEAMS.map(t => `<td class="tc">${fmtNum(m.teamTotals[t.id].total)}</td>`).join('')}
@@ -102,4 +144,5 @@ function renderHistory(resetMonth = true) {
         </div></td>
       </tr>`;
     }).join('')}</tbody>`;
+  updateHistBulk();
 }

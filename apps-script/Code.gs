@@ -114,7 +114,7 @@ function doGet(e) {
 /**
  * POST (Content-Type text/plain, body JSON):
  *   { key, ngay, tabs: { tab1: {...}, ... }, nguoiLap }  → ghi các mục được gửi
- *   { key, ngay, action: 'delete' }                     → xóa toàn bộ báo cáo của ngày
+ *   { key, ngay, action: 'delete', adminKey, nguoi }   → xóa toàn bộ báo cáo của ngày (chỉ Admin CSDL)
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -142,6 +142,7 @@ function doPost(e) {
     const values = sh.getDataRange().getValues();
 
     if (body.action === 'delete') {
+      if (!isAdmin_(body.adminKey)) return json_({ ok: false, error: 'Không có quyền Admin CSDL – sai mật khẩu Admin' });
       for (let i = values.length - 1; i >= 1; i--) {
         if (dateCell_(values[i][0]) === body.ngay) sh.deleteRow(i + 1);
       }

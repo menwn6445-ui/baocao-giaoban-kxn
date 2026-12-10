@@ -61,7 +61,7 @@ const DEFAULT_XN_ROWS = [
   { id: 'dt_poct', team: 'shpt', label: 'Panel POCT' },
   { id: 'dt_10h', team: 'shpt', label: 'Mẻ 10h' },
   { id: 'dt_8h', team: 'shpt', label: 'Mẻ 8h' },
-  { id: 'gp_ca', team: 'gpb', label: 'Số ca bệnh' },
+  { id: 'gp_ca', team: 'gpb', label: 'Số chỉ định' },
   { id: 'gp_lam', team: 'gpb', label: 'Số lam', count: false },
   { id: 'gp_block', team: 'gpb', label: 'Số block', count: false }
 ];
@@ -75,7 +75,7 @@ const XN_TT_LABEL = 'Tua trực (16h30–06h)';
 const XN_24_LABEL = 'Trực 24h (06h–06h)';
 
 /* IV.1 – Mùa dịch: danh mục mặc định (sửa / thêm được trên form) */
-const DEFAULT_DICH = ['Cúm A', 'Cúm B', 'RSV', 'Adenovirus', 'SARS-CoV-2', 'Sởi (IgM / PCR)', 'EV71 – Tay chân miệng', 'Sốt xuất huyết (NS1)', 'Mycoplasma pneumoniae'];
+const DEFAULT_DICH = ['Cúm A'];
 
 /* II.1 – Lý do mẫu lỗi mặc định */
 const DEFAULT_ERR_REASONS = ['Vỡ hồng cầu', 'Mẫu đông', 'Sai chống đông'];
@@ -174,10 +174,20 @@ function emptyExtRow(unit = '') {
   return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', ten: '', chanDoan: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
 function emptyCase() {
-  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), sid: '', ten: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM() };
+  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM() };
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
   return c;
 }
+/* Nhãn nguồn ca bệnh đặc biệt (lọc trên slide trình chiếu) */
+const CASE_SOURCES = [
+  { id: 'CC-HSTC', label: '[CC-HSTC]', desc: 'Ca theo dõi từ giao ban sáng Cấp cứu – HSTC', color: '#be123c' },
+  { id: 'Phát sinh', label: '[Phát sinh]', desc: 'Ca mới phát sinh trong ngày tại các bộ phận xét nghiệm', color: '#0B78B8' }
+];
+const caseSourceLabel = id => (CASE_SOURCES.find(s => s.id === id) || {}).label || '';
+/* Thiết bị bỏ trống (chưa đặt tên, chưa nhập gì) */
+const devUsed = d => num(d.qcLuot) || num(d.viPham) || hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt';
+const isBlankDevice = d => !hasText(d.name) && !devUsed(d);
+
 function emptyTM() { return { duTru: '', phat: '', chePham: '', truoc: '', sau: '' }; }
 const TM_FIELDS = [
   ['duTru', 'Thời gian dự trù máu', 'datetime-local'],
@@ -248,7 +258,7 @@ function normalizeReport(rep, dateStr) {
   });
   /* Danh mục máy bản cũ (dev1..dev7): bỏ máy cũ chưa nhập gì, bổ sung danh mục máy IQC mới */
   if (devices.some(d => /^dev\d$/.test(d.id))) {
-    const used = d => num(d.qcLuot) || num(d.viPham) || hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt';
+    const used = devUsed;
     const MAP = { dev1: 'hs_dxc', dev2: 'hs_e801', dev4: 'hh_acltop', dev5: 'vs_bact' };  // máy cũ → máy tương ứng
     const carry = {};
     devices = devices.filter(d => {
@@ -263,6 +273,7 @@ function normalizeReport(rep, dateStr) {
       devices.push(o ? { ...nd, ttb: o.ttb, qcLuot: o.qcLuot, viPham: o.viPham, moTa: o.moTa, nhanDinh: o.nhanDinh } : nd);
     });
   }
+  devices = devices.filter(d => !isBlankDevice(d));  // bỏ dòng máy trống
   out.tab3 = { ...base.tab3, ...t3, devices, blood: emptyBlood() };
   Object.keys(out.tab3.blood).forEach(k => { out.tab3.blood[k] = { ...out.tab3.blood[k], ...obj(obj(t3.blood)[k]) }; });
 
@@ -272,6 +283,7 @@ function normalizeReport(rep, dateStr) {
   if (Array.isArray(t4.rows)) {
     out.tab4.rows = t4.rows.filter(r => r && TEAM_BY_ID[r.team]).map(r => ({ ...newXNRow(r.team), ...r, count: r.count !== false }));
     /* Bản trước: 1 dòng 'Số lam / Block' → tách 'Số lam', 'Số block' */
+    out.tab4.rows.forEach(r => { if (r.id === 'gp_ca' && r.label === 'Số ca bệnh') r.label = 'Số chỉ định'; });
     const lam = out.tab4.rows.findIndex(r => r.id === 'gp_lam' && /block/i.test(r.label));
     if (lam >= 0) {
       out.tab4.rows[lam].label = 'Số lam';

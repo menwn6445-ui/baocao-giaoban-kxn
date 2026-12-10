@@ -262,9 +262,72 @@ async function dbPing() {
   return json.sheet;
 }
 
-async function dbDeleteDay(date) {
+/* Xóa 1 ngày trên CSDL – máy chủ kiểm tra mã Admin CSDL */
+async function dbDeleteDay(date, adminKey, nguoi = '') {
   if (!dbUrl()) return;
-  await dbPost({ ngay: date, action: 'delete' });
+  await dbPost({ ngay: date, action: 'delete', adminKey: adminKey ?? appConfig.dbAdminKey ?? '', nguoi });
+}
+
+/* Kiểm tra mật khẩu Admin: có CSDL → hỏi máy chủ; chưa có CSDL → so với mật khẩu Cài đặt */
+async function verifyAdminPass(pass) {
+  if (!pass) return false;
+  if (dbUrl()) {
+    const json = await dbGet({ action: 'ping', adminKey: pass });
+    return Boolean(json.admin);
+  }
+  return (await sha256Hex(pass)) === SETTINGS_PASS_SHA256;
+}
+
+/* Xóa hẳn các ngày (CSDL + máy này). Trả về { ok:[], fail:[{d,msg}] } */
+async function deleteDays(dates, pass, nguoi) {
+  const res = { ok: [], fail: [] };
+  for (const d of dates) {
+    if (isLocked(d)) { res.fail.push({ d, msg: 'đã khóa' }); continue; }
+    try { if (dbUrl()) await dbDeleteDay(d, pass, nguoi); }
+    catch (err) {
+      if (err.locked) { lockedDates[d] = err.lock; persistLocks(); }
+      res.fail.push({ d, msg: err.message }); continue;
+    }
+    delete reportsDB[d];
+    delete dirtyTabs[d];
+    syncedDates.delete(d);
+    res.ok.push(d);
+  }
+  persistDirty(); persistSynced();
+  persistDB();
+  updateSaveState();
+  return res;
+}
+
+/* Hộp thoại nhập người xóa + mật khẩu Admin. Trả về {nguoi, pass} hoặc null */
+function askAdminPass(title, message) {
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<form class="modal-box" autocomplete="off">
+      <h3>${escapeHtml(title)}</h3><p>${message}</p>
+      <input name="nguoi" placeholder="Người thực hiện (họ tên)" required />
+      <input name="pass" type="password" placeholder="Mật khẩu Admin CSDL" required />
+      <div class="modal-err"></div>
+      <div class="modal-act"><button type="button" class="btn btn-ghost btn-sm" data-x>Hủy</button>
+        <button type="submit" class="btn btn-danger btn-sm">🗑 Xác nhận xóa</button></div></form>`;
+    document.body.appendChild(back);
+    const f = back.querySelector('form');
+    const err = back.querySelector('.modal-err');
+    const close = v => { back.remove(); resolve(v); };
+    f.nguoi.focus();
+    back.querySelector('[data-x]').onclick = () => close(null);
+    back.addEventListener('keydown', e => { if (e.key === 'Escape') close(null); });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const nguoi = f.nguoi.value.trim(), pass = f.pass.value;
+      err.textContent = 'Đang kiểm tra…';
+      try {
+        if (!(await verifyAdminPass(pass))) { err.textContent = '❌ Sai mật khẩu Admin – không được xóa'; f.pass.select(); return; }
+      } catch (ex) { err.textContent = '❌ ' + dbErrorText(ex); return; }
+      close({ nguoi, pass });
+    });
+  });
 }
 
 /* Đẩy toàn bộ dữ liệu trên máy này lên CSDL (dùng khi chuyển từ bản cũ sang CSDL chung) */

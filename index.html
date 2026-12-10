@@ -137,7 +137,6 @@
         <section class="card tab-panel" id="tab-panel-3">
           <div class="card-head">
             <div><h2>III. Báo cáo nhanh tình hình QLCL</h2><p>1. Tình hình nội kiểm · 2. Hạ tầng / CNTT · 3. Kho máu</p></div>
-            <button class="btn btn-primary btn-sm" id="btn-add-equip">+ Thêm thiết bị</button>
           </div>
           <h3 class="sec-h">1. Tình hình nội kiểm (IQC) <span class="badge" id="qc-badge">0 lượt QC</span></h3>
           <p class="muted small" style="margin:-4px 0 10px">Ví dụ: Máy DxC – 14 lượt – 1 vi phạm – AST 1-3s level 1 – Nhận định: Lỗi ngẫu nhiên</p>
@@ -202,6 +201,9 @@
             <div><h2>IV.3 Ca bệnh đặc biệt</h2><p>Mỗi ca: SID – Tên BN – Khoa/phòng; các tổ điền thông tin chuyên môn vào cột của tổ mình</p></div>
             <button class="btn btn-primary btn-sm" id="btn-add-case">+ Thêm ca bệnh</button>
           </div>
+          <div class="helper-note">ℹ️ Ghi nhận các ca bệnh của Cấp cứu – HSTC báo cáo tại giao ban sáng cùng ngày và các ca bệnh đặc biệt mới phát sinh trong ngày.
+            <div class="src-legend"><span class="src-tag src-cc">[CC-HSTC]</span> Ca theo dõi từ giao ban sáng Cấp cứu – HSTC
+              <span class="src-tag src-ps">[Phát sinh]</span> Ca mới phát sinh trong ngày tại các bộ phận xét nghiệm</div></div>
           <div id="cases-container"></div>
         </section>
 
@@ -240,6 +242,10 @@
         <div class="card">
           <div class="card-head"><div><h3>Danh sách báo cáo trong tháng</h3><p id="month-summary-sub"></p></div></div>
           <div class="kpi-grid kpi-compact" id="month-summary"></div>
+          <div class="hist-bulk" id="hist-bulk">
+            <span class="muted small" id="hist-sel-info">Tick ô ☐ đầu dòng để chọn ngày cần xóa.</span>
+            <button class="btn btn-danger btn-sm" id="btn-del-days" disabled>🗑 Xóa các ngày đã chọn</button>
+          </div>
           <div class="table-wrap"><table class="table" id="month-table"></table></div>
         </div>
       </section>

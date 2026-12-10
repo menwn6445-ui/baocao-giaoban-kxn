@@ -80,7 +80,7 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 
 - Trong Apps Script có 2 mã:
   - `MA_TRUY_CAP`: nhân viên nhập liệu.
-  - `MA_ADMIN`: **chỉ người được quyền khóa ngày**.
+  - `MA_ADMIN`: **chỉ người được quyền khóa ngày và xóa ngày**.
 - Máy của Admin: vào **Cài đặt CSDL**, nhập thêm **Mã Admin CSDL**, bấm **Lưu & kiểm tra kết nối**. Thông báo phải có chữ “quyền Admin CSDL ✓”.
 - Admin khóa / mở khóa bằng một trong hai cách:
   - nút **🔒 Khóa ngày này** ở đầu trang Nhập liệu;
@@ -90,6 +90,14 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
   - không ai thêm, sửa hay xóa được ngày đó.
   - Việc chặn thực hiện **ngay trên máy chủ**, nên form đã mở từ trước khi khóa bấm Lưu cũng bị từ chối. Thay đổi chưa lưu của ngày đó sẽ không được ghi.
 - Danh sách ngày đã khóa nằm ở trang tính `KhoaNgay` trong Google Sheet.
+
+## Xóa dữ liệu ngày (Admin CSDL)
+
+- Vào **Xem lại các ngày**, tick ô ☐ đầu dòng các ngày cần xóa (ô đầu bảng = chọn cả tháng), bấm **🗑 Xóa các ngày đã chọn**.
+- Nhập **người thực hiện** và **mật khẩu Admin CSDL** (chính là `MA_ADMIN` trong Apps Script). Sai mật khẩu thì không xóa.
+- Máy chủ kiểm tra lại mật khẩu Admin ở từng lệnh xóa. Ngày đã khóa 🔒 không xóa được (mở khóa trước).
+- Nút **Xóa báo cáo ngày đang chọn** trong Cài đặt cũng yêu cầu mật khẩu Admin.
+- Cần dán lại `Code.gs` bản mới và triển khai **Phiên bản mới** thì chức năng này mới có hiệu lực (xem dưới).
 
 ## Bảo mật và lưu trữ
 

@@ -29,7 +29,7 @@ function renderISOForm() {
 
   /* III thiết bị gộp theo tổ */
   const devHtml = LAB_TEAMS.map(t => {
-    const list = rep.tab3.devices.filter(d => d.team === t.id);
+    const list = rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d));
     return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="c">${num(d.qcLuot)}</td><td class="c ${num(d.viPham) ? 'b' : ''}">${num(d.viPham)}</td><td>${v(d.moTa, num(d.viPham) ? '' : 'Không')}</td><td>${v(d.nhanDinh)}</td></tr>`).join('');
   }).join('');
 
@@ -58,7 +58,7 @@ function renderISOForm() {
     : rep.tab5.map((c, i) => {
         const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`);
         if (c.truyenMau) info.push(`<b>Truyền máu:</b> Dự trù ${v(fmtDateTime(c.tm.duTru), '—')}; Phát ${v(fmtDateTime(c.tm.phat), '—')}; Chế phẩm: ${v(c.tm.chePham, '—')}; XN trước truyền: ${v(c.tm.truoc, '—')}; XN sau truyền: ${v(c.tm.sau, '—')}`);
-        return `<tr><td class="c">${i + 1}</td><td>${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
+        return `<tr><td class="c">${i + 1}</td><td>${c.nguon ? `<b>${e(caseSourceLabel(c.nguon))}</b><br/>` : ''}${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
       }).join('');
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
@@ -145,6 +145,7 @@ function renderISOForm() {
         </tbody>
       </table>
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
+      ${rep.tab5.some(c => c.nguon) ? `<p style="margin:0 0 3pt;font-size:9.5pt;font-style:italic">${CASE_SOURCES.map(x => `<b>${x.label}</b>: ${x.desc}`).join('; ')}.</p>` : ''}
       <table class="iso-table">
         <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
         <tbody>${casesHtml}</tbody>

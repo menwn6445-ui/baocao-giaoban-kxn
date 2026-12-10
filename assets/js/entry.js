@@ -78,7 +78,6 @@ function initEntry() {
   });
 
   /* ---- III. Thiết bị ---- */
-  document.getElementById('btn-add-equip').addEventListener('click', addEquipRow);
   const eq = document.getElementById('equip-table-body');
   const eqHandler = e => {
     const el = e.target;
@@ -93,6 +92,8 @@ function initEntry() {
   eq.addEventListener('input', e => { if (e.target.tagName !== 'SELECT') eqHandler(e); });
   eq.addEventListener('change', e => { if (e.target.tagName === 'SELECT') eqHandler(e); });
   eq.addEventListener('click', e => {
+    const add = e.target.closest('[data-add-dev]');
+    if (add) { addEquipRow(add.dataset.addDev); return; }
     const b = e.target.closest('[data-eq-del]');
     if (!b) return;
     const rep = getCurrentReport();
@@ -201,6 +202,15 @@ function initEntry() {
     persistDB('tab5');
   });
   cc.addEventListener('click', e => {
+    const sb = e.target.closest('[data-case-src]');
+    if (sb) {
+      if (isLocked(currentDate)) return;
+      const c = getCurrentReport().tab5[Number(sb.dataset.caseSrc)];
+      c.nguon = c.nguon === sb.dataset.src ? '' : sb.dataset.src;
+      renderCasesList();
+      persistDB('tab5');
+      return;
+    }
     const b = e.target.closest('[data-case-del]');
     if (!b || !confirm('Xóa ca bệnh này?')) return;
     getCurrentReport().tab5.splice(Number(b.dataset.caseDel), 1);
@@ -367,16 +377,15 @@ function selectToneClass(key, val) {
 function renderEquipmentTable() {
   const devs = getCurrentReport().tab3.devices;
   const tbody = document.getElementById('equip-table-body');
-  if (!devs.length) { tbody.innerHTML = `<tr><td colspan="8" class="empty">Chưa có thiết bị. Bấm “+ Thêm thiết bị”.</td></tr>`; recalcQC(); return; }
-  const order = LAB_TEAMS.map(t => t.id);
-  const idx = devs.map((d, i) => i).sort((a, b) => order.indexOf(devs[a].team) - order.indexOf(devs[b].team) || a - b);
-  let lastTeam = null;
-  tbody.innerHTML = idx.map(i => {
-    const d = devs[i];
-    const groupRow = d.team !== lastTeam ? `<tr class="group-row"><td colspan="8"><span class="dept-dot" style="background:${TEAM_BY_ID[d.team]?.color || '#94a3b8'}"></span>${escapeHtml(TEAM_BY_ID[d.team]?.name || 'Khác')}</td></tr>` : '';
-    lastTeam = d.team;
-    return `${groupRow}<tr class="${num(d.viPham) > 0 ? 'qc-bad' : ''}" id="eq-row-${i}">
-      <td><select class="select" data-eq-idx="${i}" data-key="team">${LAB_TEAMS.map(t => `<option value="${t.id}" ${t.id === d.team ? 'selected' : ''}>${t.short}</option>`).join('')}</select></td>
+  const locked = typeof isLocked === 'function' && isLocked(currentDate);
+  tbody.innerHTML = LAB_TEAMS.map(t => {
+    const rows = devs.map((d, i) => i).filter(i => (TEAM_BY_ID[devs[i].team] ? devs[i].team : 'hsmd') === t.id);
+    const group = `<tr class="group-row"><td colspan="8"><span class="dept-dot" style="background:${t.color}"></span>${escapeHtml(t.name)}
+      <button class="btn btn-ghost btn-xs add-dev-btn" data-add-dev="${t.id}" ${locked ? 'disabled' : ''}>+ Thêm máy ${escapeHtml(t.short)}</button></td></tr>`;
+    const body = rows.length ? rows.map(i => {
+      const d = devs[i];
+      return `<tr class="${num(d.viPham) > 0 ? 'qc-bad' : ''}" id="eq-row-${i}">
+      <td><select class="select" data-eq-idx="${i}" data-key="team">${LAB_TEAMS.map(x => `<option value="${x.id}" ${x.id === d.team ? 'selected' : ''}>${x.short}</option>`).join('')}</select></td>
       <td><input class="cell-input wide strong dev-name" value="${escapeHtml(d.name)}" title="${escapeHtml(d.name)}" data-eq-idx="${i}" data-key="name" placeholder="Tên máy" /></td>
       <td class="tc"><select class="${selectToneClass('ttb', d.ttb)}" data-eq-idx="${i}" data-key="ttb">${optList(DEV_STATUS, d.ttb)}</select></td>
       <td class="tc">${numInput(d.qcLuot, `data-eq-idx="${i}" data-key="qcLuot"`, 'xs')}</td>
@@ -385,6 +394,8 @@ function renderEquipmentTable() {
       <td><input class="cell-input wide" value="${escapeHtml(d.nhanDinh)}" data-eq-idx="${i}" data-key="nhanDinh" placeholder="Ghi nhận định (VD: Lỗi ngẫu nhiên)" /></td>
       <td class="tc"><button class="icon-btn danger" data-eq-del="${i}" title="Xóa dòng">✕</button></td>
     </tr>`;
+    }).join('') : `<tr class="dev-empty"><td colspan="8" class="empty sm">Chưa có máy – bấm “+ Thêm máy ${escapeHtml(t.short)}”.</td></tr>`;
+    return group + body;
   }).join('');
   recalcQC();
 }
@@ -398,13 +409,14 @@ function recalcQC() {
   b.classList.toggle('bad', m.qcViPham > 0);
 }
 
-function addEquipRow() {
+function addEquipRow(team) {
+  if (typeof isLocked === 'function' && isLocked(currentDate)) return;
   const rep = getCurrentReport();
-  rep.tab3.devices.push(newDevice('hsmd', ''));
+  rep.tab3.devices.push(newDevice(team || 'hsmd', ''));
+  const i = rep.tab3.devices.length - 1;
   renderEquipmentTable();
   persistDB('tab3');
-  const ins = document.querySelectorAll('#equip-table-body input[data-key="name"]');
-  [...ins].find(x => !x.value)?.focus();
+  document.querySelector(`#equip-table-body input[data-eq-idx="${i}"][data-key="name"]`)?.focus();
 }
 
 /* ---------- III. Kho máu ---------- */
@@ -537,6 +549,7 @@ function renderCasesList() {
     <div class="case-card">
       <div class="case-head">
         <span class="case-no">#${idx + 1}</span>
+        <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
         <input class="input strong" style="max-width:170px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
         <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
         <input class="input" style="max-width:220px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa / phòng" />

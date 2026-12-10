@@ -9,6 +9,7 @@ const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Hành chính', 'Mẫu ngoạ
 const SLIDE_COUNT = SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
+let slideCaseSrc = 'all';  // lọc ca bệnh đặc biệt theo nhãn nguồn
 
 function initSlides() {
   document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
@@ -20,6 +21,8 @@ function initSlides() {
     if (b) goToSlide(Number(b.dataset.slide));
   });
   document.getElementById('slide-stage').addEventListener('click', e => {
+    const f = e.target.closest('[data-slide-src]');
+    if (f) { slideCaseSrc = f.dataset.slideSrc; renderSlide(); return; }
     if (e.target.closest('button, a')) return;
     const r = e.currentTarget.getBoundingClientRect();
     (e.clientX - r.left > r.width / 3 ? nextSlide : prevSlide)();
@@ -191,7 +194,7 @@ function renderSlide() {
           <div class="hn-card flush">
             <table class="hn-table compact qct">
               <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th class="c">Lượt QC</th><th class="c">Vi phạm</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead>
-              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id)).flat().slice(0, 9).map(d => `<tr class="${num(d.viPham) ? 'vp' : ''}">
+              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d))).flat().slice(0, 9).map(d => `<tr class="${num(d.viPham) ? 'vp' : ''}">
                 <td class="sm b">${e(TEAM_BY_ID[d.team]?.short || '')}</td><td><b>${e(d.name)}</b></td>
                 <td class="c"><span class="hn-chip ${chipTone(d.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(d.ttb)}</span></td>
                 <td class="c b">${num(d.qcLuot)}</td>
@@ -260,14 +263,22 @@ function renderSlide() {
       break;
 
     case 8: {
-      const cs = rep.tab5;
-      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${cs.length} ca</span>`)}
+      const all = rep.tab5;
+      const cnt = id => all.filter(c => c.nguon === id).length;
+      if (slideCaseSrc !== 'all' && !CASE_SOURCES.some(x => x.id === slideCaseSrc)) slideCaseSrc = 'all';
+      const cs = slideCaseSrc === 'all' ? all : all.filter(c => c.nguon === slideCaseSrc);
+      const srcChip = c => c.nguon ? `<span class="src-tag ${c.nguon === 'CC-HSTC' ? 'src-cc' : 'src-ps'}">${e(caseSourceLabel(c.nguon))}</span> ` : '';
+      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${all.length} ca</span>`)}
+        ${all.length ? `<div class="src-filter">
+          <button data-slide-src="all" class="${slideCaseSrc === 'all' ? 'on' : ''}">Tất cả (${all.length})</button>
+          ${CASE_SOURCES.map(x => `<button data-slide-src="${e(x.id)}" class="${slideCaseSrc === x.id ? 'on' : ''}" title="${e(x.desc)}">${e(x.label)} (${cnt(x.id)})</button>`).join('')}
+        </div>` : ''}
         <div class="hn-body">
-          ${!cs.length ? '<div class="hn-card hn-empty">Không có ca bệnh đặc biệt trong ngày.</div>' : `
+          ${!cs.length ? `<div class="hn-card hn-empty">${all.length ? 'Không có ca thuộc nhãn này.' : 'Không có ca bệnh đặc biệt trong ngày.'}</div>` : `
           <div class="hn-grid ${cs.length > 1 ? 'hn-2' : ''}">
             ${cs.slice(0, 4).map(c => `
               <div class="hn-card accent">
-                <div class="hn-card-top"><h3>${e(c.ten || '—')}</h3><span class="hn-chip">SID ${e(c.sid || '—')}</span></div>
+                <div class="hn-card-top"><h3>${srcChip(c)}${e(c.ten || '—')}</h3><span class="hn-chip">SID ${e(c.sid || '—')}</span></div>
                 <span class="hn-muted">Khoa / phòng: <b>${e(c.khoa || '—')}</b>${hasText(c.chanDoan) ? ` · Chẩn đoán: <b>${e(c.chanDoan)}</b>` : ''}</span>
                 ${LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<div class="hn-team" style="--team:${t.color}"><b>${t.short}</b><p>${e(c[t.id])}</p></div>`).join('')}
                 ${c.truyenMau ? `<div class="hn-team" style="--team:#be123c"><b>🩸 Truyền máu</b><p>Dự trù ${e(fmtDateTime(c.tm.duTru) || '—')} · Phát ${e(fmtDateTime(c.tm.phat) || '—')}<br/>${e(c.tm.chePham || '—')} · Trước: <b>${e(c.tm.truoc || '—')}</b> → Sau: <b>${e(c.tm.sau || '—')}</b></p></div>` : ''}
