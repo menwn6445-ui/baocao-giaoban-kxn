@@ -701,3 +701,4 @@ body.slides-on { overflow: hidden; }
 #view-entry.is-locked .tab-panel { opacity: .92; }
 #view-entry.is-locked .tab-panel input, #view-entry.is-locked .tab-panel textarea, #view-entry.is-locked .tab-panel select { background: #f8fafc; cursor: not-allowed; }
 #view-entry.is-locked .tab-panel button:disabled { opacity: .35; cursor: not-allowed; }
+.save-status.error { cursor: pointer; }

@@ -196,7 +196,7 @@ async function fetchMonths(months, { force = false, quiet = true } = {}) {
     return changed;
   } catch (err) {
     console.warn(err);
-    updateSaveState(true, 'Không tải được CSDL – đang dùng dữ liệu trên máy');
+    updateSaveState(true, dbErrorText(err));
     if (!quiet) showToast(`❌ Không kết nối được CSDL: ${err.message}`);
     return false;
   }
@@ -209,6 +209,16 @@ async function syncAround(date = currentDate, opts = {}) {
   const typing = !isLocked(date) && currentView === 'entry' && document.activeElement && document.getElementById('view-entry').contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
   if (changed && !typing) renderCurrentView();
   return changed;
+}
+
+/* Lý do lỗi CSDL dễ hiểu cho người dùng (hiện trên ô trạng thái, bấm vào để mở Cài đặt CSDL) */
+function dbErrorText(err) {
+  const m = String(err && err.message || '');
+  if (!appConfig.dbKey) return '⚠ Chưa nhập mã truy cập – bấm để cài đặt';
+  if (/mã truy cập/i.test(m)) return '⚠ Sai mã truy cập – bấm để sửa';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return '⚠ Không kết nối được CSDL (mạng / quyền Web App)';
+  if (/JSON|Unexpected token/i.test(m)) return '⚠ CSDL trả lỗi – kiểm tra lại triển khai Apps Script';
+  return '⚠ Lỗi CSDL: ' + m.slice(0, 60);
 }
 
 async function dbPing() {

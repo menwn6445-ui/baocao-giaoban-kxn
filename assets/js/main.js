@@ -142,6 +142,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   });
 
+  document.getElementById('save-status').addEventListener('click', () => {
+    if (document.getElementById('save-status').classList.contains('error')) switchView('settings');
+  });
+
   routeFromHash();
   syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
 });
