@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.2)</title>
-  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 7 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
+  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 6 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -38,7 +38,7 @@
       </div>
       <div class="header-inner">
         <nav class="mode-nav" aria-label="Chế độ">
-          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (7 Tab)</span><span class="nav-badge" id="nav-progress">0/7</span></button>
+          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (6 Mục)</span><span class="nav-badge" id="nav-progress">0/6</span></button>
           <button class="mode-btn" data-view="iso"><span>🖨️</span><span>Form In lưu ISO</span></button>
           <button class="mode-btn mode-slides" data-view="slides"><span>▶</span><span>Trình chiếu ngày này</span></button>
           <button class="mode-btn" data-view="dashboard"><span>📊</span><span>Tổng quan</span></button>
@@ -56,19 +56,19 @@
         <div class="grid grid-12">
           <div class="card span-8">
             <div class="card-head">
-              <div><h3>Sản lượng xét nghiệm 14 ngày</h3><p>Tổng số lượt xét nghiệm toàn khoa theo ngày</p></div>
+              <div><h3>Số lượng xét nghiệm 14 ngày</h3><p>Theo tổ chuyên môn · kỳ thống kê 06h → 06h</p></div>
               <div class="legend" id="trend-legend"></div>
             </div>
             <div id="chart-volume" class="chart"></div>
           </div>
           <div class="card span-4">
-            <div class="card-head"><div><h3>Cơ cấu theo bộ phận</h3><p id="donut-sub">Ngày đang chọn</p></div></div>
+            <div class="card-head"><div><h3>Cơ cấu theo tổ</h3><p id="donut-sub">Ngày đang chọn</p></div></div>
             <div id="chart-donut" class="donut-wrap"></div>
           </div>
 
           <div class="card span-6">
-            <div class="card-head"><div><h3>Tỉ lệ đạt TAT</h3><p id="tat-target-sub">Mục tiêu ≥ 95%</p></div></div>
-            <div id="chart-tat" class="chart chart-sm"></div>
+            <div class="card-head"><div><h3>Ca dương tính mùa dịch</h3><p>Tổng số ca dương tính theo ngày (14 ngày)</p></div></div>
+            <div id="chart-dich" class="chart chart-sm"></div>
           </div>
           <div class="card span-6">
             <div class="card-head"><div><h3>Tỉ lệ mẫu lỗi tiền phân tích</h3><p id="err-target-sub">Ngưỡng ≤ 0,5%</p></div></div>
@@ -76,164 +76,161 @@
           </div>
 
           <div class="card span-4">
-            <div class="card-head"><div><h3>Sản lượng theo ca</h3><p>Ngày đang chọn</p></div></div>
+            <div class="card-head"><div><h3>Hành chính / Tua trực</h3><p>Ngày đang chọn</p></div></div>
             <div id="dash-shifts"></div>
           </div>
           <div class="card span-4">
-            <div class="card-head"><div><h3>Tồn kho máu cuối ngày</h3><p>Đơn vị: túi / ĐV</p></div></div>
+            <div class="card-head"><div><h3>Kho máu</h3><p>Tổng túi theo chế phẩm và nhóm máu</p></div></div>
             <div id="dash-blood"></div>
           </div>
           <div class="card span-4">
-            <div class="card-head"><div><h3>Việc cần theo dõi</h3><p>Bàn giao, thiết bị, kiến nghị</p></div></div>
+            <div class="card-head"><div><h3>Việc cần theo dõi</h3><p>Thiết bị, mẫu ngoại viện chưa trả, kiến nghị</p></div></div>
             <div id="dash-todo"></div>
           </div>
         </div>
       </section>
 
-      <!-- ===================== VIEW: ENTRY (7 TAB) ===================== -->
+      <!-- ===================== VIEW: ENTRY (6 MỤC) ===================== -->
       <section class="view" id="view-entry">
         <div class="stepper" id="tab-bar">
           <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I. Ca trực</span></button>
-          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>II. Sản lượng theo ca</span></button>
-          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>III. Mẫu lỗi – TAT – Ngoại viện</span></button>
-          <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span>IV. TTB – IQC (Hóa chất)</span></button>
-          <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span>V. Ca bệnh (Truyền máu)</span></button>
-          <button class="step" data-tab="6"><span class="step-dot" id="dot-tab-6"></span><span>VI. Kho máu – Dịch</span></button>
-          <button class="step" data-tab="7"><span class="step-dot" id="dot-tab-7"></span><span>VII. Kiến nghị</span></button>
+          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>II. Mẫu lỗi – Ngoại viện</span></button>
+          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>III. Kỹ thuật – Hạ tầng – Kho</span></button>
+          <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span>IV. Số liệu XN</span></button>
+          <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span>IV.3 Ca bệnh đặc biệt</span></button>
+          <button class="step" data-tab="6"><span class="step-dot" id="dot-tab-6"></span><span>V. Kiến nghị</span></button>
         </div>
 
         <!-- TAB I -->
         <section class="card tab-panel" id="tab-panel-1">
           <div class="card-head">
-            <div><h2>I. Phân công kíp trực &amp; điều phối nhân lực</h2><p>Ghi rõ họ tên / chức danh nhân sự đảm nhiệm từng vị trí chuyên môn trong tua trực</p></div>
-            <span class="chip" id="shift-time-badge"></span>
+            <div><h2>I. Ca trực</h2><p>Nhập họ tên nhân sự trong tua trực · tích chọn <b>Trưởng tua / Trưởng kíp</b> – mặc định là <b>người tổng hợp báo cáo</b> (ký mục “Người lập”)</p></div>
+            <button class="btn btn-ghost btn-sm" id="btn-add-staff">+ Thêm người</button>
           </div>
-          <div class="grid grid-3">
-            <label class="field"><span>Trưởng tua trực (Bác sĩ / KTV trưởng tua)</span><input type="text" data-tab="1" data-field="truongTua" placeholder="VD: ThS.BS Nguyễn Văn A" /></label>
-            <label class="field"><span>Vị trí Hóa sinh – Miễn dịch</span><input type="text" data-tab="1" data-field="hoaSinh" placeholder="VD: CN. Trần Thị B" /></label>
-            <label class="field"><span>Vị trí Huyết học – Đông máu – Truyền máu</span><input type="text" data-tab="1" data-field="huyetHoc" placeholder="VD: CN. Lê Văn C" /></label>
-            <label class="field"><span>Vị trí Vi sinh – Sinh học phân tử</span><input type="text" data-tab="1" data-field="viSinh" placeholder="VD: CN. Phạm Thị D" /></label>
-            <label class="field"><span>Vị trí Nhận mẫu – Tiền phân tích – Trả KQ</span><input type="text" data-tab="1" data-field="nhanMau" placeholder="VD: KTV. Hoàng Văn E" /></label>
-            <label class="field"><span>Tình hình quân số / Trực tăng cường</span><input type="text" data-tab="1" data-field="quanSo" placeholder="VD: Đủ 5/5 vị trí, trực đúng giờ" /></label>
+          <div class="staff-list" id="staff-list"></div>
+          <div class="grid grid-2">
+            <label class="field"><span>Ghi chú điều phối tua trực</span><textarea rows="3" data-tab="1" data-field="ghiChu" placeholder="Tình hình chung của tua trực, điều phối nhân lực..."></textarea></label>
+            <label class="field"><span>Văn bản đến / đi – Thông báo, lưu ý</span><textarea rows="3" data-tab="1" data-field="vanBan" placeholder="VD: CV số .../BVNHN về việc ... – đã phổ biến toàn khoa"></textarea></label>
           </div>
-          <label class="field"><span>Ghi chú điều phối tua trực</span><textarea rows="3" data-tab="1" data-field="ghiChu" placeholder="Ghi nhận tình hình chung của tua trực, bàn giao nhân lực giữa các ca..."></textarea></label>
         </section>
 
         <!-- TAB II -->
         <section class="card tab-panel" id="tab-panel-2">
-          <div class="card-head">
-            <div><h2>II. Sản lượng xét nghiệm theo ca &amp; bộ phận</h2><p>Nhập số lượt xét nghiệm từng ca – hệ thống tự cộng tổng ngày và tính tỉ lệ cơ cấu</p></div>
-            <div class="stat-pill"><span>Tổng toàn khoa</span><b id="prod-grand-total-badge">0</b></div>
+          <div class="card-head"><div><h2>II. Mẫu lỗi – Mẫu ngoại viện</h2><p>Chỉ số chất lượng tiền phân tích và theo dõi mẫu nhận/gửi ngoại viện</p></div></div>
+          <div class="subcard tone-rose">
+            <div class="subcard-head"><h3>1. Mẫu lỗi tiền phân tích</h3><span class="badge" id="err-rate-badge">—</span></div>
+            <div class="grid grid-2">
+              <label class="field"><span>Tổng mẫu nhận</span><input type="number" min="0" inputmode="numeric" data-tab="2" data-field="tongNhan" /></label>
+              <label class="field"><span>Lượng mẫu trả / lỗi (tổng)</span><input type="number" min="0" inputmode="numeric" data-tab="2" data-field="tongLoi" /></label>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="tl">Lý do mẫu lỗi</th><th>Số lượng</th><th>Tỉ lệ / tổng mẫu nhận</th><th></th></tr></thead>
+                <tbody id="reason-body"></tbody>
+                <tfoot><tr><td>Tổng theo lý do</td><td class="tc" id="reason-sum">0</td><td class="tc" id="reason-sum-pct">—</td><td></td></tr></tfoot>
+              </table>
+            </div>
+            <div class="row-between">
+              <button class="btn btn-ghost btn-sm" id="btn-add-reason">+ Thêm lý do</button>
+              <div class="check-msg" id="reason-check"></div>
+            </div>
+            <label class="field"><span>Khoa có mẫu lỗi &amp; hướng xử lý</span><textarea rows="2" data-tab="2" data-field="loiGhiChu" placeholder="VD: Hồi sức sơ sinh (2 mẫu đông) – đã báo lấy lại"></textarea></label>
           </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th class="tl">Bộ phận chuyên môn</th>
-                  <th id="th-ca1">Ca 1</th><th id="th-ca2">Ca 2</th><th id="th-ca3">Ca 3</th>
-                  <th class="tr hl">Tổng ngày</th><th class="tr">Tỉ lệ</th>
-                </tr>
-              </thead>
-              <tbody id="prod-table-body"></tbody>
-              <tfoot>
-                <tr>
-                  <td>TỔNG CỘNG TOÀN KHOA</td>
-                  <td class="tc" id="prod-sum-c1">0</td><td class="tc" id="prod-sum-c2">0</td><td class="tc" id="prod-sum-c3">0</td>
-                  <td class="tr" id="prod-sum-all">0</td><td class="tr">100%</td>
-                </tr>
-              </tfoot>
-            </table>
+
+          <div class="subcard tone-sky" style="margin-top:16px">
+            <div class="subcard-head"><h3>2. Mẫu ngoại viện – Nhận mẫu ngoài</h3><span class="badge" id="ext-in-badge">0 mẫu</span></div>
+            <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-in"></thead><tbody id="ext-in-body"></tbody></table></div>
+            <div class="btn-row" id="ext-in-add"></div>
+          </div>
+
+          <div class="subcard tone-amber" style="margin-top:16px">
+            <div class="subcard-head"><h3>Gửi mẫu ra ngoài</h3><span class="badge" id="ext-out-badge">0 mẫu</span></div>
+            <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-out"></thead><tbody id="ext-out-body"></tbody></table></div>
+            <div class="btn-row" id="ext-out-add"></div>
           </div>
         </section>
 
         <!-- TAB III -->
         <section class="card tab-panel" id="tab-panel-3">
-          <div class="card-head"><div><h2>III. Mẫu lỗi tiền phân tích – TAT – Gửi mẫu ngoại viện</h2><p>Chỉ số chất lượng cốt lõi theo ISO 15189:2022</p></div></div>
-          <div class="grid grid-3">
-            <div class="subcard tone-rose">
-              <div class="subcard-head"><h3>1. Mẫu lỗi tiền phân tích</h3><span class="badge" id="err-rate-badge">0%</span></div>
-              <div class="num-row"><span>Mẫu đông (Huyết học/Đông máu)</span><input type="number" min="0" data-tab="3" data-field="loiDong" /></div>
-              <div class="num-row"><span>Vỡ hồng cầu (Hóa sinh/Điện giải)</span><input type="number" min="0" data-tab="3" data-field="loiVoHC" /></div>
-              <div class="num-row"><span>Thiếu thể tích / Sai tỉ lệ chống đông</span><input type="number" min="0" data-tab="3" data-field="loiThieuTheTich" /></div>
-              <div class="num-row"><span>Sai thông tin / Nhầm ống / Khác</span><input type="number" min="0" data-tab="3" data-field="loiSaiThongTin" /></div>
-              <div class="sum-row"><span>Tổng mẫu từ chối / lỗi</span><b id="err-total-val">0</b></div>
-              <label class="field"><span>Khoa lâm sàng có mẫu lỗi &amp; hướng xử lý</span><textarea rows="3" data-tab="3" data-field="loiGhiChu" placeholder="VD: Hồi sức tích cực (2 mẫu đông) – đã báo lấy lại"></textarea></label>
-            </div>
-            <div class="subcard tone-sky">
-              <div class="subcard-head"><h3>2. Thời gian trả kết quả (TAT)</h3><span class="badge" id="tat-rate-badge">Đạt —</span></div>
-              <div class="num-row"><span>Số mẫu trả ĐẠT chuẩn TAT</span><input type="number" min="0" data-tab="3" data-field="tatDat" /></div>
-              <div class="num-row"><span>Số mẫu QUÁ hạn TAT</span><input type="number" min="0" data-tab="3" data-field="tatQua" /></div>
-              <div class="sum-row"><span>Tổng lượt đánh giá TAT</span><b id="tat-total-val">0</b></div>
-              <div class="hint" id="tat-hint"></div>
-              <label class="field"><span>Nguyên nhân quá TAT (nếu có)</span><textarea rows="3" data-tab="3" data-field="tatLyDo" placeholder="VD: Mẫu chạy lại kiểm tra ngưỡng báo động, pha loãng mẫu..."></textarea></label>
-            </div>
-            <div class="subcard tone-amber">
-              <div class="subcard-head"><h3>3. Mẫu chuyển gửi ngoại viện</h3><span class="badge" id="ext-total-badge">0 mẫu</span></div>
-              <div class="num-row"><span>BV Hữu nghị Việt Nam – Cuba</span><input type="number" min="0" data-tab="3" data-field="guiVietNamCuba" /></div>
-              <div class="num-row"><span>Viện Huyết học – Truyền máu TW</span><input type="number" min="0" data-tab="3" data-field="guiVienHuyetHoc" /></div>
-              <div class="num-row"><span>Trung tâm XN Labhouse</span><input type="number" min="0" data-tab="3" data-field="guiLabhouse" /></div>
-              <div class="num-row"><span>BVĐK Hà Đông / Đơn vị khác</span><input type="number" min="0" data-tab="3" data-field="guiHaDong" /></div>
-              <label class="field"><span>Chi tiết loại xét nghiệm gửi ngoài</span><textarea rows="3" data-tab="3" data-field="guiGhiChu" placeholder="VD: Định nhóm máu khó, Kháng thể bất thường, NST đồ..."></textarea></label>
-            </div>
+          <div class="card-head">
+            <div><h2>III. Quản lý kỹ thuật – Hạ tầng – Kho</h2><p>Thiết bị / hệ thống phân tích gộp theo tổ – chỉ cần ghi tình trạng TTB, QC và lỗi</p></div>
+            <button class="btn btn-primary btn-sm" id="btn-add-equip">+ Thêm thiết bị</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th class="tl">Tổ</th><th class="tl">Thiết bị / Hệ thống phân tích</th><th>Tình trạng TTB</th><th>QC</th><th class="tl">Lỗi / Xử lý</th><th></th></tr></thead>
+              <tbody id="equip-table-body"></tbody>
+            </table>
+          </div>
+          <label class="field"><span>Hạ tầng / CNTT</span><textarea rows="2" data-tab="3" data-field="haTang" placeholder="Điện, nước, điều hòa, mạng LIS/HIS... (nếu không có ghi 'Không')"></textarea></label>
+
+          <div class="card-head" style="margin-top:20px"><div><h3>Kho máu</h3><p>Nhập số túi theo thể tích – hệ thống tự cộng tổng túi, tổng ml</p></div><div class="stat-pill"><span>Tổng kho máu</span><b id="blood-total-badge">0 túi</b></div></div>
+          <div class="table-wrap">
+            <table class="table table-blood">
+              <thead><tr><th class="tl">Chế phẩm</th><th>Nhóm</th><th>100 ml</th><th>200 ml</th><th>250 ml</th><th>350 ml</th><th class="hl">Tổng túi</th><th class="hl">Tổng ml</th></tr></thead>
+              <tbody id="blood-table-body"></tbody>
+              <tfoot id="blood-table-foot"></tfoot>
+            </table>
+          </div>
+          <div class="grid grid-2">
+            <label class="field"><span>Dự trù lĩnh bổ sung kho máu</span><textarea rows="2" data-tab="3" data-field="duTruMau" placeholder="VD: 02 túi KHC B+ (250 ml) cho BN SID ..."></textarea></label>
+            <label class="field"><span>Cảnh báo Hóa chất – Sinh phẩm (sắp hết / cận hạn)</span><textarea rows="2" data-tab="3" data-field="hoaChat" placeholder="Nếu không có ghi 'Không'"></textarea></label>
           </div>
         </section>
 
         <!-- TAB IV -->
         <section class="card tab-panel" id="tab-panel-4">
-          <div class="card-head">
-            <div><h2>IV. Trang thiết bị – Nội kiểm (IQC) – Hóa chất &amp; vật tư</h2><p>Giám sát hệ thống máy phân tích, kết quả nội kiểm đầu ngày và tồn kho hóa chất</p></div>
-            <button class="btn btn-primary btn-sm" id="btn-add-equip">+ Thêm thiết bị</button>
+          <div class="card-head"><div><h2>IV. Báo cáo số liệu xét nghiệm</h2><p>1. Mùa dịch · 2. Số lượng XN (thời gian thống kê 06h hôm trước → 06h hôm sau)</p></div></div>
+          <div class="subcard">
+            <div class="subcard-head"><h3>1. Mùa dịch</h3><span class="badge" id="dich-badge">0 dương tính</span></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th class="tl">Tác nhân / Xét nghiệm</th><th>Dương tính</th><th>Âm tính</th><th>Tổng</th><th>Tỉ lệ dương</th><th></th></tr></thead>
+                <tbody id="dich-body"></tbody>
+              </table>
+            </div>
+            <div><button class="btn btn-ghost btn-sm" id="btn-add-dich">+ Thêm tác nhân</button></div>
           </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th class="tl">Thiết bị / Hệ thống phân tích</th><th class="tl">Bộ phận</th><th>Trạng thái máy</th><th>Kết quả IQC</th><th class="tl">Ghi chú kỹ thuật / Xử lý sự cố</th><th></th></tr></thead>
-              <tbody id="equip-table-body"></tbody>
-            </table>
-          </div>
-          <div class="grid grid-2">
-            <label class="field"><span>Tình trạng Hóa chất – Thuốc thử – Chất chuẩn / QC</span><textarea rows="3" data-tab="4" data-field="hoaChat" placeholder="Ghi nhận tình trạng đủ hóa chất hay sắp hết lô / cận hạn..."></textarea></label>
-            <label class="field"><span>Vật tư tiêu hao – Nhiệt độ tủ lạnh / Phòng XN</span><textarea rows="3" data-tab="4" data-field="vatTuNhietDo" placeholder="VD: Nhiệt độ tủ bảo quản hóa chất 2–8°C đạt chuẩn, ống nghiệm đủ dùng..."></textarea></label>
-          </div>
-        </section>
 
-        <!-- TAB V -->
-        <section class="card tab-panel" id="tab-panel-5">
-          <div class="card-head">
-            <div><h2>V. Ca bệnh trọng điểm – Truyền máu – Bàn giao</h2><p>Bảo mật thông tin người bệnh: chỉ nhập Mã BN / SID ẩn danh, không ghi họ tên</p></div>
-            <div class="btn-row">
-              <button class="btn btn-warn btn-sm" id="btn-copy-bg">📋 Chép ca [BG] chưa xong hôm trước</button>
-              <button class="btn btn-primary btn-sm" id="btn-add-case">+ Thêm ca bệnh</button>
+          <div class="subcard" style="margin-top:16px">
+            <div class="subcard-head">
+              <h3>2. Số lượng xét nghiệm</h3>
+              <label class="switch"><input type="checkbox" id="xn-24h" /><span>Trực 24h (T7, CN, Lễ) – không chia ca</span></label>
+            </div>
+            <div class="hint" id="xn-24h-hint"></div>
+            <div class="table-wrap">
+              <table class="table table-xn">
+                <thead id="xn-head"></thead>
+                <tbody id="xn-body"></tbody>
+                <tfoot id="xn-foot"></tfoot>
+              </table>
             </div>
           </div>
-          <div class="grid grid-2" id="cases-container"></div>
         </section>
 
-        <!-- TAB VI -->
-        <section class="card tab-panel" id="tab-panel-6">
-          <div class="card-head"><div><h2>VI. Kho máu – Chế phẩm máu &amp; sinh phẩm</h2><p>Tự động tính <b>Tồn cuối = Tồn đầu + Nhập – Xuất</b>; tồn cuối ≤ ngưỡng sẽ được tô đỏ</p></div></div>
-          <div class="table-wrap">
-            <table class="table table-blood">
-              <thead><tr><th class="tl">Nhóm máu / Chế phẩm (Túi/ĐV)</th><th>Tồn đầu</th><th>Nhập</th><th>Xuất</th><th class="hl">Tồn cuối</th><th class="tl">Ghi chú hạn dùng / Dự trù</th></tr></thead>
-              <tbody id="blood-table-body"></tbody>
-            </table>
+        <!-- TAB V: IV.3 Ca bệnh đặc biệt -->
+        <section class="card tab-panel" id="tab-panel-5">
+          <div class="card-head">
+            <div><h2>IV.3 Ca bệnh đặc biệt</h2><p>Mỗi ca: SID – Tên BN – Khoa/phòng; các tổ điền thông tin chuyên môn vào cột của tổ mình</p></div>
+            <button class="btn btn-primary btn-sm" id="btn-add-case">+ Thêm ca bệnh</button>
           </div>
-          <label class="field"><span>Ghi chú kho máu – Sinh phẩm định nhóm / Hòa hợp miễn dịch</span><textarea rows="2" data-tab="6" data-field="ghiChuKhoMau" placeholder="VD: Đã gửi dự trù bổ sung 10 ĐV KHC nhóm O+ và 5 ĐV FFP cho ngày mai..."></textarea></label>
+          <div id="cases-container"></div>
         </section>
 
-        <!-- TAB VII -->
-        <section class="card tab-panel" id="tab-panel-7">
-          <div class="card-head"><div><h2>VII. Kiến nghị &amp; đề xuất giao ban</h2><p>Vướng mắc, đề xuất xin ý kiến chỉ đạo của Lãnh đạo Khoa và Bệnh viện</p></div></div>
+        <!-- TAB VI: V. Kiến nghị -->
+        <section class="card tab-panel" id="tab-panel-6">
+          <div class="card-head"><div><h2>V. Kiến nghị &amp; đề xuất giao ban</h2><p>Vướng mắc, đề xuất xin ý kiến chỉ đạo của Lãnh đạo Khoa và Bệnh viện</p></div></div>
           <div class="grid grid-2">
-            <label class="field"><span>1. Chuyên môn &amp; Phối hợp lâm sàng</span><textarea rows="3" data-tab="7" data-field="knChuyenMon" placeholder="Nếu không có ghi 'Không'..."></textarea></label>
-            <label class="field"><span>2. Hóa chất – Vật tư – Kho máu</span><textarea rows="3" data-tab="7" data-field="knVatTu" placeholder="Đề xuất dự trù hóa chất, sinh phẩm, túi máu..."></textarea></label>
-            <label class="field"><span>3. Trang thiết bị – Bảo trì</span><textarea rows="3" data-tab="7" data-field="knThietBi" placeholder="Đề xuất sửa chữa, hiệu chuẩn thiết bị..."></textarea></label>
-            <label class="field"><span>4. CNTT / Phần mềm HIS – LIS</span><textarea rows="3" data-tab="7" data-field="knCNTT" placeholder="Đề xuất kết nối máy xét nghiệm, trả kết quả điện tử..."></textarea></label>
+            <label class="field"><span>1. Chuyên môn &amp; Phối hợp lâm sàng</span><textarea rows="3" data-tab="6" data-field="knChuyenMon" placeholder="Nếu không có ghi 'Không'..."></textarea></label>
+            <label class="field"><span>2. Hóa chất – Vật tư – Kho máu</span><textarea rows="3" data-tab="6" data-field="knVatTu" placeholder="Đề xuất dự trù hóa chất, sinh phẩm, túi máu..."></textarea></label>
+            <label class="field"><span>3. Trang thiết bị – Bảo trì</span><textarea rows="3" data-tab="6" data-field="knThietBi" placeholder="Đề xuất sửa chữa, hiệu chuẩn thiết bị..."></textarea></label>
+            <label class="field"><span>4. CNTT / Phần mềm HIS – LIS</span><textarea rows="3" data-tab="6" data-field="knCNTT" placeholder="Đề xuất kết nối máy xét nghiệm, trả kết quả điện tử..."></textarea></label>
           </div>
         </section>
 
         <div class="step-nav">
           <button class="btn btn-ghost" id="step-prev">← Mục trước</button>
-          <span class="muted" id="step-label">Mục 1 / 7</span>
+          <span class="muted" id="step-label">Mục 1 / 6</span>
           <button class="btn btn-primary" id="step-next">Mục tiếp →</button>
         </div>
       </section>
@@ -241,7 +238,7 @@
       <!-- ===================== VIEW: ISO PRINT ===================== -->
       <section class="view iso-wrapper" id="view-iso">
         <div class="iso-toolbar no-print">
-          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu tự động đồng bộ từ 7 mục của ngày đang chọn</p></div>
+          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu tự động đồng bộ từ 6 mục của ngày đang chọn</p></div>
           <div class="btn-row">
             <button class="btn btn-ghost btn-sm" data-goto="entry">← Sửa số liệu</button>
             <button class="btn btn-primary btn-sm" onclick="window.print()">⎙ In / Xuất PDF</button>
@@ -273,17 +270,10 @@
       <!-- ===================== VIEW: SETTINGS ===================== -->
       <section class="view" id="view-settings">
         <div class="card">
-          <div class="card-head"><div><h2>1. Tên ca trực &amp; khung giờ</h2><p>Hiển thị trong bảng sản lượng, biểu mẫu in và trình chiếu</p></div></div>
+          <div class="card-head"><div><h2>1. Ngưỡng cảnh báo &amp; biểu mẫu</h2><p>Dùng để tô màu cảnh báo trên Tổng quan, Trình chiếu và in trên khung tên biểu mẫu</p></div></div>
           <div class="grid grid-3">
-            <div class="subcard"><b>Ca 1</b><input class="input" id="cfg-ca1-name" /><input class="input input-sm" id="cfg-ca1-time" /></div>
-            <div class="subcard"><b>Ca 2</b><input class="input" id="cfg-ca2-name" /><input class="input input-sm" id="cfg-ca2-time" /></div>
-            <div class="subcard"><b>Ca 3</b><input class="input" id="cfg-ca3-name" /><input class="input input-sm" id="cfg-ca3-time" /></div>
-          </div>
-          <div class="card-head" style="margin-top:18px"><div><h3>Ngưỡng chỉ số chất lượng</h3><p>Dùng để tô màu cảnh báo trên Tổng quan & Trình chiếu</p></div></div>
-          <div class="grid grid-3">
-            <label class="field"><span>Mục tiêu TAT đạt tối thiểu (%)</span><input type="number" step="0.1" id="cfg-target-tat" /></label>
             <label class="field"><span>Tỉ lệ mẫu lỗi tối đa (%)</span><input type="number" step="0.01" id="cfg-target-err" /></label>
-            <label class="field"><span>Cảnh báo tồn kho máu khi ≤ (túi)</span><input type="number" step="1" id="cfg-low-blood" /></label>
+            <label class="field"><span>Cảnh báo kho máu khi KHC 1 nhóm ≤ (túi)</span><input type="number" step="1" id="cfg-low-blood" /></label>
             <label class="field"><span>Ngày ban hành biểu mẫu BM02 (in trên khung tên)</span><input type="date" id="cfg-issue-date" /></label>
           </div>
           <div class="btn-row end"><button class="btn btn-primary" id="btn-save-cfg">Lưu cấu hình</button></div>
@@ -340,7 +330,7 @@
     <div class="slides-bottom">
       <div class="muted small">Phím <kbd>←</kbd> <kbd>→</kbd> chuyển slide · <kbd>F</kbd> toàn màn hình · <kbd>Esc</kbd> thoát · Link: <span class="mono teal" id="slide-hash-display"></span></div>
       <div class="btn-row">
-        <span id="slide-counter" class="slide-counter">1 / 10</span>
+        <span id="slide-counter" class="slide-counter">1 / 12</span>
         <button class="btn btn-slide" id="slide-prev">← Trước</button>
         <button class="btn btn-teal" id="slide-next">Tiếp →</button>
       </div>

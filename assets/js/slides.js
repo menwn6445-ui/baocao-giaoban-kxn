@@ -5,7 +5,7 @@
    Slide nội dung → nền slide-content.jpg (logo góc trái, chân trang xanh)
    Slide kết  → nền slide-end.jpg ("XIN TRÂN TRỌNG CẢM ƠN")
    ========================================================================= */
-const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Sản lượng', 'Tiền phân tích – TAT', 'Ca trọng điểm', 'Bàn giao – Truyền máu', 'Thiết bị – IQC', 'Kho máu', 'Kiến nghị', 'Cảm ơn'];
+const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Ca trực', 'Mẫu lỗi', 'Mẫu ngoại viện', 'Thiết bị – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Kiến nghị', 'Cảm ơn'];
 const SLIDE_COUNT = SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
@@ -113,8 +113,10 @@ function renderSlide() {
   document.getElementById('slide-prev').disabled = currentSlideIndex === 0;
   document.getElementById('slide-next').disabled = currentSlideIndex === SLIDE_COUNT - 1;
 
-  const tatBad = m.tatRate !== null && m.tatRate < appConfig.targetTat;
-  const errBad = m.errRate > appConfig.targetErr;
+  const errBad = m.errRate !== null && m.errRate > appConfig.targetErr;
+  const leader = leaderName(rep);
+  const others = rep.tab1.staff.filter((s, i) => hasText(s) && i !== rep.tab1.leader);
+  const txt = (x, fb) => e(hasText(x) ? x : fb);
   let bg = 'bg-content';
   let html = '';
 
@@ -125,178 +127,187 @@ function renderSlide() {
         <div class="hn-cover-title">BÁO CÁO GIAO BAN HÀNG NGÀY</div>
         <div class="hn-cover-sub">KHOA XÉT NGHIỆM · ${weekdayVN(currentDate).toUpperCase()}, ${dateVN}</div>
         <div class="hn-cover-meta">
-          <div><span>Trưởng tua trực</span><b>${e(rep.tab1.truongTua || 'Chưa cập nhật')}</b></div>
-          <div><span>Quân số kíp trực</span><b>${e(rep.tab1.quanSo || 'Chưa cập nhật')}</b></div>
+          <div><span>Trưởng tua trực</span><b>${txt(leader, 'Chưa cập nhật')}</b></div>
+          <div><span>Kíp trực</span><b class="sm">${others.length ? others.map(e).join(' · ') : 'Chưa cập nhật'}</b></div>
         </div>`;
       break;
 
-    case 1:
+    case 1: {
+      const topDich = [...rep.tab4.dich].filter(d => num(d.duong) > 0).sort((a, b) => num(b.duong) - num(a.duong)).slice(0, 4);
       html = `${hnTitle(1, 'Tổng quan hoạt động trong ngày', dateVN)}
         <div class="hn-body">
           <div class="hn-grid hn-4">
-            <div class="hn-kpi"><span>Tổng số xét nghiệm</span><b>${fmtNum(m.grandTotal)}</b><small>${e(appConfig.ca1Name)} ${fmtNum(m.sumC1)} · ${e(appConfig.ca2Name)} ${fmtNum(m.sumC2)} · ${e(appConfig.ca3Name)} ${fmtNum(m.sumC3)}</small></div>
-            <div class="hn-kpi ${tatBad ? 'warn' : 'teal'}"><span>Tỉ lệ đạt TAT</span><b>${fmtPct(m.tatRate)}</b><small>Đạt ${fmtNum(m.tatDat)} · Quá hạn ${fmtNum(m.tatQua)}<br/>Mục tiêu ≥ ${fmtPct(appConfig.targetTat)}</small></div>
-            <div class="hn-kpi ${errBad ? 'bad' : ''}"><span>Mẫu lỗi tiền phân tích</span><b>${m.errTotal}</b><small>${fmtPct(m.errRate, 2)} tổng mẫu<br/>Ngưỡng ≤ ${fmtPct(appConfig.targetErr, 2)}</small></div>
-            <div class="hn-kpi teal"><span>Báo động / Truyền máu</span><b>${m.countBD}<i>/</i>${m.countTM}</b><small>Bàn giao chưa xong: ${m.countBGPending}<br/>Gửi ngoại viện: ${m.extTotal} mẫu</small></div>
+            <div class="hn-kpi"><span>Tổng số xét nghiệm</span><b>${fmtNum(m.grandTotal)}</b><small>${m.full ? 'Trực 24h (06h – 06h)' : `Hành chính ${fmtNum(m.sumHC)} · Tua trực ${fmtNum(m.sumTT)}`}</small></div>
+            <div class="hn-kpi ${errBad ? 'bad' : 'teal'}"><span>Mẫu lỗi tiền phân tích</span><b>${fmtNum(m.errTotal)}</b><small>${fmtPct(m.errRate, 2)} / ${fmtNum(m.tongNhan)} mẫu nhận<br/>Ngưỡng ≤ ${fmtPct(appConfig.targetErr, 2)}</small></div>
+            <div class="hn-kpi ${m.extPending.length ? 'warn' : ''}"><span>Mẫu ngoại viện</span><b>${m.extIn}<i>/</i>${m.extOut}</b><small>Nhận / Gửi (mẫu)<br/>Chưa trả KQ: ${m.extPending.length}</small></div>
+            <div class="hn-kpi ${m.lowBlood.length ? 'bad' : 'teal'}"><span>Tổng kho máu</span><b>${m.totalTui}<i>túi</i></b><small>${fmtNum(m.totalMl)} ml<br/>${m.lowBlood.length ? 'KHC thấp: ' + m.lowBlood.join(', ') : 'Đảm bảo cơ số KHC'}</small></div>
           </div>
           <div class="hn-grid hn-3">
-            <div class="hn-card accent"><h3>Kíp trực</h3><p class="hn-text">Hóa sinh: <b>${e(rep.tab1.hoaSinh || '—')}</b><br/>Huyết học: <b>${e(rep.tab1.huyetHoc || '—')}</b><br/>Vi sinh: <b>${e(rep.tab1.viSinh || '—')}</b><br/>Nhận mẫu: <b>${e(rep.tab1.nhanMau || '—')}</b></p></div>
+            <div class="hn-card accent"><h3>Ca trực</h3><p class="hn-text">★ <b>${txt(leader, '—')}</b> (Trưởng tua)<br/>${others.map(e).join('<br/>') || '—'}</p></div>
             <div class="hn-card accent"><h3>Thiết bị cần lưu ý</h3><p class="big ${m.devIssues.length ? 'hn-warn' : 'hn-ok'}">${m.devIssues.length ? m.devIssues.length + ' thiết bị' : 'Tất cả hoạt động tốt'}</p><p class="hn-muted">${m.devIssues.map(d => e(d.name)).join('; ')}</p></div>
-            <div class="hn-card accent"><h3>Tồn kho máu thấp</h3><p class="big ${m.lowBlood.length ? 'hn-bad' : 'hn-ok'}">${m.lowBlood.length ? m.lowBlood.map(b => b.short).join(', ') : 'Đảm bảo cơ số'}</p><p class="hn-muted">Ca Cấy+ / TDM / Xử lý KT: ${m.countCay} / ${m.countTDM} / ${m.countKT}</p></div>
+            <div class="hn-card accent"><h3>Mùa dịch · ${m.dichPos} ca dương tính</h3><ul class="hn-list sm">${topDich.length ? topDich.map(d => `<li><span>${e(d.name)}</span><b>${num(d.duong)}</b></li>`).join('') : '<li><span>Không ghi nhận ca dương tính</span></li>'}</ul></div>
           </div>
         </div>`;
       break;
+    }
 
     case 2:
-      html = `${hnTitle(2, 'Sản lượng theo bộ phận &amp; ca', `Tổng: ${fmtNum(m.grandTotal)}`)}
+      html = `${hnTitle(2, 'I. Ca trực', `<span class="hn-chip solid">${rep.tab1.staff.filter(hasText).length} người</span>`)}
         <div class="hn-body">
-          <div class="hn-grid hn-split">
-            <div class="hn-card flush">
-              <table class="hn-table">
-                <thead><tr><th>Bộ phận</th><th class="c">${e(appConfig.ca1Name)}</th><th class="c">${e(appConfig.ca2Name)}</th><th class="c">${e(appConfig.ca3Name)}</th><th class="c hl">Tổng</th><th class="r">%</th></tr></thead>
-                <tbody>${DEPARTMENTS.map(d => { const dt = m.deptTotals[d.id]; return `<tr><td><i class="dot" style="background:${d.color}"></i><b>${d.name}</b></td><td class="c">${fmtNum(dt.c1)}</td><td class="c">${fmtNum(dt.c2)}</td><td class="c">${fmtNum(dt.c3)}</td><td class="c hl">${fmtNum(dt.total)}</td><td class="r sm">${fmtPct(dt.pct)}</td></tr>`; }).join('')}</tbody>
-                <tfoot><tr><td>Tổng cộng</td><td class="c">${fmtNum(m.sumC1)}</td><td class="c">${fmtNum(m.sumC2)}</td><td class="c">${fmtNum(m.sumC3)}</td><td class="c">${fmtNum(m.grandTotal)}</td><td class="r">100%</td></tr></tfoot>
-              </table>
-            </div>
-            <div class="hn-card">
-              <h3>Tỉ trọng sản lượng</h3>
-              ${DEPARTMENTS.map(d => { const dt = m.deptTotals[d.id]; return `
-                <div class="hn-bar"><div class="hn-bar-top"><span>${d.short}</span><b>${fmtNum(dt.total)} <em>(${fmtPct(dt.pct)})</em></b></div>
-                <div class="hn-track"><i style="width:${Math.max(dt.pct, 1.5)}%;background:${d.color}"></i></div></div>`; }).join('')}
-            </div>
+          <div class="hn-grid hn-4">
+            ${rep.tab1.staff.map((s, i) => ({ s, i })).filter(x => hasText(x.s)).map(x => `
+              <div class="hn-card ${x.i === rep.tab1.leader ? 'lead' : ''}"><span class="hn-muted">${x.i === rep.tab1.leader ? '★ Trưởng tua · Người lập' : 'Thành viên kíp trực'}</span><p class="big">${e(x.s)}</p></div>`).join('') || '<div class="hn-card hn-empty" style="grid-column:1/-1">Chưa cập nhật kíp trực</div>'}
+          </div>
+          <div class="hn-grid hn-2" style="flex:1">
+            <div class="hn-card accent"><h3>Ghi chú điều phối tua trực</h3><p class="hn-text">${txt(rep.tab1.ghiChu, 'Không')}</p></div>
+            <div class="hn-card accent"><h3>Văn bản đến / đi – Thông báo, lưu ý</h3><p class="hn-text">${txt(rep.tab1.vanBan, 'Không')}</p></div>
           </div>
         </div>`;
       break;
 
-    case 3:
-      html = `${hnTitle(3, 'Tiền phân tích – TAT – Gửi mẫu ngoại viện')}
+    case 3: {
+      const maxR = Math.max(1, ...rep.tab2.reasons.map(r => num(r.n)));
+      html = `${hnTitle(3, 'II.1 Mẫu lỗi tiền phân tích', `<span class="hn-chip ${errBad ? 'bad' : 'ok'}">Tỉ lệ ${fmtPct(m.errRate, 2)}</span>`)}
         <div class="hn-body">
-          <div class="hn-grid hn-3" style="flex:1">
+          <div class="hn-grid hn-split" style="flex:1">
             <div class="hn-card accent">
-              <div class="hn-card-top"><h3>Mẫu lỗi tiền phân tích</h3><span class="hn-chip ${errBad ? 'bad' : ''}">${m.errTotal} · ${fmtPct(m.errRate, 2)}</span></div>
-              <ul class="hn-list">
-                <li><span>Mẫu đông</span><b>${num(rep.tab3.loiDong)}</b></li>
-                <li><span>Vỡ hồng cầu</span><b>${num(rep.tab3.loiVoHC)}</b></li>
-                <li><span>Thiếu thể tích</span><b>${num(rep.tab3.loiThieuTheTich)}</b></li>
-                <li><span>Sai thông tin / Khác</span><b>${num(rep.tab3.loiSaiThongTin)}</b></li>
-              </ul>
-              <p class="hn-foot">${e(rep.tab3.loiGhiChu || 'Không có ghi chú thêm')}</p>
+              <div class="hn-duo"><div><span>Tổng mẫu nhận</span><b>${fmtNum(m.tongNhan)}</b></div><div><span>Mẫu trả / lỗi</span><b class="${errBad ? 'warn' : ''}">${fmtNum(m.errTotal)}</b></div></div>
+              <h3 style="margin-top:10px">Lý do mẫu lỗi</h3>
+              ${rep.tab2.reasons.map(r => `
+                <div class="hn-bar"><div class="hn-bar-top"><span>${e(r.name || '—')}</span><b>${num(r.n)} <em>(${m.tongNhan ? fmtPct((num(r.n) / m.tongNhan) * 100, 2) : '—'})</em></b></div>
+                <div class="hn-track"><i style="width:${Math.max((num(r.n) / maxR) * 100, 1.5)}%;background:var(--hn-blue)"></i></div></div>`).join('')}
+              ${m.errMismatch ? `<p class="hn-bad" style="font-size:22px;font-weight:700">⚠ Tổng theo lý do (${m.reasonSum}) chưa khớp lượng mẫu trả (${m.errTotal})</p>` : ''}
             </div>
-            <div class="hn-card accent">
-              <div class="hn-card-top"><h3>Thời gian trả KQ (TAT)</h3><span class="hn-chip ${tatBad ? 'warn' : 'teal'}">Đạt ${fmtPct(m.tatRate)}</span></div>
-              <div class="hn-duo"><div><span>Đạt chuẩn</span><b>${fmtNum(m.tatDat)}</b></div><div><span>Quá hạn</span><b class="warn">${fmtNum(m.tatQua)}</b></div></div>
-              <p class="hn-foot">${e(rep.tab3.tatLyDo || 'Không có mẫu quá hạn')}</p>
-            </div>
-            <div class="hn-card accent">
-              <div class="hn-card-top"><h3>Gửi mẫu ngoại viện</h3><span class="hn-chip">${m.extTotal} mẫu</span></div>
-              <ul class="hn-list">
-                <li><span>BV Việt Nam – Cuba</span><b>${num(rep.tab3.guiVietNamCuba)}</b></li>
-                <li><span>Viện HH – TMTW</span><b>${num(rep.tab3.guiVienHuyetHoc)}</b></li>
-                <li><span>TT XN Labhouse</span><b>${num(rep.tab3.guiLabhouse)}</b></li>
-                <li><span>BVĐK Hà Đông / Khác</span><b>${num(rep.tab3.guiHaDong)}</b></li>
-              </ul>
-              <p class="hn-foot">${e(rep.tab3.guiGhiChu || '')}</p>
-            </div>
+            <div class="hn-card accent"><h3>Khoa có mẫu lỗi &amp; hướng xử lý</h3><p class="hn-text">${txt(rep.tab2.loiGhiChu, 'Không có ghi chú')}</p></div>
           </div>
         </div>`;
       break;
+    }
 
     case 4: {
-      const pc = rep.tab5.filter(c => c.tags?.bd || c.tags?.cayDuong || c.tags?.tdm || c.tags?.xuLyKT);
-      html = `${hnTitle(4, 'Ca bệnh trọng điểm', `<span class="hn-chip solid">${pc.length} ca</span>`)}
+      const tbl = (rows, title) => `
+        <div class="hn-card flush">
+          <table class="hn-table compact">
+            <thead><tr><th colspan="5">${title} · ${rows.reduce((s, r) => s + num(r.soMau), 0)} mẫu</th></tr></thead>
+            <tbody>${rows.length ? rows.slice(0, 4).map(r => `<tr>
+              <td class="b">${e(r.donVi)}<div class="sm">${num(r.soMau)} mẫu · ${e(r.khoa)}</div></td>
+              <td>${e(r.sid)}</td><td>${e(r.chiDinh)}</td>
+              <td class="c"><span class="hn-chip ${r.traKQ === 'Đã trả' ? 'ok' : 'warn'}">${e(r.traKQ)}</span></td>
+              <td class="sm">${e(r.nguoiTra || '—')}<br/>${e(r.kenh)}</td></tr>`).join('')
+              : '<tr><td colspan="5" class="c sm">Không có</td></tr>'}</tbody>
+          </table>
+        </div>`;
+      html = `${hnTitle(4, 'II.2 Mẫu ngoại viện', `Nhận ${m.extIn} · Gửi ${m.extOut}`)}
         <div class="hn-body">
-          <div class="hn-grid hn-2">
-            ${!pc.length ? `<div class="hn-card hn-empty" style="grid-column:1/-1">Không ghi nhận ca báo động hay xử lý kỹ thuật đặc biệt trong ngày.</div>`
-              : pc.slice(0, 4).map(c => `
-                <div class="hn-card accent">
-                  <div class="hn-card-top"><h3>${e(c.sid || '—')}</h3>
-                    <div class="hn-tags">${CASE_TAGS.filter(t => ['bd', 'cayDuong', 'tdm', 'xuLyKT'].includes(t.key) && c.tags?.[t.key]).map(t => `<span class="tag ${t.cls} on">${t.short}</span>`).join('')}</div></div>
-                  <p class="hn-text">${e(c.summary)}</p>
-                </div>`).join('')}
-          </div>
-          ${pc.length > 4 ? `<p class="hn-muted">… và ${pc.length - 4} ca khác (xem biểu mẫu in).</p>` : ''}
+          ${tbl(rep.tab2.nhanNgoai, 'Nhận mẫu ngoài')}
+          ${tbl(rep.tab2.guiNgoai, 'Gửi mẫu ra ngoài')}
         </div>`;
       break;
     }
 
-    case 5: {
-      const tm = rep.tab5.filter(c => c.tags?.tm);
-      const bgc = rep.tab5.filter(c => c.tags?.bg);
-      html = `${hnTitle(5, 'Bàn giao tua sau [BG] &amp; Truyền máu [TM]')}
+    case 5:
+      html = `${hnTitle(5, 'III. Thiết bị – Hạ tầng / CNTT')}
         <div class="hn-body">
-          <div class="hn-grid hn-2">
-            <div class="hn-card accent">
-              <h3>🔄 Ca bàn giao [BG] · ${bgc.length} ca</h3>
-              ${!bgc.length ? '<p class="hn-muted">Không có ca bàn giao tồn đọng.</p>' : bgc.slice(0, 3).map(c => `
-                <div class="hn-item">
-                  <div class="hn-card-top"><b>${e(c.sid || '—')}</b><span class="hn-chip ${c.bgInfo?.trangThai === 'Đã xong' ? 'ok' : 'warn'}">${e(c.bgInfo?.trangThai || 'Chưa xong')}</span></div>
-                  <p>${e(c.summary)}</p>
-                  <small>Hạn: <b>${e(c.bgInfo?.han || '—')}</b> · Người nhận: <b>${e(c.bgInfo?.nguoiNhan || '—')}</b></small>
-                </div>`).join('')}
-            </div>
-            <div class="hn-card accent">
-              <h3>🩸 Ca truyền máu [TM] · ${tm.length} ca</h3>
-              ${!tm.length ? '<p class="hn-muted">Không có ca truyền máu đặc biệt.</p>' : tm.slice(0, 3).map(c => `
-                <div class="hn-item">
-                  <b>${e(c.sid || '—')}</b>
-                  <p>${e(c.summary)}</p>
-                  <div class="hn-tm">Chế phẩm: <b>${e(c.tmInfo?.chePham)}</b> · Nhóm: <b>${e(c.tmInfo?.nhomMau)}</b> · Thể tích: <b>${e(c.tmInfo?.theTich)}</b> (${e(c.tmInfo?.soTui)})</div>
-                </div>`).join('')}
-            </div>
+          <div class="hn-card flush">
+            <table class="hn-table compact">
+              <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th class="c">QC</th><th>Lỗi / Xử lý</th></tr></thead>
+              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id)).flat().slice(0, 8).map(d => `<tr>
+                <td class="sm b">${e(TEAM_BY_ID[d.team]?.short || '')}</td><td><b>${e(d.name)}</b></td>
+                <td class="c"><span class="hn-chip ${chipTone(d.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(d.ttb)}</span></td>
+                <td class="c"><span class="hn-chip ${chipTone(d.qc, 'Đạt', 'Không đạt')}">${e(d.qc)}</span></td>
+                <td class="sm">${txt(d.loi, 'Không')}</td></tr>`).join('')}</tbody>
+            </table>
           </div>
+          <div class="hn-card accent"><h3>Hạ tầng / CNTT</h3><p class="hn-text">${txt(rep.tab3.haTang, 'Không')}</p></div>
         </div>`;
       break;
-    }
 
     case 6:
-      html = `${hnTitle(6, 'Trang thiết bị – Nội kiểm (IQC) – Hóa chất')}
+      html = `${hnTitle(6, 'III. Kho máu', `${m.totalTui} túi · ${fmtNum(m.totalMl)} ml`)}
         <div class="hn-body">
-          <div class="hn-card flush">
-            <table class="hn-table">
-              <thead><tr><th>Hệ thống thiết bị</th><th>Bộ phận</th><th class="c">Trạng thái</th><th class="c">IQC</th><th>Ghi chú kỹ thuật</th></tr></thead>
-              <tbody>${rep.tab4.devices.slice(0, 7).map(d => `<tr>
-                <td><b>${e(d.name)}</b></td><td class="sm">${e(d.dept)}</td>
-                <td class="c"><span class="hn-chip ${chipTone(d.status, 'Hoạt động tốt', 'Tạm dừng / Sự cố')}">${e(d.status)}</span></td>
-                <td class="c"><span class="hn-chip ${chipTone(d.iqc, 'Đạt', 'Lỗi')}">${e(d.iqc)}</span></td>
-                <td class="sm">${e(d.note)}</td></tr>`).join('')}</tbody>
-            </table>
-          </div>
-          <div class="hn-grid hn-2">
-            <div class="hn-card accent"><h3>Hóa chất – Thuốc thử</h3><p class="hn-text">${e(rep.tab4.hoaChat || 'Đảm bảo cơ số hoạt động')}</p></div>
-            <div class="hn-card accent"><h3>Vật tư – Nhiệt độ bảo quản</h3><p class="hn-text">${e(rep.tab4.vatTuNhietDo || 'Chưa cập nhật')}</p></div>
+          <div class="hn-grid hn-split2" style="flex:1;min-height:0">
+            <div class="hn-card flush">
+              <table class="hn-table tiny">
+                <thead><tr><th>Chế phẩm</th><th class="c">Nhóm</th>${BLOOD_VOLUMES.map(v => `<th class="c">${v}</th>`).join('')}<th class="c hl">Túi</th><th class="c hl">ml</th></tr></thead>
+                <tbody>${BLOOD_PRODUCTS.map(p => BLOOD_ABO.map((g, gi) => { const b = bloodRow(rep, p.id, g); const low = p.id === 'KHC' && m.lowBlood.includes(g); return `<tr class="${gi === 0 ? 'grp' : ''}">
+                  ${gi === 0 ? `<td rowspan="4" class="b">${p.short}</td>` : ''}<td class="c b">${g}</td>${BLOOD_VOLUMES.map(v => `<td class="c">${num(b.row[v]) || ''}</td>`).join('')}
+                  <td class="c hl ${low ? 'low' : ''}">${b.tui}</td><td class="c hl">${fmtNum(b.ml)}</td></tr>`; }).join('')).join('')}</tbody>
+                <tfoot><tr><td colspan="2">TỔNG KHO MÁU</td>${BLOOD_VOLUMES.map(v => `<td class="c">${m.volTotals[v]}</td>`).join('')}<td class="c">${m.totalTui}</td><td class="c">${fmtNum(m.totalMl)}</td></tr></tfoot>
+              </table>
+            </div>
+            <div class="hn-col">
+              ${BLOOD_PRODUCTS.map(p => `<div class="hn-mini"><span>${p.name}</span><b>${m.byProduct[p.id].tui} túi</b><em>${fmtNum(m.byProduct[p.id].ml)} ml</em></div>`).join('')}
+              <div class="hn-card accent warnbox"><h3>Cảnh báo HC – SP &amp; Dự trù</h3>
+                <p class="hn-text sm">• <b>Dự trù lĩnh bổ sung:</b> ${txt(rep.tab3.duTruMau, 'Không')}</p>
+                <p class="hn-text sm">• <b>Hóa chất / vật tư sắp hết, cận hạn:</b> ${txt(rep.tab3.hoaChat, 'Không')}</p></div>
+            </div>
           </div>
         </div>`;
       break;
 
-    case 7:
-      html = `${hnTitle(7, 'Tồn kho máu &amp; chế phẩm máu')}
+    case 7: {
+      const rows = rep.tab4.dich.filter(d => hasText(d.name));
+      const maxT = Math.max(1, ...rows.map(d => num(d.duong) + num(d.am)));
+      html = `${hnTitle(7, 'IV.1 Mùa dịch', `<span class="hn-chip bad">${m.dichPos} dương tính / ${m.dichTested} XN</span>`)}
         <div class="hn-body">
-          <div class="hn-card flush">
-            <table class="hn-table">
-              <thead><tr><th>Nhóm máu / Chế phẩm</th><th class="c">Tồn đầu</th><th class="c">Nhập</th><th class="c">Xuất</th><th class="c hl">Tồn cuối</th><th>Ghi chú</th></tr></thead>
-              <tbody>${BLOOD_GROUPS.map(b => { const it = rep.tab6.items[b.id]; const end = bloodEnd(it); return `<tr>
-                <td><b>${b.name}</b></td><td class="c">${num(it.dau)}</td>
-                <td class="c plus">+${num(it.nhap)}</td><td class="c minus">−${num(it.xuat)}</td>
-                <td class="c hl xl ${end <= appConfig.lowBlood ? 'low' : ''}">${end}</td>
-                <td class="sm">${e(it.note)}</td></tr>`; }).join('')}</tbody>
-            </table>
+          <div class="hn-card">
+            <div class="hn-legend"><span><i style="background:#e11d48"></i>Dương tính</span><span><i style="background:#cfe3f0"></i>Âm tính</span></div>
+            ${rows.map(d => { const t = num(d.duong) + num(d.am); return `
+              <div class="hn-stack"><span class="lbl">${e(d.name)}</span>
+                <div class="trk"><i class="pos" style="width:${(num(d.duong) / maxT) * 100}%"></i><i class="neg" style="width:${(num(d.am) / maxT) * 100}%"></i></div>
+                <b>${num(d.duong)}<em> / ${t}</em></b><span class="pct">${t ? fmtPct((num(d.duong) / t) * 100) : '—'}</span></div>`; }).join('')}
           </div>
-          <p class="hn-text"><b style="color:var(--hn-blue)">Ghi chú kho máu:</b> ${e(rep.tab6.ghiChuKhoMau || 'Không')}</p>
         </div>`;
       break;
+    }
 
     case 8:
-      html = `${hnTitle(8, 'Kiến nghị &amp; đề xuất')}
+      html = `${hnTitle(8, 'IV.2 Số lượng xét nghiệm', `Tổng: ${fmtNum(m.grandTotal)}`)}
         <div class="hn-body">
-          <div class="hn-grid hn-2" style="flex:1">
-            ${[['1. Chuyên môn &amp; Phối hợp lâm sàng', rep.tab7.knChuyenMon], ['2. Hóa chất – Vật tư – Kho máu', rep.tab7.knVatTu],
-               ['3. Trang thiết bị – Bảo trì', rep.tab7.knThietBi], ['4. CNTT / Phần mềm HIS – LIS', rep.tab7.knCNTT]]
-              .map(([t, val]) => `<div class="hn-card accent"><h3>${t}</h3><p class="hn-text">${e(val || 'Không có kiến nghị')}</p></div>`).join('')}
+          <div class="hn-card flush">
+            <table class="hn-table compact">
+              <thead><tr><th>Tổ chuyên môn</th><th>Phân nhóm chi tiết</th>${m.full ? `<th class="c">${XN_24_LABEL}</th>` : `<th class="c">Hành chính<br/><small>06h–16h30</small></th><th class="c">Tua trực<br/><small>16h30–06h</small></th><th class="c">Cộng nhóm</th>`}<th class="c hl">Cộng tổ</th></tr></thead>
+              <tbody>${LAB_TEAMS.map(t => { const rows = XN_ROWS.filter(r => r.team === t.id); return rows.map((r, ri) => { const x = rep.tab4.xn[r.id]; return `<tr class="${ri === 0 ? 'grp' : ''}">
+                ${ri === 0 ? `<td rowspan="${rows.length}" class="b"><i class="dot" style="background:${t.color}"></i>${t.name}</td>` : ''}
+                <td class="sm">${e(r.label)}${hasText(x.note) ? `<br/><em>${e(x.note)}</em>` : ''}</td>
+                ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${fmtNum(xnRowTotal(rep, r.id))}</td>`}
+                ${ri === 0 ? `<td rowspan="${rows.length}" class="c hl xl">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`; }).join(''); }).join('')}</tbody>
+              <tfoot><tr><td colspan="2">TỔNG SẢN LƯỢNG TOÀN KHOA</td>${m.full ? '' : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td>${m.full ? '' : ''}<td class="c">${fmtNum(m.grandTotal)}</td></tr></tfoot>
+            </table>
           </div>
         </div>`;
       break;
 
-    case 9:
+    case 9: {
+      const cs = rep.tab5;
+      html = `${hnTitle(9, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${cs.length} ca</span>`)}
+        <div class="hn-body">
+          ${!cs.length ? '<div class="hn-card hn-empty">Không có ca bệnh đặc biệt trong ngày.</div>' : `
+          <div class="hn-grid ${cs.length > 1 ? 'hn-2' : ''}">
+            ${cs.slice(0, 4).map(c => `
+              <div class="hn-card accent">
+                <div class="hn-card-top"><h3>${e(c.ten || '—')}</h3><span class="hn-chip">SID ${e(c.sid || '—')}</span></div>
+                <span class="hn-muted">Khoa / phòng: <b>${e(c.khoa || '—')}</b></span>
+                ${LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<div class="hn-team" style="--team:${t.color}"><b>${t.short}</b><p>${e(c[t.id])}</p></div>`).join('') || '<p class="hn-muted">Chưa có thông tin các tổ</p>'}
+              </div>`).join('')}
+          </div>
+          ${cs.length > 4 ? `<p class="hn-muted">… và ${cs.length - 4} ca khác (xem biểu mẫu in).</p>` : ''}`}
+        </div>`;
+      break;
+    }
+
+    case 10:
+      html = `${hnTitle(10, 'V. Kiến nghị &amp; đề xuất')}
+        <div class="hn-body">
+          <div class="hn-grid hn-2" style="flex:1">
+            ${[['1. Chuyên môn &amp; Phối hợp lâm sàng', rep.tab6.knChuyenMon], ['2. Hóa chất – Vật tư – Kho máu', rep.tab6.knVatTu],
+               ['3. Trang thiết bị – Bảo trì', rep.tab6.knThietBi], ['4. CNTT / Phần mềm HIS – LIS', rep.tab6.knCNTT]]
+              .map(([t, val]) => `<div class="hn-card accent"><h3>${t}</h3><p class="hn-text">${txt(val, 'Không có kiến nghị')}</p></div>`).join('')}
+          </div>
+        </div>`;
+      break;
+
+    case 11:
       bg = 'bg-end';
       html = `<div class="hn-end-date">Giao ban Khoa Xét nghiệm · ${weekdayVN(currentDate)}, ${dateVN}</div>`;
       break;

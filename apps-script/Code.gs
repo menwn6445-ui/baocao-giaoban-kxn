@@ -10,7 +10,7 @@
  *  3. Sao chép URL dạng https://script.google.com/macros/s/.../exec
  *     → dán vào mục Cài đặt › Đồng bộ Google Sheets trên website.
  *
- * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab7),
+ * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab6),
  * nên nhiều máy nhập các mục khác nhau cùng ngày không ghi đè lẫn nhau.
  */
 const SHEET_NAME = 'DB_GiaoBan';

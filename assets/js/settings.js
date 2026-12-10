@@ -27,11 +27,6 @@ function initSettings() {
 }
 
 function renderSettingsView() {
-  [1, 2, 3].forEach(i => {
-    document.getElementById(`cfg-ca${i}-name`).value = appConfig[`ca${i}Name`];
-    document.getElementById(`cfg-ca${i}-time`).value = appConfig[`ca${i}Time`];
-  });
-  document.getElementById('cfg-target-tat').value = appConfig.targetTat;
   document.getElementById('cfg-target-err').value = appConfig.targetErr;
   document.getElementById('cfg-low-blood').value = appConfig.lowBlood;
   document.getElementById('cfg-issue-date').value = appConfig.formIssueDate || '';
@@ -49,11 +44,6 @@ function renderSettingsView() {
 }
 
 function saveSettings() {
-  [1, 2, 3].forEach(i => {
-    appConfig[`ca${i}Name`] = document.getElementById(`cfg-ca${i}-name`).value.trim() || DEFAULT_CONFIG[`ca${i}Name`];
-    appConfig[`ca${i}Time`] = document.getElementById(`cfg-ca${i}-time`).value.trim() || DEFAULT_CONFIG[`ca${i}Time`];
-  });
-  appConfig.targetTat = Number(document.getElementById('cfg-target-tat').value) || DEFAULT_CONFIG.targetTat;
   appConfig.targetErr = Number(document.getElementById('cfg-target-err').value) || DEFAULT_CONFIG.targetErr;
   const lb = document.getElementById('cfg-low-blood').value;
   appConfig.lowBlood = lb === '' ? DEFAULT_CONFIG.lowBlood : Number(lb);
@@ -73,29 +63,31 @@ function saveSettings() {
 function generateMonthlyCSV() {
   const monthPrefix = currentDate.slice(0, 7);
   const dates = Object.keys(reportsDB).filter(d => d.startsWith(monthPrefix) && reportHasData(reportsDB[d])).sort();
+  /* Không xuất tên / SID người bệnh – chỉ số liệu tổng hợp */
   const headers = [
-    'Ngay', 'Truong_Tua', 'XN_HoaSinh', 'XN_HuyetHoc', 'XN_DongMau', 'XN_ViSinh', 'XN_SHPT',
-    'Tong_XN_Ca1', 'Tong_XN_Ca2', 'Tong_XN_Ca3', 'Tong_XN_Ngay',
-    'Mau_Loi_Dong', 'Mau_Loi_VoHC', 'Mau_Loi_ThieuV', 'Mau_Loi_SaiTT', 'Tong_Mau_Loi', 'Ti_Le_Mau_Loi_Pct',
-    'TAT_Dat', 'TAT_Qua', 'Ti_Le_Dat_TAT_Pct', 'Gui_Ngoai_Vien',
-    'So_Ca_Bao_Dong', 'So_Ca_Cay_Duong', 'So_Ca_TDM', 'So_Ca_Truyen_Mau', 'So_Ca_Ban_Giao_Chua_Xong',
-    'Ton_Cuoi_KHC_O_Pos', 'Ton_Cuoi_KHC_A_Pos', 'Ton_Cuoi_KHC_B_Pos', 'Ton_Cuoi_KHC_AB_Pos',
-    'Ton_Cuoi_Rh_Neg', 'Ton_Cuoi_FFP', 'Ton_Cuoi_TieuCau', 'TB_Su_Co_Hoac_IQC_Khong_Dat'
+    'Ngay', 'Truong_Tua', 'Truc_24h',
+    ...LAB_TEAMS.map(t => `XN_${t.id.toUpperCase()}`),
+    'XN_Hanh_Chinh', 'XN_Tua_Truc', 'Tong_XN',
+    'Tong_Mau_Nhan', 'Tong_Mau_Loi', 'Ti_Le_Mau_Loi_Pct', ...DEFAULT_ERR_REASONS.map((r, i) => `Loi_${i + 1}_${r.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '_')}`), 'Loi_Ly_Do_Khac',
+    'Nhan_Ngoai_Vien', 'Gui_Ngoai_Vien', 'Ngoai_Vien_Chua_Tra',
+    'TB_Can_Luu_Y',
+    ...BLOOD_PRODUCTS.map(p => `Kho_${p.id}_Tui`), 'Kho_Tong_Tui', 'Kho_Tong_ml',
+    'Dich_Duong_Tinh', 'Dich_Tong_XN', 'So_Ca_Dac_Biet'
   ];
   const rows = dates.map(d => {
     const rep = reportsDB[d];
     const m = computeMetrics(rep);
-    const end = id => bloodEnd(rep.tab6.items[id]);
+    const known = DEFAULT_ERR_REASONS.map(n => num(rep.tab2.reasons.find(r => r.name === n)?.n));
+    const other = m.reasonSum - known.reduce((a, b) => a + b, 0);
     return [
-      d, csvEscape(rep.tab1.truongTua),
-      ...DEPARTMENTS.map(dp => m.deptTotals[dp.id].total),
-      m.sumC1, m.sumC2, m.sumC3, m.grandTotal,
-      num(rep.tab3.loiDong), num(rep.tab3.loiVoHC), num(rep.tab3.loiThieuTheTich), num(rep.tab3.loiSaiThongTin),
-      m.errTotal, m.errRate.toFixed(2),
-      m.tatDat, m.tatQua, m.tatRate === null ? '' : m.tatRate.toFixed(2), m.extTotal,
-      m.countBD, m.countCay, m.countTDM, m.countTM, m.countBGPending,
-      end('O_pos'), end('A_pos'), end('B_pos'), end('AB_pos'), end('Rh_neg'), end('FFP'), end('PLT'),
-      m.devIssues.length
+      d, csvEscape(leaderName(rep)), m.full ? 1 : 0,
+      ...LAB_TEAMS.map(t => m.teamTotals[t.id].total),
+      m.sumHC, m.sumTT, m.grandTotal,
+      m.tongNhan, m.errTotal, m.errRate === null ? '' : m.errRate.toFixed(2), ...known, other,
+      m.extIn, m.extOut, m.extPending.length,
+      m.devIssues.length,
+      ...BLOOD_PRODUCTS.map(p => m.byProduct[p.id].tui), m.totalTui, m.totalMl,
+      m.dichPos, m.dichTested, m.cases.length
     ].join(',');
   });
   return [headers.join(','), ...rows].join('\n');

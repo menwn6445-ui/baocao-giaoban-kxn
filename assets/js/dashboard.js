@@ -16,13 +16,15 @@ function deltaHtml(cur, prev, { betterHigh = true, unit = '', digits = 0 } = {})
   return `<span class="delta ${good ? 'up' : 'down'}">${sign} ${Math.abs(d).toFixed(digits).replace('.', ',')}${unit} so với hôm trước</span>`;
 }
 
+const DICH_COLORS = ['#e11d48', '#0B78B8', '#21B4C0', '#7c3aed', '#d97706', '#be185d', '#15803d', '#64748b', '#0891b2'];
+
 function renderDashboard() {
   const rep = getCurrentReport();
   const has = reportHasData(rep);
   const m = computeMetrics(rep);
-  const prevISO = shiftDate(currentDate, -1);
-  const prevRep = reportsDB[prevISO];
+  const prevRep = reportsDB[shiftDate(currentDate, -1)];
   const pm = has && reportHasData(prevRep) ? computeMetrics(prevRep) : null;
+  const e = escapeHtml;
 
   /* ---- Alerts ---- */
   const alerts = [];
@@ -32,10 +34,10 @@ function renderDashboard() {
       Bắt đầu nhập để xem chỉ số trong ngày.${latest && latest !== currentDate ? ` Báo cáo gần nhất: <a href="#" data-goto="dashboard" data-date="${latest}">${formatDateVN(latest)}</a>.` : ''}</div>
       <button class="btn btn-primary btn-sm" data-goto="entry" data-tab="1">Nhập báo cáo →</button></div>`);
   } else {
-    if (m.tatRate !== null && m.tatRate < appConfig.targetTat) alerts.push(`<div class="alert warn">⚠️ Tỉ lệ đạt TAT <b>${fmtPct(m.tatRate)}</b> thấp hơn mục tiêu ${fmtPct(appConfig.targetTat)}.</div>`);
-    if (m.errRate > appConfig.targetErr) alerts.push(`<div class="alert warn">⚠️ Tỉ lệ mẫu lỗi <b>${fmtPct(m.errRate, 2)}</b> vượt ngưỡng ${fmtPct(appConfig.targetErr, 2)}.</div>`);
-    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${escapeHtml(d.name)}</b> (${escapeHtml(d.status)}, IQC ${escapeHtml(d.iqc)})`).join('; ')}.</div>`);
-    if (m.lowBlood.length) alerts.push(`<div class="alert danger">🩸 Tồn kho thấp: ${m.lowBlood.map(b => `<b>${b.short}</b> (${bloodEnd(rep.tab6.items[b.id])})`).join(', ')}.</div>`);
+    if (m.errRate !== null && m.errRate > appConfig.targetErr) alerts.push(`<div class="alert warn">⚠️ Tỉ lệ mẫu lỗi <b>${fmtPct(m.errRate, 2)}</b> vượt ngưỡng ${fmtPct(appConfig.targetErr, 2)}.</div>`);
+    if (m.errMismatch) alerts.push(`<div class="alert warn">⚠️ Tổng mẫu lỗi theo lý do (<b>${m.reasonSum}</b>) chưa bằng lượng mẫu trả/lỗi (<b>${m.errTotal}</b>).</div>`);
+    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}, QC ${e(d.qc)})`).join('; ')}.</div>`);
+    if (m.lowBlood.length) alerts.push(`<div class="alert danger">🩸 Khối hồng cầu tồn thấp: ${m.lowBlood.map(g => `<b>${g}</b> (${bloodRow(rep, 'KHC', g).tui} túi)`).join(', ')}.</div>`);
   }
   document.getElementById('dash-alerts').innerHTML = alerts.join('');
 
@@ -50,41 +52,42 @@ function renderDashboard() {
     </div>`;
   document.getElementById('dash-kpis').innerHTML = [
     kpi('teal', 'Tổng số xét nghiệm', fmtNum(m.grandTotal),
-      deltaHtml(m.grandTotal, pm?.grandTotal, { betterHigh: true })),
-    kpi(m.tatRate !== null && m.tatRate < appConfig.targetTat ? 'amber' : 'sky', 'Tỉ lệ đạt TAT', fmtPct(m.tatRate),
-      `Quá hạn: <b>${fmtNum(m.tatQua)}</b> · ${deltaHtml(m.tatRate, pm?.tatRate, { betterHigh: true, unit: '%', digits: 1 })}`),
-    kpi(m.errRate > appConfig.targetErr ? 'rose' : 'slate', 'Mẫu lỗi tiền phân tích', `${m.errTotal} <small>(${fmtPct(m.errRate, 2)})</small>`,
-      deltaHtml(m.errTotal, pm?.errTotal, { betterHigh: false })),
-    kpi('violet', 'Ca báo động / Truyền máu', `${m.countBD} <small>/</small> ${m.countTM}`,
-      `Bàn giao chưa xong: <b class="${m.countBGPending ? 'text-amber' : ''}">${m.countBGPending}</b> · Gửi ngoại viện: <b>${m.extTotal}</b>`),
-    kpi('progress', 'Tiến độ nhập báo cáo', `${filled}<small>/7 mục</small>`,
-      `<div class="progress"><i style="width:${(filled / 7) * 100}%"></i></div>`,
-      `<button class="kpi-link" data-goto="entry" data-tab="${(flags.findIndex(f => !f) + 1) || 1}">${filled === 7 ? 'Xem lại' : 'Nhập tiếp'} →</button>`)
+      `${m.full ? 'Trực 24h' : `HC ${fmtNum(m.sumHC)} · TT ${fmtNum(m.sumTT)}`} · ${deltaHtml(m.grandTotal, pm?.grandTotal)}`),
+    kpi(m.errRate !== null && m.errRate > appConfig.targetErr ? 'rose' : 'slate', 'Mẫu lỗi tiền phân tích',
+      `${m.errTotal} <small>(${fmtPct(m.errRate, 2)})</small>`, `Trên ${fmtNum(m.tongNhan)} mẫu nhận · ${deltaHtml(m.errTotal, pm?.errTotal, { betterHigh: false })}`),
+    kpi(m.extPending.length ? 'amber' : 'sky', 'Mẫu ngoại viện', `${m.extIn} <small>nhận</small> / ${m.extOut} <small>gửi</small>`,
+      `Chưa trả KQ: <b class="${m.extPending.length ? 'text-amber' : ''}">${m.extPending.length}</b>`),
+    kpi(m.lowBlood.length ? 'rose' : 'violet', 'Tổng kho máu', `${m.totalTui} <small>túi</small>`,
+      `${fmtNum(m.totalMl)} ml · Ca dương tính mùa dịch: <b>${m.dichPos}</b>`),
+    kpi('progress', 'Tiến độ nhập báo cáo', `${filled}<small>/${TAB_COUNT} mục</small>`,
+      `<div class="progress"><i style="width:${(filled / TAB_COUNT) * 100}%"></i></div>`,
+      `<button class="kpi-link" data-goto="entry" data-tab="${(flags.findIndex(f => !f) + 1) || 1}">${filled === TAB_COUNT ? 'Xem lại' : 'Nhập tiếp'} →</button>`)
   ].join('');
 
   /* ---- Trend data (14 days) ---- */
   const dates = lastNDates(14, currentDate);
-  const metrics = dates.map(d => (reportHasData(reportsDB[d]) ? computeMetrics(reportsDB[d]) : null));
+  const reps = dates.map(d => (reportHasData(reportsDB[d]) ? reportsDB[d] : null));
+  const metrics = reps.map(r => (r ? computeMetrics(r) : null));
   const labels = dates.map(d => d.slice(8, 10) + '/' + d.slice(5, 7));
   const tipTitle = i => `${weekdayVN(dates[i])}, ${formatDateVN(dates[i])}`;
   const hi = dates.length - 1;
 
-  document.getElementById('trend-legend').innerHTML = DEPARTMENTS.map(d => `<span><i style="background:${d.color}"></i>${d.short}</span>`).join('');
+  document.getElementById('trend-legend').innerHTML = LAB_TEAMS.map(t => `<span><i style="background:${t.color}"></i>${t.short}</span>`).join('');
   Charts.bars(document.getElementById('chart-volume'), {
     labels, highlightIndex: hi, height: 270, tipTitle,
-    series: DEPARTMENTS.map(d => ({ name: d.name, color: d.color, values: metrics.map(mm => mm ? mm.deptTotals[d.id].total : 0) })),
+    series: LAB_TEAMS.map(t => ({ name: t.name, color: t.color, values: metrics.map(mm => mm ? mm.teamTotals[t.id].total : 0) })),
     valueFmt: v => Math.round(v).toLocaleString('vi-VN'),
     onClick: i => setDate(dates[i])
   });
 
-  document.getElementById('tat-target-sub').textContent = `Mục tiêu ≥ ${fmtPct(appConfig.targetTat)}`;
-  const tatVals = metrics.map(mm => mm ? mm.tatRate : null);
-  const tatPresent = tatVals.filter(v => v !== null);
-  Charts.line(document.getElementById('chart-tat'), {
-    labels, values: tatVals, color: '#0284c7', name: 'Đạt TAT', tipTitle,
-    target: appConfig.targetTat, targetLabel: `Mục tiêu ${fmtPct(appConfig.targetTat, 0)}`, betterHigh: true,
-    min: Math.floor(Math.min(appConfig.targetTat - 2, ...tatPresent)), max: 100,
-    valueFmt: v => fmtPct(v), highlightIndex: hi
+  /* Ca dương tính mùa dịch – xếp chồng theo tác nhân */
+  const names = [];
+  reps.forEach(r => r && r.tab4.dich.forEach(d => { if (hasText(d.name) && !names.includes(d.name)) names.push(d.name); }));
+  Charts.bars(document.getElementById('chart-dich'), {
+    labels, highlightIndex: hi, height: 210, tipTitle,
+    series: names.map((n, i) => ({ name: n, color: DICH_COLORS[i % DICH_COLORS.length], values: reps.map(r => r ? num(r.tab4.dich.find(d => d.name === n)?.duong) : 0) })),
+    valueFmt: v => Math.round(v).toLocaleString('vi-VN'),
+    onClick: i => setDate(dates[i])
   });
 
   document.getElementById('err-target-sub').textContent = `Ngưỡng ≤ ${fmtPct(appConfig.targetErr, 2)}`;
@@ -97,48 +100,46 @@ function renderDashboard() {
   /* ---- Donut ---- */
   document.getElementById('donut-sub').textContent = `Ngày ${formatDateVN(currentDate)}`;
   Charts.donut(document.getElementById('chart-donut'),
-    DEPARTMENTS.map(d => ({ name: d.short, color: d.color, value: m.deptTotals[d.id].total })),
+    LAB_TEAMS.map(t => ({ name: t.short, color: t.color, value: m.teamTotals[t.id].total })),
     fmtNum(m.grandTotal), 'xét nghiệm');
 
-  /* ---- Shifts ---- */
-  const shifts = [[appConfig.ca1Name, appConfig.ca1Time, m.sumC1], [appConfig.ca2Name, appConfig.ca2Time, m.sumC2], [appConfig.ca3Name, appConfig.ca3Time, m.sumC3]];
+  /* ---- HC / TT ---- */
+  const shifts = m.full ? [[XN_24_LABEL, '', m.grandTotal]] : [['Hành chính', '06h – 16h30', m.sumHC], ['Tua trực', '16h30 – 06h', m.sumTT]];
   const maxShift = Math.max(...shifts.map(s => s[2]), 1);
-  document.getElementById('dash-shifts').innerHTML = shifts.map(([n, t, v]) => `
+  document.getElementById('dash-shifts').innerHTML = shifts.map(([n, t, val]) => `
     <div class="hbar">
-      <div class="hbar-top"><span><b>${escapeHtml(n)}</b> <em>${escapeHtml(t)}</em></span><b>${fmtNum(v)}</b></div>
-      <div class="hbar-track"><i style="width:${(v / maxShift) * 100}%"></i></div>
-      <div class="hbar-foot">${m.grandTotal ? fmtPct((v / m.grandTotal) * 100) : '0%'} tổng ngày</div>
+      <div class="hbar-top"><span><b>${e(n)}</b> <em>${e(t)}</em></span><b>${fmtNum(val)}</b></div>
+      <div class="hbar-track"><i style="width:${(val / maxShift) * 100}%"></i></div>
+      <div class="hbar-foot">${m.grandTotal ? fmtPct((val / m.grandTotal) * 100) : '0%'} tổng ngày</div>
     </div>`).join('') +
-    `<div class="mini-stats"><div><span>Mẫu gửi ngoại viện</span><b>${m.extTotal}</b></div><div><span>Ca Cấy+ / TDM</span><b>${m.countCay} / ${m.countTDM}</b></div></div>`;
+    `<div class="mini-stats"><div><span>Mẫu ngoại viện nhận / gửi</span><b>${m.extIn} / ${m.extOut}</b></div><div><span>Ca bệnh đặc biệt</span><b>${m.cases.length}</b></div></div>`;
 
   /* ---- Blood ---- */
-  const bloodMax = Math.max(...BLOOD_GROUPS.map(b => bloodEnd(rep.tab6.items[b.id])), 1);
-  document.getElementById('dash-blood').innerHTML = `<div class="blood-list">` + BLOOD_GROUPS.map(b => {
-    const it = rep.tab6.items[b.id];
-    const end = bloodEnd(it);
-    const low = end <= appConfig.lowBlood && (num(it.dau) + num(it.nhap) + num(it.xuat) > 0);
-    return `<div class="blood-row ${low ? 'low' : ''}">
-      <span class="blood-name">${b.short}</span>
-      <div class="hbar-track"><i style="width:${Math.max(0, end / bloodMax) * 100}%"></i></div>
-      <b>${end}</b>
-      <em>+${num(it.nhap)} / −${num(it.xuat)}</em>
-    </div>`;
-  }).join('') + `</div>`;
+  const bmax = Math.max(1, ...BLOOD_PRODUCTS.flatMap(p => BLOOD_ABO.map(g => bloodRow(rep, p.id, g).tui)));
+  document.getElementById('dash-blood').innerHTML = BLOOD_PRODUCTS.map(p => `
+    <div class="blood-prod"><b>${p.short}</b><span>${m.byProduct[p.id].tui} túi · ${fmtNum(m.byProduct[p.id].ml)} ml</span></div>
+    <div class="blood-list">${BLOOD_ABO.map(g => {
+      const b = bloodRow(rep, p.id, g);
+      const low = p.id === 'KHC' && m.lowBlood.includes(g);
+      return `<div class="blood-row ${low ? 'low' : ''}"><span class="blood-name">${g}</span>
+        <div class="hbar-track"><i style="width:${(b.tui / bmax) * 100}%"></i></div><b>${b.tui}</b><em>${fmtNum(b.ml)} ml</em></div>`;
+    }).join('')}</div>`).join('');
 
   /* ---- Todo ---- */
   const todo = [];
-  m.cases.filter(c => c.tags?.bg && c.bgInfo?.trangThai !== 'Đã xong').forEach(c => {
-    todo.push(`<li><span class="tag tag-bg on">[BG]</span><div><b>${escapeHtml(c.sid || 'Chưa ghi mã BN')}</b><small>Hạn: ${escapeHtml(c.bgInfo?.han || '—')} · Nhận: ${escapeHtml(c.bgInfo?.nguoiNhan || '—')}</small></div></li>`);
-  });
   m.devIssues.forEach(d => {
-    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${escapeHtml(d.name)}</b><small>${escapeHtml(d.status)} · IQC ${escapeHtml(d.iqc)}${d.note ? ' – ' + escapeHtml(d.note) : ''}</small></div></li>`);
+    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)} · QC ${e(d.qc)}${hasText(d.loi) ? ' – ' + e(d.loi) : ''}</small></div></li>`);
   });
-  const kn = [['Chuyên môn', rep.tab7.knChuyenMon], ['Vật tư', rep.tab7.knVatTu], ['Thiết bị', rep.tab7.knThietBi], ['CNTT', rep.tab7.knCNTT]]
-    .filter(([, v]) => v && !/^\s*không\s*\.?\s*$/i.test(v));
-  kn.forEach(([k, v]) => todo.push(`<li><span class="tag tag-tdm on">KN</span><div><b>Kiến nghị ${k}</b><small>${escapeHtml(v)}</small></div></li>`));
+  m.extPending.forEach(r => {
+    todo.push(`<li><span class="tag tag-bg on">${r.dir}</span><div><b>${e(r.donVi || 'Ngoại viện')} – ${e(r.chiDinh || '')}</b><small>${e(r.sid)} · chưa trả KQ</small></div></li>`);
+  });
+  if (hasText(rep.tab3.duTruMau) && !isNone(rep.tab3.duTruMau)) todo.push(`<li><span class="tag tag-bd on">Máu</span><div><b>Dự trù lĩnh bổ sung</b><small>${e(rep.tab3.duTruMau)}</small></div></li>`);
+  [['Chuyên môn', rep.tab6.knChuyenMon], ['Vật tư', rep.tab6.knVatTu], ['Thiết bị', rep.tab6.knThietBi], ['CNTT', rep.tab6.knCNTT]]
+    .filter(([, val]) => !isNone(val))
+    .forEach(([k, val]) => todo.push(`<li><span class="tag tag-tdm on">KN</span><div><b>Kiến nghị ${k}</b><small>${e(val)}</small></div></li>`));
   document.getElementById('dash-todo').innerHTML = todo.length
     ? `<ul class="todo">${todo.join('')}</ul>`
-    : `<div class="empty-box"><b>Không có việc tồn đọng</b><span>Không có ca bàn giao, sự cố thiết bị hay kiến nghị.</span></div>`;
+    : `<div class="empty-box"><b>Không có việc tồn đọng</b><span>Không có sự cố thiết bị, mẫu chưa trả hay kiến nghị.</span></div>`;
 }
 
 window.addEventListener('resize', () => {

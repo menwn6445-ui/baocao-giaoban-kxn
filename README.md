@@ -9,12 +9,12 @@ Website tĩnh (HTML/CSS/JS thuần), không cần máy chủ hay cài đặt: m�
 
 | Màn hình | Nội dung |
 |---|---|
-| **Tổng quan** | 5 chỉ số trong ngày (so với hôm trước), cảnh báo TAT / mẫu lỗi / thiết bị / tồn kho máu, biểu đồ sản lượng 14 ngày theo bộ phận, xu hướng TAT và tỉ lệ mẫu lỗi so với ngưỡng, cơ cấu bộ phận, sản lượng theo ca, việc cần theo dõi |
-| **Nhập báo cáo** | 7 mục: I. Ca trực · II. Sản lượng theo ca · III. Mẫu lỗi – TAT – Ngoại viện · IV. TTB – IQC – Hóa chất · V. Ca bệnh (BĐ, Cấy+, TDM, Xử lý KT, Truyền máu, Bàn giao) · VI. Kho máu · VII. Kiến nghị. Tự động lưu, tự tính tổng, tỉ lệ và tồn cuối; chép ca [BG] chưa xong từ hôm trước |
+| **Tổng quan** | 5 chỉ số trong ngày (so với hôm trước), cảnh báo mẫu lỗi / thiết bị / kho máu, biểu đồ số lượng XN 14 ngày theo tổ, ca dương tính mùa dịch, tỉ lệ mẫu lỗi so với ngưỡng, cơ cấu theo tổ, hành chính / tua trực, kho máu, việc cần theo dõi |
+| **Nhập báo cáo** | 6 mục: I. Ca trực (tích chọn Trưởng tua = Người lập, văn bản đến/đi) · II. Mẫu lỗi tiền phân tích (theo lý do, kiểm tra tổng khớp) – Mẫu ngoại viện (nhận / gửi, từng mẫu) · III. Thiết bị theo tổ (TTB – QC – lỗi), Hạ tầng/CNTT, Kho máu theo thể tích túi · IV. Mùa dịch (dương/âm) – Số lượng XN theo tổ 06h→06h (tự chuyển trực 24h cuối tuần) · IV.3 Ca bệnh đặc biệt (cột cho từng tổ) · V. Kiến nghị |
 | **Form In lưu ISO** | Bản A4 theo mẫu biểu mẫu Word của Khoa: khung tên 3 cột (logo · Bệnh viện – Khoa / tên biểu mẫu · Mã tài liệu, Phiên bản, Ngày ban hành), Times New Roman, bảng có cột STT, ô kiểm □/☑, chữ ký Trưởng khoa – KTY trưởng khoa – Người lập, chân trang “Tài liệu được kiểm soát, lưu hành nội bộ”. In / Xuất PDF (Ctrl+P ở mọi màn hình đều in biểu mẫu này) |
-| **Trình chiếu** | 10 slide 16:9 theo mẫu PowerPoint của Bệnh viện (bìa, 8 slide nội dung có logo và chân trang của viện, slide cảm ơn), màu chủ đạo #0B78B8 / #21B4C0. Phím ←/→, F toàn màn hình, bấm hoặc vuốt để chuyển; link trực tiếp `#chieu-YYYYMMDD` |
-| **Lịch sử** | Lịch tháng có mức độ hoàn thành 7 mục từng ngày, bảng tổng hợp chỉ số tháng |
-| **Cài đặt** | Tên và giờ ca trực, ngưỡng chất lượng (TAT, mẫu lỗi, tồn kho máu), đồng bộ Google Sheets, xuất CSV Power BI, sao lưu / khôi phục JSON |
+| **Trình chiếu** | 12 slide 16:9 theo mẫu PowerPoint của Bệnh viện (bìa, 10 slide nội dung có logo và chân trang của viện, slide cảm ơn), màu chủ đạo #0B78B8 / #21B4C0. Phím ←/→, F toàn màn hình, bấm hoặc vuốt để chuyển; link trực tiếp `#chieu-YYYYMMDD` |
+| **Lịch sử** | Lịch tháng có mức độ hoàn thành 6 mục từng ngày, bảng tổng hợp chỉ số tháng |
+| **Cài đặt** | Ngưỡng cảnh báo (mẫu lỗi, kho máu KHC), ngày ban hành biểu mẫu, đồng bộ Google Sheets, xuất CSV Power BI (không chứa tên/SID người bệnh), sao lưu / khôi phục JSON |
 
 ## Lưu trữ dữ liệu và bảo mật
 
@@ -49,10 +49,10 @@ assets/css/app.css      Giao diện, bản in A4, trình chiếu
 assets/img/             Logo bệnh viện, hình nền slide (từ mẫu PowerPoint của viện)
 assets/js/data.js       Mô hình dữ liệu, dữ liệu mẫu, tính chỉ số, lưu trữ
 assets/js/charts.js     Biểu đồ SVG (không dùng thư viện ngoài)
-assets/js/entry.js      Nhập liệu 7 mục
+assets/js/entry.js      Nhập liệu 6 mục
 assets/js/dashboard.js  Tổng quan
 assets/js/iso.js        Biểu mẫu in ISO
-assets/js/slides.js     Trình chiếu 10 slide
+assets/js/slides.js     Trình chiếu 12 slide
 assets/js/history.js    Lịch sử theo tháng
 assets/js/settings.js   Cài đặt, CSV Power BI, sao lưu
 assets/js/main.js       Điều hướng, tự lưu, đồng bộ Google Sheets

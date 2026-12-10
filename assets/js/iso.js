@@ -7,24 +7,62 @@ function renderISOForm() {
   const m = computeMetrics(rep);
   const [yyyy, mm, dd] = currentDate.split('-');
   const e = escapeHtml;
-  const v = (x, fallback = '') => e(x || fallback);
+  const v = (x, fallback = '') => e(hasText(x) ? x : fallback);
   const dots = '..............................';
   const issue = appConfig.formIssueDate ? formatDateVN(appConfig.formIssueDate) : '...../...../20.....';
+  const leader = leaderName(rep);
+  const errOk = m.errRate === null || m.errRate <= appConfig.targetErr;
+  const devOk = m.devIssues.length === 0;
+  const bloodOk = m.lowBlood.length === 0;
 
-  const casesRows = !rep.tab5.length
-    ? `<tr><td colspan="4" class="c i">Không có ca bệnh đặc biệt / truyền máu / bàn giao trong ngày.</td></tr>`
+  /* I */
+  const staffRows = rep.tab1.staff.map((s, i) => ({ s, i })).filter(x => hasText(x.s) || x.i === rep.tab1.leader);
+  const staffHtml = (staffRows.length ? staffRows : [{ s: '', i: 0 }]).map((x, k) =>
+    `<tr><td class="c">${k + 1}</td><td>${v(x.s, dots)}</td><td class="c">${x.i === rep.tab1.leader ? '<b>Trưởng tua / Trưởng kíp</b>' : 'Thành viên'}</td></tr>`).join('');
+
+  /* II.2 */
+  const extTable = (rows, emptyText) => `
+    <table class="iso-table sm">
+      <thead><tr><th style="width:6%">STT</th><th style="width:17%">Đơn vị</th><th style="width:7%">Số mẫu</th><th style="width:18%">SID / Bệnh nhân</th><th style="width:12%">Khoa</th><th>Chỉ định</th><th style="width:20%">Trả KQ – Người trả – Qua</th></tr></thead>
+      <tbody>${rows.length ? rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${v(r.donVi)}</td><td class="c">${num(r.soMau)}</td><td>${v(r.sid)}</td><td>${v(r.khoa)}</td><td>${v(r.chiDinh)}</td>
+        <td>${e(r.traKQ)}${hasText(r.nguoiTra) ? ' – ' + e(r.nguoiTra) : ''}${hasText(r.kenh) ? ' – ' + e(r.kenh) : ''}</td></tr>`).join('')
+        : `<tr><td colspan="7" class="c i">${emptyText}</td></tr>`}</tbody>
+    </table>`;
+
+  /* III thiết bị gộp theo tổ */
+  const devHtml = LAB_TEAMS.map(t => {
+    const list = rep.tab3.devices.filter(d => d.team === t.id);
+    return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="c">${e(d.qc)}</td><td>${v(d.loi, 'Không')}</td></tr>`).join('');
+  }).join('');
+
+  /* III kho máu */
+  const bloodHtml = BLOOD_PRODUCTS.map(p => BLOOD_ABO.map((g, gi) => {
+    const b = bloodRow(rep, p.id, g);
+    return `<tr>${gi === 0 ? `<td rowspan="${BLOOD_ABO.length}" class="c b">${p.short}</td>` : ''}<td class="c">${g}</td>${BLOOD_VOLUMES.map(vv => `<td class="c">${num(b.row[vv]) || ''}</td>`).join('')}<td class="c b">${b.tui}</td><td class="c">${fmtNum(b.ml)}</td></tr>`;
+  }).join('')).join('');
+
+  /* IV.2 số lượng XN */
+  const full = m.full;
+  const xnHtml = LAB_TEAMS.map((t, ti) => {
+    const rows = XN_ROWS.filter(r => r.team === t.id);
+    return rows.map((r, ri) => {
+      const x = rep.tab4.xn[r.id];
+      return `<tr>${ri === 0 ? `<td rowspan="${rows.length}" class="b">${ti + 1}. ${t.name}</td>` : ''}
+        <td>${e(r.label)}${hasText(x.note) ? ` <i>(${e(x.note)})</i>` : ''}</td>
+        ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${fmtNum(xnRowTotal(rep, r.id))}</td>`}
+        ${ri === 0 ? `<td rowspan="${rows.length}" class="c b">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`;
+    }).join('');
+  }).join('');
+
+  /* IV.3 ca bệnh */
+  const casesHtml = !rep.tab5.length
+    ? `<tr><td colspan="4" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
     : rep.tab5.map((c, i) => {
-        const labels = CASE_TAGS.filter(t => c.tags?.[t.key]).map(t => t.short);
-        let extra = '';
-        if (c.tags?.tm) extra += `<br/><b>• Truyền máu:</b> ${v(c.tmInfo?.chePham)} | Nhóm: ${v(c.tmInfo?.nhomMau)} | V: ${v(c.tmInfo?.theTich)} (${v(c.tmInfo?.soTui)})`;
-        if (c.tags?.bg) extra += `<br/><b>• Bàn giao (${v(c.bgInfo?.trangThai, 'Chưa xong')}):</b> Hạn ${v(c.bgInfo?.han)} – Người nhận: ${v(c.bgInfo?.nguoiNhan)}`;
-        return `<tr><td class="c">${i + 1}</td><td>${v(c.sid, '—')}</td><td class="c">${labels.join(', ') || '—'}</td><td>${v(c.summary)}${extra}</td></tr>`;
+        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`).join('<br/>');
+        return `<tr><td class="c">${i + 1}</td><td>${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${info || '—'}</td></tr>`;
       }).join('');
 
-  const devOk = m.devIssues.length === 0;
-  const tatOk = m.tatRate === null || m.tatRate >= appConfig.targetTat;
-  const errOk = m.errRate <= appConfig.targetErr;
-  const bloodOk = m.lowBlood.length === 0;
+  const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
 
   document.getElementById('iso-print-content').innerHTML = `
     <table class="iso-head">
@@ -41,111 +79,100 @@ function renderISOForm() {
     </table>
 
     <div class="iso-lines">
-      <p>Ngày giao ban: <b>${dd}/${mm}/${yyyy}</b> (${weekdayVN(currentDate)}) &nbsp;–&nbsp; Tua trực: ${e(appConfig.ca1Name)} ${e(appConfig.ca1Time)}; ${e(appConfig.ca2Name)} ${e(appConfig.ca2Time)}; ${e(appConfig.ca3Name)} ${e(appConfig.ca3Time)}.</p>
+      <p>Ngày giao ban: <b>${dd}/${mm}/${yyyy}</b> (${weekdayVN(currentDate)}) &nbsp;–&nbsp; Thời gian thống kê: 06h00 ngày ${formatDateVN(shiftDate(currentDate, -1))} đến 06h00 ngày ${dd}/${mm}/${yyyy}${full ? ' (trực 24h)' : ''}.</p>
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">I. Thành phần kíp trực</div>
+      <div class="iso-h">I. Ca trực</div>
       <table class="iso-table">
-        <tr><td style="width:40%">Trưởng tua trực</td><td>${v(rep.tab1.truongTua, dots)}</td></tr>
-        <tr><td>Hóa sinh – Miễn dịch</td><td>${v(rep.tab1.hoaSinh, dots)}</td></tr>
-        <tr><td>Huyết học – Đông máu – Truyền máu</td><td>${v(rep.tab1.huyetHoc, dots)}</td></tr>
-        <tr><td>Vi sinh – Sinh học phân tử</td><td>${v(rep.tab1.viSinh, dots)}</td></tr>
-        <tr><td>Nhận mẫu – Tiền phân tích – Trả KQ</td><td>${v(rep.tab1.nhanMau, dots)}</td></tr>
-        <tr><td>Tình hình quân số</td><td>${v(rep.tab1.quanSo, dots)}</td></tr>
-        <tr><td>Ghi chú điều phối</td><td>${v(rep.tab1.ghiChu, 'Không')}</td></tr>
+        <thead><tr><th style="width:7%">STT</th><th>Họ tên nhân sự trực</th><th style="width:30%">Vai trò</th></tr></thead>
+        <tbody>${staffHtml}</tbody>
       </table>
+      <p>Ghi chú điều phối tua trực: ${v(rep.tab1.ghiChu, 'Không')}</p>
+      <p>Văn bản đến / đi – Thông báo, lưu ý: ${v(rep.tab1.vanBan, 'Không')}</p>
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">II. Sản lượng xét nghiệm theo ca</div>
-      <table class="iso-table">
-        <thead><tr>
-          <th style="width:7%">STT</th><th style="width:33%">Bộ phận chuyên môn</th>
-          <th>${e(appConfig.ca1Name)}</th><th>${e(appConfig.ca2Name)}</th><th>${e(appConfig.ca3Name)}</th>
-          <th>Tổng ngày</th><th>Tỉ lệ (%)</th>
-        </tr></thead>
-        <tbody>
-          ${DEPARTMENTS.map((d, i) => {
-            const dt = m.deptTotals[d.id];
-            return `<tr><td class="c">${i + 1}</td><td>${d.name}</td><td class="c">${dt.c1}</td><td class="c">${dt.c2}</td><td class="c">${dt.c3}</td><td class="c b">${dt.total}</td><td class="c">${fmtPct(dt.pct)}</td></tr>`;
-          }).join('')}
-          <tr class="shade"><td></td><td>Tổng cộng toàn khoa</td><td class="c">${m.sumC1}</td><td class="c">${m.sumC2}</td><td class="c">${m.sumC3}</td><td class="c">${m.grandTotal}</td><td class="c">100%</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="iso-section">
-      <div class="iso-h">III. Chất lượng tiền phân tích – TAT – Gửi mẫu ngoại viện</div>
+      <div class="iso-h">II. Mẫu lỗi – Mẫu ngoại viện</div>
+      <p class="iso-sub">1. Mẫu lỗi tiền phân tích</p>
+      <p>Tổng mẫu nhận: <b>${fmtNum(m.tongNhan)}</b> &nbsp;·&nbsp; Lượng mẫu trả / lỗi: <b>${fmtNum(m.errTotal)}</b> (tỉ lệ ${fmtPct(m.errRate, 2)})</p>
       <ul class="iso-check">
-        <li class="${errOk ? 'on' : ''}">Tỉ lệ mẫu lỗi tiền phân tích trong ngưỡng cho phép (≤ ${fmtPct(appConfig.targetErr, 2)}): <b>${m.errTotal} mẫu – ${fmtPct(m.errRate, 2)}</b></li>
-        <li class="${tatOk ? 'on' : ''}">Tỉ lệ trả kết quả đạt TAT đạt mục tiêu (≥ ${fmtPct(appConfig.targetTat)}): <b>${fmtPct(m.tatRate)}</b> (đạt ${m.tatDat}, quá hạn ${m.tatQua})</li>
+        <li class="${errOk ? 'on' : ''}">Tỉ lệ mẫu lỗi tiền phân tích trong ngưỡng cho phép (≤ ${fmtPct(appConfig.targetErr, 2)}).</li>
+        <li class="${!m.errMismatch ? 'on' : ''}">Tổng số theo lý do khớp với lượng mẫu trả / lỗi${m.errMismatch ? ` (theo lý do: ${m.reasonSum})` : ''}.</li>
       </ul>
       <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th style="width:45%">Nội dung</th><th style="width:12%">Số lượng</th><th>Ghi chú</th></tr></thead>
+        <thead><tr><th style="width:7%">STT</th><th>Lý do mẫu lỗi</th><th style="width:15%">Số lượng</th><th style="width:18%">Tỉ lệ (%)</th></tr></thead>
         <tbody>
-          <tr><td class="c">1</td><td>Mẫu đông (Huyết học/Đông máu)</td><td class="c">${num(rep.tab3.loiDong)}</td><td rowspan="4">${v(rep.tab3.loiGhiChu)}</td></tr>
-          <tr><td class="c">2</td><td>Vỡ hồng cầu (Hóa sinh/Điện giải)</td><td class="c">${num(rep.tab3.loiVoHC)}</td></tr>
-          <tr><td class="c">3</td><td>Thiếu thể tích / Sai tỉ lệ chống đông</td><td class="c">${num(rep.tab3.loiThieuTheTich)}</td></tr>
-          <tr><td class="c">4</td><td>Sai thông tin / Nhầm ống / Khác</td><td class="c">${num(rep.tab3.loiSaiThongTin)}</td></tr>
-          <tr><td class="c">5</td><td>Mẫu quá hạn TAT</td><td class="c">${m.tatQua}</td><td>${v(rep.tab3.tatLyDo)}</td></tr>
-          <tr><td class="c">6</td><td>Gửi BV Hữu nghị Việt Nam – Cuba</td><td class="c">${num(rep.tab3.guiVietNamCuba)}</td><td rowspan="4">${v(rep.tab3.guiGhiChu)}</td></tr>
-          <tr><td class="c">7</td><td>Gửi Viện Huyết học – Truyền máu TW</td><td class="c">${num(rep.tab3.guiVienHuyetHoc)}</td></tr>
-          <tr><td class="c">8</td><td>Gửi Trung tâm XN Labhouse</td><td class="c">${num(rep.tab3.guiLabhouse)}</td></tr>
-          <tr><td class="c">9</td><td>Gửi BVĐK Hà Đông / Đơn vị khác</td><td class="c">${num(rep.tab3.guiHaDong)}</td></tr>
+          ${rep.tab2.reasons.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${v(r.name, '—')}</td><td class="c">${num(r.n)}</td><td class="c">${m.tongNhan ? fmtPct((num(r.n) / m.tongNhan) * 100, 2) : '—'}</td></tr>`).join('')}
+          <tr class="shade"><td></td><td>Tổng</td><td class="c">${m.reasonSum}</td><td class="c">${m.tongNhan ? fmtPct((m.reasonSum / m.tongNhan) * 100, 2) : '—'}</td></tr>
         </tbody>
       </table>
+      <p>Khoa có mẫu lỗi &amp; hướng xử lý: ${v(rep.tab2.loiGhiChu, 'Không')}</p>
+      <p class="iso-sub">2. Mẫu ngoại viện</p>
+      <div class="iso-keep"><p><b>a) Nhận mẫu ngoài</b> (${m.extIn} mẫu)</p>
+      ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu ngoại viện.')}</div>
+      <div class="iso-keep"><p><b>b) Gửi mẫu ra ngoài</b> (${m.extOut} mẫu)</p>
+      ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu ra ngoài.')}</div>
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">IV. Trang thiết bị – Nội kiểm (IQC) – Hóa chất</div>
-      <ul class="iso-check">
-        <li class="${devOk ? 'on' : ''}">Toàn bộ thiết bị hoạt động tốt, IQC đạt trước khi chạy mẫu.</li>
-      </ul>
+      <div class="iso-h">III. Quản lý kỹ thuật – Hạ tầng – Kho</div>
+      <p class="iso-sub">1. Thiết bị / Hệ thống phân tích</p>
+      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">Toàn bộ thiết bị hoạt động tốt, QC đạt, không có lỗi.</li></ul>
       <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th style="width:32%">Thiết bị phân tích</th><th style="width:13%">Bộ phận</th><th style="width:16%">Tình trạng</th><th style="width:10%">IQC</th><th>Ghi chú</th></tr></thead>
-        <tbody>
-          ${rep.tab4.devices.map((d, i) => `<tr><td class="c">${i + 1}</td><td>${v(d.name)}</td><td class="c">${v(d.dept)}</td><td class="c">${v(d.status)}</td><td class="c">${v(d.iqc)}</td><td>${v(d.note)}</td></tr>`).join('')}
+        <thead><tr><th style="width:20%">Tổ</th><th style="width:28%">Thiết bị / Hệ thống</th><th style="width:15%">Tình trạng TTB</th><th style="width:10%">QC</th><th>Lỗi / Xử lý</th></tr></thead>
+        <tbody>${devHtml || '<tr><td colspan="5" class="c i">Không có dữ liệu thiết bị.</td></tr>'}</tbody>
+      </table>
+      <p class="iso-sub">2. Hạ tầng / CNTT</p>
+      <p>${v(rep.tab3.haTang, 'Không')}</p>
+      <p class="iso-sub">3. Kho máu</p>
+      <ul class="iso-check"><li class="${bloodOk ? 'on' : ''}">Cơ số khối hồng cầu các nhóm đảm bảo (không nhóm nào ≤ ${appConfig.lowBlood} túi)${bloodOk ? '' : `: thấp ${m.lowBlood.join(', ')}`}.</li></ul>
+      <table class="iso-table">
+        <thead><tr><th style="width:12%">Chế phẩm</th><th style="width:10%">Nhóm</th>${BLOOD_VOLUMES.map(vv => `<th>${vv} ml</th>`).join('')}<th>Tổng túi</th><th>Tổng ml</th></tr></thead>
+        <tbody>${bloodHtml}
+          <tr class="shade"><td colspan="2">TỔNG KHO MÁU</td>${BLOOD_VOLUMES.map(vv => `<td class="c">${m.volTotals[vv]}</td>`).join('')}<td class="c">${m.totalTui}</td><td class="c">${fmtNum(m.totalMl)}</td></tr>
         </tbody>
       </table>
-      <p>Hóa chất – Thuốc thử: ${v(rep.tab4.hoaChat, dots)}</p>
-      <p>Vật tư – Nhiệt độ bảo quản: ${v(rep.tab4.vatTuNhietDo, dots)}</p>
+      <p><b>Cảnh báo Hóa chất – Sinh phẩm &amp; Dự trù lĩnh bổ sung:</b></p>
+      <p>• Dự trù lĩnh bổ sung kho máu: ${v(rep.tab3.duTruMau, 'Không')}</p>
+      <p>• Hóa chất / vật tư sắp hết hoặc cận hạn: ${v(rep.tab3.hoaChat, 'Không')}</p>
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">V. Ca bệnh trọng điểm – Truyền máu [TM] – Bàn giao [BG]</div>
+      <div class="iso-h">IV. Báo cáo số liệu xét nghiệm</div>
+      <p class="iso-sub">1. Mùa dịch</p>
       <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th style="width:25%">Mã BN / SID – Khoa</th><th style="width:16%">Phân loại</th><th>Tóm tắt chuyên môn / Truyền máu / Bàn giao</th></tr></thead>
-        <tbody>${casesRows}</tbody>
-      </table>
-    </div>
-
-    <div class="iso-section">
-      <div class="iso-h">VI. Kho máu – Chế phẩm máu (Đơn vị: Túi/ĐV)</div>
-      <ul class="iso-check">
-        <li class="${bloodOk ? 'on' : ''}">Cơ số máu, chế phẩm đảm bảo phục vụ cấp cứu (không có nhóm tồn ≤ ${appConfig.lowBlood} đơn vị).</li>
-      </ul>
-      <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th style="width:35%">Loại chế phẩm / Nhóm máu</th><th>Tồn đầu</th><th>Nhập</th><th>Xuất</th><th>Tồn cuối</th><th style="width:22%">Ghi chú</th></tr></thead>
+        <thead><tr><th style="width:7%">STT</th><th>Tác nhân / Xét nghiệm</th><th style="width:13%">Dương tính</th><th style="width:13%">Âm tính</th><th style="width:11%">Tổng</th><th style="width:13%">Tỉ lệ dương</th></tr></thead>
         <tbody>
-          ${BLOOD_GROUPS.map((b, i) => {
-            const it = rep.tab6.items[b.id];
-            return `<tr><td class="c">${i + 1}</td><td>${b.name}</td><td class="c">${num(it.dau)}</td><td class="c">${num(it.nhap)}</td><td class="c">${num(it.xuat)}</td><td class="c b">${bloodEnd(it)}</td><td>${v(it.note)}</td></tr>`;
-          }).join('')}
+          ${dichRows.length ? dichRows.map((d, i) => { const t = num(d.duong) + num(d.am); return `<tr><td class="c">${i + 1}</td><td>${e(d.name)}</td><td class="c b">${num(d.duong)}</td><td class="c">${num(d.am)}</td><td class="c">${t}</td><td class="c">${t ? fmtPct((num(d.duong) / t) * 100) : '—'}</td></tr>`; }).join('')
+            : '<tr><td colspan="6" class="c i">Không có số liệu.</td></tr>'}
+          <tr class="shade"><td></td><td>Tổng</td><td class="c">${m.dichPos}</td><td class="c">${m.dichTested - m.dichPos}</td><td class="c">${m.dichTested}</td><td class="c">${m.dichTested ? fmtPct((m.dichPos / m.dichTested) * 100) : '—'}</td></tr>
         </tbody>
       </table>
-      <p>Ghi chú kho máu: ${v(rep.tab6.ghiChuKhoMau, 'Không')}</p>
+      <p class="iso-sub">2. Số lượng xét nghiệm (06h hôm trước → 06h hôm sau${full ? ' – trực 24h' : ''})</p>
+      <table class="iso-table sm">
+        <thead><tr><th style="width:21%">Tổ chuyên môn</th><th>Phân nhóm chi tiết &amp; Nơi thực hiện</th>
+          ${full ? `<th style="width:14%">${XN_24_LABEL}</th>` : `<th style="width:12%">${XN_HC_LABEL}</th><th style="width:12%">${XN_TT_LABEL}</th><th style="width:9%">Cộng nhóm</th>`}<th style="width:9%">Cộng tổ</th></tr></thead>
+        <tbody>${xnHtml}
+          <tr class="shade"><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td>${full ? `<td class="c">${fmtNum(m.grandTotal)}</td>` : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td><td class="c">${fmtNum(m.grandTotal)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td></tr>
+        </tbody>
+      </table>
+      <p class="iso-sub">3. Ca bệnh đặc biệt</p>
+      <table class="iso-table">
+        <thead><tr><th style="width:6%">STT</th><th style="width:20%">SID – Tên BN</th><th style="width:14%">Khoa / phòng</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
+        <tbody>${casesHtml}</tbody>
+      </table>
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">VII. Kiến nghị &amp; đề xuất</div>
+      <div class="iso-h">V. Kiến nghị &amp; đề xuất</div>
       <table class="iso-table">
         <thead><tr><th style="width:7%">STT</th><th style="width:33%">Lĩnh vực</th><th>Nội dung kiến nghị</th></tr></thead>
         <tbody>
-          <tr><td class="c">1</td><td>Chuyên môn &amp; Phối hợp lâm sàng</td><td>${v(rep.tab7.knChuyenMon, 'Không')}</td></tr>
-          <tr><td class="c">2</td><td>Hóa chất – Vật tư – Kho máu</td><td>${v(rep.tab7.knVatTu, 'Không')}</td></tr>
-          <tr><td class="c">3</td><td>Trang thiết bị – Bảo trì</td><td>${v(rep.tab7.knThietBi, 'Không')}</td></tr>
-          <tr><td class="c">4</td><td>CNTT / HIS – LIS</td><td>${v(rep.tab7.knCNTT, 'Không')}</td></tr>
+          <tr><td class="c">1</td><td>Chuyên môn &amp; Phối hợp lâm sàng</td><td>${v(rep.tab6.knChuyenMon, 'Không')}</td></tr>
+          <tr><td class="c">2</td><td>Hóa chất – Vật tư – Kho máu</td><td>${v(rep.tab6.knVatTu, 'Không')}</td></tr>
+          <tr><td class="c">3</td><td>Trang thiết bị – Bảo trì</td><td>${v(rep.tab6.knThietBi, 'Không')}</td></tr>
+          <tr><td class="c">4</td><td>CNTT / HIS – LIS</td><td>${v(rep.tab6.knCNTT, 'Không')}</td></tr>
         </tbody>
       </table>
     </div>
@@ -155,7 +182,7 @@ function renderISOForm() {
       <div class="iso-sign-row">
         <div class="iso-sign-col"><div class="role">Trưởng khoa</div><div class="sign-space"></div><div>........................................</div></div>
         <div class="iso-sign-col"><div class="role">Kỹ thuật y trưởng khoa</div><div class="sign-space"></div><div>........................................</div></div>
-        <div class="iso-sign-col"><div class="role">Người lập</div><div class="sign-space"></div><div class="b">${rep.tab1.truongTua ? e(rep.tab1.truongTua) : '........................................'}</div></div>
+        <div class="iso-sign-col"><div class="role">Người lập</div><div class="sign-space"></div><div class="b">${leader ? e(leader) : '........................................'}</div></div>
       </div>
     </div>
 
