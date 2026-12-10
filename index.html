@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.2)</title>
-  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 6 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
+  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 5 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -38,7 +38,7 @@
       </div>
       <div class="header-inner">
         <nav class="mode-nav" aria-label="Chế độ">
-          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (6 Mục)</span><span class="nav-badge" id="nav-progress">0/6</span></button>
+          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (5 Mục)</span><span class="nav-badge" id="nav-progress">0/5</span></button>
           <button class="mode-btn" data-view="iso"><span>🖨️</span><span>Form In lưu ISO</span></button>
           <button class="mode-btn mode-slides" data-view="slides"><span>▶</span><span>Trình chiếu ngày này</span></button>
           <button class="mode-btn" data-view="dashboard"><span>📊</span><span>Tổng quan</span></button>
@@ -84,7 +84,7 @@
             <div id="dash-blood"></div>
           </div>
           <div class="card span-4">
-            <div class="card-head"><div><h3>Việc cần theo dõi</h3><p>Thiết bị, mẫu ngoại viện chưa trả, kiến nghị</p></div></div>
+            <div class="card-head"><div><h3>Việc cần theo dõi</h3><p>Thiết bị, vi phạm QC, mẫu ngoại viện chưa trả, dự trù máu</p></div></div>
             <div id="dash-todo"></div>
           </div>
         </div>
@@ -93,24 +93,27 @@
       <!-- ===================== VIEW: ENTRY (6 MỤC) ===================== -->
       <section class="view" id="view-entry">
         <div class="stepper" id="tab-bar">
-          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I. Ca trực</span></button>
+          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I. Hành chính</span></button>
           <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>II. Mẫu lỗi – Ngoại viện</span></button>
           <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>III. Kỹ thuật – Hạ tầng – Kho</span></button>
           <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span>IV. Số liệu XN</span></button>
           <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span>IV.3 Ca bệnh đặc biệt</span></button>
-          <button class="step" data-tab="6"><span class="step-dot" id="dot-tab-6"></span><span>V. Kiến nghị</span></button>
         </div>
 
         <!-- TAB I -->
         <section class="card tab-panel" id="tab-panel-1">
           <div class="card-head">
-            <div><h2>I. Ca trực</h2><p>Nhập họ tên nhân sự trong tua trực · tích chọn <b>Trưởng tua / Trưởng kíp</b> – mặc định là <b>người tổng hợp báo cáo</b> (ký mục “Người lập”)</p></div>
-            <button class="btn btn-ghost btn-sm" id="btn-add-staff">+ Thêm người</button>
+            <div><h2>I. Hành chính</h2><p>1. Tua trực · 2. Văn bản đến</p></div>
           </div>
-          <div class="staff-list" id="staff-list"></div>
-          <div class="grid grid-2">
+          <div class="subcard">
+            <div class="subcard-head"><h3>1. Tua trực</h3><button class="btn btn-ghost btn-sm" id="btn-add-staff">+ Thêm người</button></div>
+            <p class="muted small">Nhập họ tên nhân sự trong tua trực · tích chọn <b>Trưởng tua / Trưởng kíp</b> – mặc định là người tổng hợp báo cáo</p>
+            <div class="staff-list" id="staff-list"></div>
             <label class="field"><span>Ghi chú điều phối tua trực</span><textarea rows="3" data-tab="1" data-field="ghiChu" placeholder="Tình hình chung của tua trực, điều phối nhân lực..."></textarea></label>
-            <label class="field"><span>Văn bản đến / đi – Thông báo, lưu ý</span><textarea rows="3" data-tab="1" data-field="vanBan" placeholder="VD: CV số .../BVNHN về việc ... – đã phổ biến toàn khoa"></textarea></label>
+          </div>
+          <div class="subcard" style="margin-top:16px">
+            <div class="subcard-head"><h3>2. Văn bản đến</h3></div>
+            <label class="field"><span>Văn bản đến – Thông báo, lưu ý</span><textarea rows="3" data-tab="1" data-field="vanBan" placeholder="VD: CV số .../BVNHN về việc ... – đã phổ biến toàn khoa"></textarea></label>
           </div>
         </section>
 
@@ -138,13 +141,13 @@
           </div>
 
           <div class="subcard tone-sky" style="margin-top:16px">
-            <div class="subcard-head"><h3>2. Mẫu ngoại viện – Nhận mẫu ngoài</h3><span class="badge" id="ext-in-badge">0 mẫu</span></div>
+            <div class="subcard-head"><h3>2. Mẫu ngoại viện – Nhận mẫu về</h3><span class="badge" id="ext-in-badge">0 mẫu</span></div>
             <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-in"></thead><tbody id="ext-in-body"></tbody></table></div>
             <div class="btn-row" id="ext-in-add"></div>
           </div>
 
           <div class="subcard tone-amber" style="margin-top:16px">
-            <div class="subcard-head"><h3>Gửi mẫu ra ngoài</h3><span class="badge" id="ext-out-badge">0 mẫu</span></div>
+            <div class="subcard-head"><h3>Gửi mẫu đi</h3><span class="badge" id="ext-out-badge">0 mẫu</span></div>
             <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-out"></thead><tbody id="ext-out-body"></tbody></table></div>
             <div class="btn-row" id="ext-out-add"></div>
           </div>
@@ -153,18 +156,21 @@
         <!-- TAB III -->
         <section class="card tab-panel" id="tab-panel-3">
           <div class="card-head">
-            <div><h2>III. Quản lý kỹ thuật – Hạ tầng – Kho</h2><p>Thiết bị / hệ thống phân tích gộp theo tổ – chỉ cần ghi tình trạng TTB, QC và lỗi</p></div>
+            <div><h2>III. Quản lý kỹ thuật – Hạ tầng – Kho</h2><p>1. Tình hình nội kiểm · 2. Hạ tầng / CNTT · 3. Kho máu</p></div>
             <button class="btn btn-primary btn-sm" id="btn-add-equip">+ Thêm thiết bị</button>
           </div>
+          <h3 class="sec-h">1. Tình hình nội kiểm <span class="badge" id="qc-badge">0 lượt QC</span></h3>
+          <p class="muted small" style="margin:-4px 0 10px">Ví dụ: Máy DxC – 14 lượt – 1 vi phạm – AST 1-3s level 1 – Nhận định: Lỗi ngẫu nhiên</p>
           <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th class="tl">Tổ</th><th class="tl">Thiết bị / Hệ thống phân tích</th><th>Tình trạng TTB</th><th>QC</th><th class="tl">Lỗi / Xử lý</th><th></th></tr></thead>
+            <table class="table table-qc">
+              <thead><tr><th class="tl">Tổ</th><th class="tl">Thiết bị / Hệ thống</th><th>Tình trạng TTB</th><th>Số lượt QC</th><th>Lượt vi phạm</th><th class="tl">Mô tả vi phạm</th><th class="tl">Nhận định</th><th></th></tr></thead>
               <tbody id="equip-table-body"></tbody>
             </table>
           </div>
-          <label class="field"><span>Hạ tầng / CNTT</span><textarea rows="2" data-tab="3" data-field="haTang" placeholder="Điện, nước, điều hòa, mạng LIS/HIS... (nếu không có ghi 'Không')"></textarea></label>
+          <h3 class="sec-h">2. Hạ tầng / CNTT</h3>
+          <label class="field"><span>Tình trạng điện, nước, điều hòa, mạng LIS/HIS</span><textarea rows="2" data-tab="3" data-field="haTang" placeholder="Điện, nước, điều hòa, mạng LIS/HIS... (nếu không có ghi 'Không')"></textarea></label>
 
-          <div class="card-head" style="margin-top:20px"><div><h3>Kho máu</h3><p>Nhập số túi theo thể tích – hệ thống tự cộng tổng túi, tổng ml</p></div><div class="stat-pill"><span>Tổng kho máu</span><b id="blood-total-badge">0 túi</b></div></div>
+          <div class="card-head" style="margin-top:20px"><div><h3>3. Kho máu</h3><p>Nhập số túi theo thể tích – hệ thống tự cộng tổng túi, tổng ml</p></div><div class="stat-pill"><span>Tổng kho máu</span><b id="blood-total-badge">0 túi</b></div></div>
           <div class="table-wrap">
             <table class="table table-blood">
               <thead><tr><th class="tl">Chế phẩm</th><th>Nhóm</th><th>100 ml</th><th>200 ml</th><th>250 ml</th><th>350 ml</th><th class="hl">Tổng túi</th><th class="hl">Tổng ml</th></tr></thead>
@@ -217,20 +223,9 @@
           <div id="cases-container"></div>
         </section>
 
-        <!-- TAB VI: V. Kiến nghị -->
-        <section class="card tab-panel" id="tab-panel-6">
-          <div class="card-head"><div><h2>V. Kiến nghị &amp; đề xuất giao ban</h2><p>Vướng mắc, đề xuất xin ý kiến chỉ đạo của Lãnh đạo Khoa và Bệnh viện</p></div></div>
-          <div class="grid grid-2">
-            <label class="field"><span>1. Chuyên môn &amp; Phối hợp lâm sàng</span><textarea rows="3" data-tab="6" data-field="knChuyenMon" placeholder="Nếu không có ghi 'Không'..."></textarea></label>
-            <label class="field"><span>2. Hóa chất – Vật tư – Kho máu</span><textarea rows="3" data-tab="6" data-field="knVatTu" placeholder="Đề xuất dự trù hóa chất, sinh phẩm, túi máu..."></textarea></label>
-            <label class="field"><span>3. Trang thiết bị – Bảo trì</span><textarea rows="3" data-tab="6" data-field="knThietBi" placeholder="Đề xuất sửa chữa, hiệu chuẩn thiết bị..."></textarea></label>
-            <label class="field"><span>4. CNTT / Phần mềm HIS – LIS</span><textarea rows="3" data-tab="6" data-field="knCNTT" placeholder="Đề xuất kết nối máy xét nghiệm, trả kết quả điện tử..."></textarea></label>
-          </div>
-        </section>
-
         <div class="step-nav">
           <button class="btn btn-ghost" id="step-prev">← Mục trước</button>
-          <span class="muted" id="step-label">Mục 1 / 6</span>
+          <span class="muted" id="step-label">Mục 1 / 5</span>
           <button class="btn btn-primary" id="step-next">Mục tiếp →</button>
         </div>
       </section>
@@ -238,7 +233,7 @@
       <!-- ===================== VIEW: ISO PRINT ===================== -->
       <section class="view iso-wrapper" id="view-iso">
         <div class="iso-toolbar no-print">
-          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu tự động đồng bộ từ 6 mục của ngày đang chọn</p></div>
+          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu tự động đồng bộ từ 5 mục của ngày đang chọn</p></div>
           <div class="btn-row">
             <button class="btn btn-ghost btn-sm" data-goto="entry">← Sửa số liệu</button>
             <button class="btn btn-primary btn-sm" onclick="window.print()">⎙ In / Xuất PDF</button>

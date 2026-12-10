@@ -8,7 +8,7 @@ let gsheetDebounceTimers = {};
 
 const VIEW_META = {
   dashboard: { title: 'Tổng quan', sub: 'Chỉ số chính trong ngày và xu hướng 14 ngày' },
-  entry: { title: 'Nhập báo cáo giao ban', sub: '6 mục theo biểu mẫu BM02.QTQL.KXN.01 – tự động lưu' },
+  entry: { title: 'Nhập báo cáo giao ban', sub: '5 mục theo biểu mẫu BM02.QTQL.KXN.01 – tự động lưu' },
   iso: { title: 'Biểu mẫu in lưu hồ sơ ISO', sub: 'Khổ A4 – in hoặc xuất PDF' },
   history: { title: 'Lịch sử báo cáo', sub: 'Tra cứu theo tháng và tổng hợp chỉ số' },
   settings: { title: 'Cài đặt & Xuất dữ liệu', sub: 'Ngưỡng cảnh báo, Google Sheets, CSV Power BI, sao lưu' }

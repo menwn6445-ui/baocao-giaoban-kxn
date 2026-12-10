@@ -110,7 +110,8 @@ function initEntry() {
     const el = e.target;
     if (el.dataset.eqIdx === undefined) return;
     const dev = getCurrentReport().tab3.devices[Number(el.dataset.eqIdx)];
-    dev[el.dataset.key] = el.value;
+    dev[el.dataset.key] = ['qcLuot', 'viPham'].includes(el.dataset.key) ? num(el.value) : el.value;
+    if (['qcLuot', 'viPham'].includes(el.dataset.key)) recalcQC();
     if (el.dataset.key === 'team') { renderEquipmentTable(); }
     else if (el.tagName === 'SELECT') el.className = selectToneClass(el.dataset.key, el.value);
     persistDB('tab3');
@@ -366,35 +367,46 @@ function recalcEntrySummaries() {
 
 /* ---------- III. Thiết bị ---------- */
 function selectToneClass(key, val) {
-  if (key === 'ttb') return `select ${val === 'Hoạt động tốt' ? 'ok' : val === 'Hỏng / Tạm dừng' ? 'bad' : 'warn'}`;
-  return `select ${val === 'Đạt' ? 'ok' : val === 'Không đạt' ? 'bad' : 'warn'}`;
+  return `select ${val === 'Hoạt động tốt' ? 'ok' : val === 'Hỏng / Tạm dừng' ? 'bad' : 'warn'}`;
 }
 
 function renderEquipmentTable() {
   const devs = getCurrentReport().tab3.devices;
   const tbody = document.getElementById('equip-table-body');
-  if (!devs.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty">Chưa có thiết bị. Bấm “+ Thêm thiết bị”.</td></tr>`; return; }
-  const order = [...LAB_TEAMS.map(t => t.id)];
+  if (!devs.length) { tbody.innerHTML = `<tr><td colspan="8" class="empty">Chưa có thiết bị. Bấm “+ Thêm thiết bị”.</td></tr>`; recalcQC(); return; }
+  const order = LAB_TEAMS.map(t => t.id);
   const idx = devs.map((d, i) => i).sort((a, b) => order.indexOf(devs[a].team) - order.indexOf(devs[b].team) || a - b);
   let lastTeam = null;
   tbody.innerHTML = idx.map(i => {
     const d = devs[i];
-    const groupRow = d.team !== lastTeam ? `<tr class="group-row"><td colspan="6"><span class="dept-dot" style="background:${TEAM_BY_ID[d.team]?.color || '#94a3b8'}"></span>${escapeHtml(TEAM_BY_ID[d.team]?.name || 'Khác')}</td></tr>` : '';
+    const groupRow = d.team !== lastTeam ? `<tr class="group-row"><td colspan="8"><span class="dept-dot" style="background:${TEAM_BY_ID[d.team]?.color || '#94a3b8'}"></span>${escapeHtml(TEAM_BY_ID[d.team]?.name || 'Khác')}</td></tr>` : '';
     lastTeam = d.team;
-    return `${groupRow}<tr>
+    return `${groupRow}<tr class="${num(d.viPham) > 0 ? 'qc-bad' : ''}" id="eq-row-${i}">
       <td><select class="select" data-eq-idx="${i}" data-key="team">${LAB_TEAMS.map(t => `<option value="${t.id}" ${t.id === d.team ? 'selected' : ''}>${t.short}</option>`).join('')}</select></td>
       <td><input class="cell-input wide strong" value="${escapeHtml(d.name)}" data-eq-idx="${i}" data-key="name" placeholder="VD: Hệ thống Hóa sinh DxC 700 AU" /></td>
       <td class="tc"><select class="${selectToneClass('ttb', d.ttb)}" data-eq-idx="${i}" data-key="ttb">${optList(DEV_STATUS, d.ttb)}</select></td>
-      <td class="tc"><select class="${selectToneClass('qc', d.qc)}" data-eq-idx="${i}" data-key="qc">${optList(DEV_QC, d.qc)}</select></td>
-      <td><input class="cell-input wide" value="${escapeHtml(d.loi)}" data-eq-idx="${i}" data-key="loi" placeholder="Không" /></td>
+      <td class="tc">${numInput(d.qcLuot, `data-eq-idx="${i}" data-key="qcLuot"`, 'xs')}</td>
+      <td class="tc">${numInput(d.viPham, `data-eq-idx="${i}" data-key="viPham"`, 'xs pos')}</td>
+      <td><input class="cell-input wide" value="${escapeHtml(d.moTa)}" data-eq-idx="${i}" data-key="moTa" placeholder="VD: AST 1-3s level 1" /></td>
+      <td><input class="cell-input md" list="dl-nhan-dinh" value="${escapeHtml(d.nhanDinh)}" data-eq-idx="${i}" data-key="nhanDinh" placeholder="Nhận định" /></td>
       <td class="tc"><button class="icon-btn danger" data-eq-del="${i}" title="Xóa dòng">✕</button></td>
     </tr>`;
-  }).join('');
+  }).join('') + `<datalist id="dl-nhan-dinh">${QC_NHAN_DINH.map(x => `<option value="${x}">`).join('')}</datalist>`;
+  recalcQC();
+}
+
+function recalcQC() {
+  const rep = getCurrentReport();
+  const m = computeMetrics(rep);
+  rep.tab3.devices.forEach((d, i) => document.getElementById(`eq-row-${i}`)?.classList.toggle('qc-bad', num(d.viPham) > 0));
+  const b = document.getElementById('qc-badge');
+  b.textContent = `${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm`;
+  b.classList.toggle('bad', m.qcViPham > 0);
 }
 
 function addEquipRow() {
   const rep = getCurrentReport();
-  rep.tab3.devices.push({ id: 'dev_' + Date.now(), team: 'hsmd', name: '', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' });
+  rep.tab3.devices.push(newDevice('hsmd', ''));
   renderEquipmentTable();
   persistDB('tab3');
   const ins = document.querySelectorAll('#equip-table-body input[data-key="name"]');

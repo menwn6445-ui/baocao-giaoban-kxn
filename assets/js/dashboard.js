@@ -36,7 +36,7 @@ function renderDashboard() {
   } else {
     if (m.errRate !== null && m.errRate > appConfig.targetErr) alerts.push(`<div class="alert warn">⚠️ Tỉ lệ mẫu lỗi <b>${fmtPct(m.errRate, 2)}</b> vượt ngưỡng ${fmtPct(appConfig.targetErr, 2)}.</div>`);
     if (m.errMismatch) alerts.push(`<div class="alert warn">⚠️ Tổng mẫu lỗi theo lý do (<b>${m.reasonSum}</b>) chưa bằng lượng mẫu trả/lỗi (<b>${m.errTotal}</b>).</div>`);
-    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}, QC ${e(d.qc)})`).join('; ')}.</div>`);
+    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}${num(d.viPham) ? `, ${d.viPham} vi phạm QC${hasText(d.moTa) ? ': ' + e(d.moTa) : ''}` : ''})`).join('; ')}.</div>`);
     if (m.lowBlood.length) alerts.push(`<div class="alert danger">🩸 Khối hồng cầu tồn thấp: ${m.lowBlood.map(g => `<b>${g}</b> (${bloodRow(rep, 'KHC', g).tui} túi)`).join(', ')}.</div>`);
   }
   document.getElementById('dash-alerts').innerHTML = alerts.join('');
@@ -128,18 +128,15 @@ function renderDashboard() {
   /* ---- Todo ---- */
   const todo = [];
   m.devIssues.forEach(d => {
-    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)} · QC ${e(d.qc)}${hasText(d.loi) ? ' – ' + e(d.loi) : ''}</small></div></li>`);
+    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)} · ${num(d.qcLuot)} lượt QC, ${num(d.viPham)} vi phạm${hasText(d.moTa) ? ' – ' + e(d.moTa) : ''}${hasText(d.nhanDinh) ? ' (' + e(d.nhanDinh) + ')' : ''}</small></div></li>`);
   });
   m.extPending.forEach(r => {
     todo.push(`<li><span class="tag tag-bg on">${r.dir}</span><div><b>${e(r.donVi || 'Ngoại viện')} – ${e(r.chiDinh || '')}</b><small>${e(r.sid)} · chưa trả KQ</small></div></li>`);
   });
   if (hasText(rep.tab3.duTruMau) && !isNone(rep.tab3.duTruMau)) todo.push(`<li><span class="tag tag-bd on">Máu</span><div><b>Dự trù lĩnh bổ sung</b><small>${e(rep.tab3.duTruMau)}</small></div></li>`);
-  [['Chuyên môn', rep.tab6.knChuyenMon], ['Vật tư', rep.tab6.knVatTu], ['Thiết bị', rep.tab6.knThietBi], ['CNTT', rep.tab6.knCNTT]]
-    .filter(([, val]) => !isNone(val))
-    .forEach(([k, val]) => todo.push(`<li><span class="tag tag-tdm on">KN</span><div><b>Kiến nghị ${k}</b><small>${e(val)}</small></div></li>`));
   document.getElementById('dash-todo').innerHTML = todo.length
     ? `<ul class="todo">${todo.join('')}</ul>`
-    : `<div class="empty-box"><b>Không có việc tồn đọng</b><span>Không có sự cố thiết bị, mẫu chưa trả hay kiến nghị.</span></div>`;
+    : `<div class="empty-box"><b>Không có việc tồn đọng</b><span>Không có sự cố thiết bị, vi phạm QC hay mẫu chưa trả.</span></div>`;
 }
 
 window.addEventListener('resize', () => {

@@ -31,7 +31,7 @@ function renderISOForm() {
   /* III thiết bị gộp theo tổ */
   const devHtml = LAB_TEAMS.map(t => {
     const list = rep.tab3.devices.filter(d => d.team === t.id);
-    return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="c">${e(d.qc)}</td><td>${v(d.loi, 'Không')}</td></tr>`).join('');
+    return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="c">${num(d.qcLuot)}</td><td class="c ${num(d.viPham) ? 'b' : ''}">${num(d.viPham)}</td><td>${v(d.moTa, num(d.viPham) ? '' : 'Không')}</td><td>${v(d.nhanDinh)}</td></tr>`).join('');
   }).join('');
 
   /* III kho máu */
@@ -83,13 +83,15 @@ function renderISOForm() {
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">I. Ca trực</div>
+      <div class="iso-h">I. Hành chính</div>
+      <p class="iso-sub">1. Tua trực</p>
       <table class="iso-table">
         <thead><tr><th style="width:7%">STT</th><th>Họ tên nhân sự trực</th><th style="width:30%">Vai trò</th></tr></thead>
         <tbody>${staffHtml}</tbody>
       </table>
       <p>Ghi chú điều phối tua trực: ${v(rep.tab1.ghiChu, 'Không')}</p>
-      <p>Văn bản đến / đi – Thông báo, lưu ý: ${v(rep.tab1.vanBan, 'Không')}</p>
+      <p class="iso-sub">2. Văn bản đến</p>
+      <p>${v(rep.tab1.vanBan, 'Không')}</p>
     </div>
 
     <div class="iso-section">
@@ -109,19 +111,20 @@ function renderISOForm() {
       </table>
       <p>Khoa có mẫu lỗi &amp; hướng xử lý: ${v(rep.tab2.loiGhiChu, 'Không')}</p>
       <p class="iso-sub">2. Mẫu ngoại viện</p>
-      <div class="iso-keep"><p><b>a) Nhận mẫu ngoài</b> (${m.extIn} mẫu)</p>
-      ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu ngoại viện.')}</div>
-      <div class="iso-keep"><p><b>b) Gửi mẫu ra ngoài</b> (${m.extOut} mẫu)</p>
-      ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu ra ngoài.')}</div>
+      <div class="iso-keep"><p><b>a) Nhận mẫu về</b> (${m.extIn} mẫu)</p>
+      ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu về.')}</div>
+      <div class="iso-keep"><p><b>b) Gửi mẫu đi</b> (${m.extOut} mẫu)</p>
+      ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu đi.')}</div>
     </div>
 
     <div class="iso-section">
       <div class="iso-h">III. Quản lý kỹ thuật – Hạ tầng – Kho</div>
-      <p class="iso-sub">1. Thiết bị / Hệ thống phân tích</p>
-      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">Toàn bộ thiết bị hoạt động tốt, QC đạt, không có lỗi.</li></ul>
-      <table class="iso-table">
-        <thead><tr><th style="width:20%">Tổ</th><th style="width:28%">Thiết bị / Hệ thống</th><th style="width:15%">Tình trạng TTB</th><th style="width:10%">QC</th><th>Lỗi / Xử lý</th></tr></thead>
-        <tbody>${devHtml || '<tr><td colspan="5" class="c i">Không có dữ liệu thiết bị.</td></tr>'}</tbody>
+      <p class="iso-sub">1. Tình hình nội kiểm</p>
+      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `Tổng ${fmtNum(m.qcLuot)} lượt QC – ${m.qcViPham} lượt vi phạm; ${m.devIssues.length} thiết bị cần lưu ý`}${devOk ? ` (${fmtNum(m.qcLuot)} lượt QC)` : ''}.</li></ul>
+      <table class="iso-table sm">
+        <thead><tr><th style="width:16%">Tổ</th><th style="width:21%">Thiết bị / Hệ thống</th><th style="width:12%">Tình trạng TTB</th><th style="width:8%">Số lượt QC</th><th style="width:8%">Lượt vi phạm</th><th>Mô tả vi phạm</th><th style="width:13%">Nhận định</th></tr></thead>
+        <tbody>${devHtml || '<tr><td colspan="7" class="c i">Không có dữ liệu thiết bị.</td></tr>'}
+          <tr class="shade"><td colspan="3">Tổng</td><td class="c">${fmtNum(m.qcLuot)}</td><td class="c">${m.qcViPham}</td><td colspan="2"></td></tr></tbody>
       </table>
       <p class="iso-sub">2. Hạ tầng / CNTT</p>
       <p>${v(rep.tab3.haTang, 'Không')}</p>
@@ -161,19 +164,6 @@ function renderISOForm() {
       <table class="iso-table">
         <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
         <tbody>${casesHtml}</tbody>
-      </table>
-    </div>
-
-    <div class="iso-section">
-      <div class="iso-h">V. Kiến nghị &amp; đề xuất</div>
-      <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th style="width:33%">Lĩnh vực</th><th>Nội dung kiến nghị</th></tr></thead>
-        <tbody>
-          <tr><td class="c">1</td><td>Chuyên môn &amp; Phối hợp lâm sàng</td><td>${v(rep.tab6.knChuyenMon, 'Không')}</td></tr>
-          <tr><td class="c">2</td><td>Hóa chất – Vật tư – Kho máu</td><td>${v(rep.tab6.knVatTu, 'Không')}</td></tr>
-          <tr><td class="c">3</td><td>Trang thiết bị – Bảo trì</td><td>${v(rep.tab6.knThietBi, 'Không')}</td></tr>
-          <tr><td class="c">4</td><td>CNTT / HIS – LIS</td><td>${v(rep.tab6.knCNTT, 'Không')}</td></tr>
-        </tbody>
       </table>
     </div>
 

@@ -1,28 +1,27 @@
 /* =========================================================================
    DATA MODEL, SAMPLE DATA & STORAGE ENGINE
    BM02.QTQL.KXN.01 – Báo cáo giao ban Khoa Xét nghiệm – BV Nhi Hà Nội
-   Cấu trúc 6 mục nhập:
-     tab1  I.   Ca trực
+   Cấu trúc 5 mục nhập:
+     tab1  I.   Hành chính (1. Tua trực, 2. Văn bản đến)
      tab2  II.  Mẫu lỗi tiền phân tích – Mẫu ngoại viện
-     tab3  III. Quản lý kỹ thuật – Hạ tầng – Kho
+     tab3  III. Quản lý kỹ thuật (Tình hình nội kiểm) – Hạ tầng – Kho
      tab4  IV.  Báo cáo số liệu XN (1. Mùa dịch, 2. Số lượng XN)
      tab5  IV.3 Ca bệnh đặc biệt
-     tab6  V.   Kiến nghị & đề xuất
    ========================================================================= */
 const STORAGE_KEY_DB = 'kxn_hnh_giaoban_v3_db';
 const STORAGE_KEY_CFG = 'kxn_hnh_giaoban_v22_cfg';
 
 const FORM_CODE = 'BM02.QTQL.KXN.01';
 const FORM_VERSION = 'v2.2';
-const TAB_COUNT = 6;
-const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'];
+const TAB_COUNT = 5;
+const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
 
 /* Các tổ chuyên môn – dùng chung cho thiết bị, số lượng XN, ca bệnh đặc biệt */
 const LAB_TEAMS = [
   { id: 'hhtm', name: 'Huyết học – Truyền máu', short: 'HH – TM', color: '#be123c' },
   { id: 'hsmd', name: 'Hóa sinh – Miễn dịch', short: 'HS – MD', color: '#0B78B8' },
   { id: 'vs', name: 'Vi sinh', short: 'Vi sinh', color: '#7c3aed' },
-  { id: 'shpt', name: 'Di truyền – Sinh học phân tử', short: 'DT – SHPT', color: '#d97706' },
+  { id: 'shpt', name: 'Đơn nguyên Di truyền – SHPT', short: 'ĐN DT – SHPT', color: '#d97706' },
   { id: 'gpb', name: 'Giải phẫu bệnh', short: 'GPB', color: '#21B4C0' }
 ];
 
@@ -77,9 +76,12 @@ const EXT_IN_UNITS = ['BV Bỏng Quốc gia', 'BV Hữu nghị Việt Nam – Cu
 const EXT_OUT_UNITS = ['Labhouse', 'Viện Huyết học – Truyền máu TW'];
 const EXT_CHANNELS = ['Zalo', 'Điện thoại', 'Phần mềm LIS', 'Bản giấy'];
 
-/* III – Thiết bị: trạng thái và QC */
+/* III – Tình hình nội kiểm: trạng thái thiết bị, nhận định vi phạm QC */
 const DEV_STATUS = ['Hoạt động tốt', 'Bảo trì / Hiệu chuẩn', 'Hỏng / Tạm dừng'];
-const DEV_QC = ['Đạt', 'Cảnh báo', 'Không đạt', 'Chưa chạy'];
+const QC_NHAN_DINH = ['Lỗi ngẫu nhiên', 'Lỗi hệ thống'];
+function newDevice(team, name, id) {
+  return { id: id || 'dev_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), team, name, ttb: 'Hoạt động tốt', qcLuot: 0, viPham: 0, moTa: '', nhanDinh: '' };
+}
 
 /* III – Kho máu */
 const BLOOD_PRODUCTS = [
@@ -146,12 +148,13 @@ function emptyBlood() {
 }
 function defaultDevices() {
   return [
-    { id: 'dev1', team: 'hsmd', name: 'Hệ thống Hóa sinh DxC 700 AU', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' },
-    { id: 'dev2', team: 'hsmd', name: 'Hệ thống Miễn dịch', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' },
-    { id: 'dev3', team: 'hhtm', name: 'Máy Huyết học tế bào', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' },
-    { id: 'dev4', team: 'hhtm', name: 'Máy Đông máu tự động', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' },
-    { id: 'dev5', team: 'vs', name: 'Hệ thống Cấy máu tự động', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' },
-    { id: 'dev6', team: 'shpt', name: 'Hệ thống Real-time PCR', ttb: 'Hoạt động tốt', qc: 'Đạt', loi: '' }
+    newDevice('hhtm', 'Máy Huyết học tế bào', 'dev3'),
+    newDevice('hhtm', 'Máy Đông máu tự động', 'dev4'),
+    newDevice('hsmd', 'Hệ thống Hóa sinh DxC 700 AU', 'dev1'),
+    newDevice('hsmd', 'Hệ thống Miễn dịch', 'dev2'),
+    newDevice('vs', 'Hệ thống Cấy máu tự động', 'dev5'),
+    newDevice('shpt', 'Hệ thống Real-time PCR', 'dev6'),
+    newDevice('gpb', 'Máy xử lý mô – nhuộm tiêu bản', 'dev7')
   ];
 }
 function emptyExtRow(unit = '') {
@@ -188,8 +191,7 @@ function createEmptyDayReport(dateStr) {
     },
     tab3: { devices: defaultDevices(), haTang: '', blood: emptyBlood(), duTruMau: '', hoaChat: '' },
     tab4: { dich: DEFAULT_DICH.map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
-    tab5: [],
-    tab6: { knChuyenMon: '', knVatTu: '', knThietBi: '', knCNTT: '' }
+    tab5: []
   };
 }
 
@@ -214,7 +216,12 @@ function normalizeReport(rep, dateStr) {
   };
 
   const t3 = obj(rep.tab3);
-  out.tab3 = { ...base.tab3, ...t3, devices: arr(t3.devices, base.tab3.devices), blood: emptyBlood() };
+  out.tab3 = { ...base.tab3, ...t3, devices: arr(t3.devices, base.tab3.devices).map(d => {
+    const n = { ...newDevice(d.team, d.name, d.id), ...d };
+    if (n.moTa === '' && hasText(d.loi) && !isNone(d.loi)) n.moTa = d.loi;  // dữ liệu bản trước
+    delete n.qc; delete n.loi;
+    return n;
+  }), blood: emptyBlood() };
   Object.keys(out.tab3.blood).forEach(k => { out.tab3.blood[k] = { ...out.tab3.blood[k], ...obj(obj(t3.blood)[k]) }; });
 
   const t4 = obj(rep.tab4);
@@ -230,7 +237,6 @@ function normalizeReport(rep, dateStr) {
 
   out.tab5 = arr(rep.tab5, []).filter(c => c && typeof c === 'object' && !c.tags)
     .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau) }));
-  out.tab6 = { ...base.tab6, ...obj(rep.tab6) };
   return out;
 }
 
@@ -271,7 +277,7 @@ function seedInitialData(anchorDate) {
       d.am = f(tested) - d.duong;
     });
     Object.values(rep.tab3.blood).forEach(row => { row[100] = Math.floor(rnd() * 4); row[250] = Math.floor(rnd() * 3); });
-    rep.tab6 = { knChuyenMon: 'Không', knVatTu: 'Không', knThietBi: 'Không', knCNTT: 'Không' };
+    rep.tab3.devices.forEach(d => { d.qcLuot = 2 + Math.floor(rnd() * 12); });
     reportsDB[ds] = rep;
   }
 
@@ -308,8 +314,8 @@ function seedInitialData(anchorDate) {
     duTruMau: 'Dự trù lĩnh bổ sung kho máu: 02 túi KHC B+ (250 ml) cho BN SID 24120561 (Khoa Huyết học).',
     hoaChat: 'Hóa chất/vật tư sắp hết hoặc cận hạn: Không.'
   };
-  day.tab3.devices[0].loi = '';
-  day.tab3.devices[3] = { ...day.tab3.devices[3], qc: 'Cảnh báo', loi: 'QC mức 2 PT lệch +2.1SD (1-2s) – đã hiệu chuẩn lại, chạy QC đạt' };
+  const QC = { dev3: [6, 0], dev4: [8, 0], dev1: [14, 1, 'AST 1-3s level 1', 'Lỗi ngẫu nhiên'], dev2: [10, 0], dev5: [2, 0], dev6: [4, 0], dev7: [2, 0] };
+  day.tab3.devices.forEach(d => { const [qcLuot, viPham, moTa = '', nhanDinh = ''] = QC[d.id]; Object.assign(d, { qcLuot, viPham, moTa, nhanDinh }); });
   const XN = { hh_hh: [252, 49], hh_dm: [58, 11], hh_tm: [11, 2], hs_mau: [362, 70], hs_dich: [9, 2], hs_nt: [21, 5], hs_md: [6, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [24, 8] };
   day.tab4.rows.forEach(r => { [r.hc, r.tt] = XN[r.id]; });
   day.tab4.rows.find(r => r.id === 'dt_8h').note = 'Gửi Labhouse PCR: 1';
@@ -324,12 +330,6 @@ function seedInitialData(anchorDate) {
       truyenMau: true, tm: { duTru: `${shiftDate(endDate, -1)}T21:40`, phat: `${shiftDate(endDate, -1)}T22:15`, chePham: 'KHC 250 ml B+ (01 túi)', truoc: 'Hgb 62 g/L', sau: 'Hgb 89 g/L' } },
     { id: 'CASE-2', sid: '24120547', ten: 'Phạm Ngọc A.', khoa: 'Thần kinh', chanDoan: 'Viêm màng não – theo dõi do virus quai bị', hhtm: '', hsmd: 'CK tăng cao > 3000 U/L → xử trí pha loãng bằng nước cất 1/10: 28.000 U/L', vs: 'Cấy DNT: âm tính sau 48h', shpt: 'PCR viêm màng não: Mumps DƯƠNG TÍNH', gpb: '', truyenMau: false, tm: emptyTM() }
   ];
-  day.tab6 = {
-    knChuyenMon: 'Đề nghị các khoa lâm sàng lắc nhẹ ống chống đông ngay sau lấy máu để giảm mẫu đông.',
-    knVatTu: 'Bổ sung sớm 02 túi KHC B+ theo phiếu dự trù.',
-    knThietBi: 'Không',
-    knCNTT: 'Đề nghị Phòng CNTT kiểm tra đường truyền LIS ban đêm.'
-  };
 }
 
 /* ---------- Storage ---------- */
@@ -432,7 +432,9 @@ function computeMetrics(rep) {
 
   /* III thiết bị */
   const devices = rep.tab3.devices;
-  const devIssues = devices.filter(d => d.ttb !== 'Hoạt động tốt' || d.qc !== 'Đạt' || !isNone(d.loi));
+  const devIssues = devices.filter(d => d.ttb !== 'Hoạt động tốt' || num(d.viPham) > 0);
+  const qcLuot = devices.reduce((s, d) => s + num(d.qcLuot), 0);
+  const qcViPham = devices.reduce((s, d) => s + num(d.viPham), 0);
 
   /* III kho máu */
   const byProduct = {};
@@ -458,7 +460,7 @@ function computeMetrics(rep) {
     full, teamTotals, sumHC, sumTT, grandTotal,
     tongNhan, errTotal, reasonSum, errRate, errMismatch,
     extIn, extOut, extPending,
-    devices, devIssues,
+    devices, devIssues, qcLuot, qcViPham,
     byProduct, volTotals, totalTui, totalMl, lowBlood,
     dichPos, dichTested,
     cases: rep.tab5
@@ -470,10 +472,9 @@ function tabFillFlags(rep) {
   return [
     rep.tab1.staff.some(hasText) || hasText(rep.tab1.ghiChu) || hasText(rep.tab1.vanBan),
     m.tongNhan > 0 || m.errTotal > 0 || m.extIn + m.extOut > 0,
-    rep.tab3.devices.some(d => hasText(d.loi)) || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
+    rep.tab3.devices.some(d => num(d.qcLuot) > 0 || hasText(d.moTa)) || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
     m.grandTotal > 0 || m.dichTested > 0,
-    rep.tab5.length > 0,
-    Object.values(rep.tab6).some(hasText)
+    rep.tab5.length > 0
   ];
 }
 

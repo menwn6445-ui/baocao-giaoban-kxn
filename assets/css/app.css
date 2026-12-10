@@ -652,3 +652,11 @@ body.slides-on { overflow: hidden; }
 .hn-table.xnt td.sm { font-size: 17px; }
 .hn-table.xnt tfoot td { padding: 6px 14px; }
 .hn-team p b { text-transform: none; font-size: inherit; }
+
+/* v3.2: tình hình nội kiểm */
+.sec-h { font-size: 15px; margin: 4px 0 10px; display: flex; align-items: center; gap: 10px; }
+.table-qc td { padding: 6px 8px; }
+.table-qc td:nth-child(7) input { min-width: 140px; }
+.table tr.qc-bad td { background: var(--rose-50); }
+.hn-table.qct td { padding: 7px 14px; font-size: 21px; }
+.hn-table tr.vp td { background: #fff1f2 !important; }

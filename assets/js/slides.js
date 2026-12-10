@@ -5,7 +5,7 @@
    Slide nội dung → nền slide-content.jpg (logo góc trái, chân trang xanh)
    Slide kết  → nền slide-end.jpg ("XIN TRÂN TRỌNG CẢM ƠN")
    ========================================================================= */
-const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Ca trực', 'Mẫu lỗi', 'Mẫu ngoại viện', 'Thiết bị – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Kiến nghị', 'Cảm ơn'];
+const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Hành chính', 'Mẫu lỗi', 'Mẫu ngoại viện', 'Nội kiểm – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Cảm ơn'];
 const SLIDE_COUNT = SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
@@ -152,15 +152,15 @@ function renderSlide() {
     }
 
     case 2:
-      html = `${hnTitle(2, 'I. Ca trực', `<span class="hn-chip solid">${rep.tab1.staff.filter(hasText).length} người</span>`)}
+      html = `${hnTitle(2, 'I. Hành chính', `<span class="hn-chip solid">${rep.tab1.staff.filter(hasText).length} người</span>`)}
         <div class="hn-body">
           <div class="hn-grid hn-4">
             ${rep.tab1.staff.map((s, i) => ({ s, i })).filter(x => hasText(x.s)).map(x => `
               <div class="hn-card ${x.i === rep.tab1.leader ? 'lead' : ''}"><span class="hn-muted">${x.i === rep.tab1.leader ? '★ Trưởng tua · Người lập' : 'Thành viên kíp trực'}</span><p class="big">${e(x.s)}</p></div>`).join('') || '<div class="hn-card hn-empty" style="grid-column:1/-1">Chưa cập nhật kíp trực</div>'}
           </div>
           <div class="hn-grid hn-2" style="flex:1">
-            <div class="hn-card accent"><h3>Ghi chú điều phối tua trực</h3><p class="hn-text">${txt(rep.tab1.ghiChu, 'Không')}</p></div>
-            <div class="hn-card accent"><h3>Văn bản đến / đi – Thông báo, lưu ý</h3><p class="hn-text">${txt(rep.tab1.vanBan, 'Không')}</p></div>
+            <div class="hn-card accent"><h3>1. Tua trực – Ghi chú điều phối</h3><p class="hn-text">${txt(rep.tab1.ghiChu, 'Không')}</p></div>
+            <div class="hn-card accent"><h3>2. Văn bản đến</h3><p class="hn-text">${txt(rep.tab1.vanBan, 'Không')}</p></div>
           </div>
         </div>`;
       break;
@@ -199,23 +199,24 @@ function renderSlide() {
         </div>`;
       html = `${hnTitle(4, 'II.2 Mẫu ngoại viện', `Nhận ${m.extIn} · Gửi ${m.extOut}`)}
         <div class="hn-body">
-          ${tbl(rep.tab2.nhanNgoai, 'Nhận mẫu ngoài')}
-          ${tbl(rep.tab2.guiNgoai, 'Gửi mẫu ra ngoài')}
+          ${tbl(rep.tab2.nhanNgoai, 'Nhận mẫu về')}
+          ${tbl(rep.tab2.guiNgoai, 'Gửi mẫu đi')}
         </div>`;
       break;
     }
 
     case 5:
-      html = `${hnTitle(5, 'III. Thiết bị – Hạ tầng / CNTT')}
+      html = `${hnTitle(5, 'III. Tình hình nội kiểm – Hạ tầng / CNTT', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
         <div class="hn-body">
           <div class="hn-card flush">
-            <table class="hn-table compact">
-              <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th class="c">QC</th><th>Lỗi / Xử lý</th></tr></thead>
-              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id)).flat().slice(0, 8).map(d => `<tr>
+            <table class="hn-table compact qct">
+              <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th class="c">Lượt QC</th><th class="c">Vi phạm</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead>
+              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id)).flat().slice(0, 9).map(d => `<tr class="${num(d.viPham) ? 'vp' : ''}">
                 <td class="sm b">${e(TEAM_BY_ID[d.team]?.short || '')}</td><td><b>${e(d.name)}</b></td>
                 <td class="c"><span class="hn-chip ${chipTone(d.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(d.ttb)}</span></td>
-                <td class="c"><span class="hn-chip ${chipTone(d.qc, 'Đạt', 'Không đạt')}">${e(d.qc)}</span></td>
-                <td class="sm">${txt(d.loi, 'Không')}</td></tr>`).join('')}</tbody>
+                <td class="c b">${num(d.qcLuot)}</td>
+                <td class="c b ${num(d.viPham) ? 'low' : ''}">${num(d.viPham)}</td>
+                <td class="sm">${txt(d.moTa, num(d.viPham) ? '—' : 'Không')}</td><td class="sm">${e(d.nhanDinh || '')}</td></tr>`).join('')}</tbody>
             </table>
           </div>
           <div class="hn-card accent"><h3>Hạ tầng / CNTT</h3><p class="hn-text">${txt(rep.tab3.haTang, 'Không')}</p></div>
@@ -299,17 +300,6 @@ function renderSlide() {
     }
 
     case 10:
-      html = `${hnTitle(10, 'V. Kiến nghị &amp; đề xuất')}
-        <div class="hn-body">
-          <div class="hn-grid hn-2" style="flex:1">
-            ${[['1. Chuyên môn &amp; Phối hợp lâm sàng', rep.tab6.knChuyenMon], ['2. Hóa chất – Vật tư – Kho máu', rep.tab6.knVatTu],
-               ['3. Trang thiết bị – Bảo trì', rep.tab6.knThietBi], ['4. CNTT / Phần mềm HIS – LIS', rep.tab6.knCNTT]]
-              .map(([t, val]) => `<div class="hn-card accent"><h3>${t}</h3><p class="hn-text">${txt(val, 'Không có kiến nghị')}</p></div>`).join('')}
-          </div>
-        </div>`;
-      break;
-
-    case 11:
       bg = 'bg-end';
       html = `<div class="hn-end-date">Giao ban Khoa Xét nghiệm · ${weekdayVN(currentDate)}, ${dateVN}</div>`;
       break;

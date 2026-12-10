@@ -70,7 +70,7 @@ function generateMonthlyCSV() {
     'XN_Hanh_Chinh', 'XN_Tua_Truc', 'Tong_XN',
     'Tong_Mau_Nhan', 'Tong_Mau_Loi', 'Ti_Le_Mau_Loi_Pct', ...DEFAULT_ERR_REASONS.map((r, i) => `Loi_${i + 1}_${r.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '_')}`), 'Loi_Ly_Do_Khac',
     'Nhan_Ngoai_Vien', 'Gui_Ngoai_Vien', 'Ngoai_Vien_Chua_Tra',
-    'TB_Can_Luu_Y',
+    'TB_Can_Luu_Y', 'QC_So_Luot', 'QC_Vi_Pham',
     ...BLOOD_PRODUCTS.map(p => `Kho_${p.id}_Tui`), 'Kho_Tong_Tui', 'Kho_Tong_ml',
     'Dich_Duong_Tinh', 'Dich_Tong_XN', 'So_Ca_Dac_Biet'
   ];
@@ -85,7 +85,7 @@ function generateMonthlyCSV() {
       m.sumHC, m.sumTT, m.grandTotal,
       m.tongNhan, m.errTotal, m.errRate === null ? '' : m.errRate.toFixed(2), ...known, other,
       m.extIn, m.extOut, m.extPending.length,
-      m.devIssues.length,
+      m.devIssues.length, m.qcLuot, m.qcViPham,
       ...BLOOD_PRODUCTS.map(p => m.byProduct[p.id].tui), m.totalTui, m.totalMl,
       m.dichPos, m.dichTested, m.cases.length
     ].join(',');
