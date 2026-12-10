@@ -4,26 +4,25 @@
 let currentDate = todayISO();
 let currentView = 'entry';
 let currentTab = 1;
-let gsheetDebounceTimers = {};
 
 const VIEW_META = {
   dashboard: { title: 'Tổng quan', sub: 'Chỉ số chính trong ngày và xu hướng 14 ngày' },
-  entry: { title: 'Nhập báo cáo giao ban', sub: '5 mục theo biểu mẫu BM02.QTQL.KXN.01 – tự động lưu' },
+  entry: { title: 'Nhập báo cáo giao ban', sub: 'Biểu mẫu BM02.QTQL.KXN.01 – tự lưu nháp, bấm Lưu để ghi CSDL chung' },
   iso: { title: 'Biểu mẫu in lưu hồ sơ ISO', sub: 'Khổ A4 – in hoặc xuất PDF' },
-  history: { title: 'Lịch sử báo cáo', sub: 'Tra cứu theo tháng và tổng hợp chỉ số' },
-  settings: { title: 'Cài đặt & Xuất dữ liệu', sub: 'Ngưỡng cảnh báo, Google Sheets, CSV Power BI, sao lưu' }
+  history: { title: 'Xem lại dữ liệu các ngày', sub: 'Lịch tháng, danh sách báo cáo đã lưu' },
+  settings: { title: 'Cài đặt cơ sở dữ liệu', sub: 'CSDL dùng chung nhiều máy, sao lưu' }
 };
 
 function getCurrentReport() { return getReport(currentDate); }
 
 /* ---------- Persistence ---------- */
+/* Mỗi lần sửa: lưu nháp trên máy + đánh dấu mục chưa lưu. Bấm 💾 Lưu để ghi lên CSDL chung (db.js). */
 function persistDB(changedTabKey = null) {
   try {
     localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
-    const now = new Date();
-    setSaveStatus(`Đã lưu ${now.toLocaleTimeString('vi-VN', { hour12: false })}`);
+    if (changedTabKey) markDirty(currentDate, changedTabKey);
+    updateSaveState();
     updateTabDots();
-    if (appConfig.gsheetUrl && changedTabKey) syncTabToGoogleSheets(currentDate, changedTabKey);
   } catch (e) {
     console.error('Lỗi lưu dữ liệu:', e);
     setSaveStatus('Lỗi lưu!', true);
@@ -31,54 +30,12 @@ function persistDB(changedTabKey = null) {
   }
 }
 
-function setSaveStatus(text, isError = false) {
+/* kind: false = bình thường, true = lỗi (đỏ), 'warn' = chưa lưu (cam) */
+function setSaveStatus(text, kind = false) {
   const el = document.getElementById('save-status');
   document.getElementById('save-status-text').textContent = text;
-  el.classList.toggle('error', isError);
-}
-
-/* ---------- Google Sheets sync (DB_GiaoBan) ---------- */
-function syncTabToGoogleSheets(dateStr, tabKey) {
-  if (!appConfig.gsheetUrl) return;
-  const timerKey = `${dateStr}:${tabKey}`;
-  clearTimeout(gsheetDebounceTimers[timerKey]);
-  gsheetDebounceTimers[timerKey] = setTimeout(() => {
-    const rep = reportsDB[dateStr];
-    if (!rep || !rep[tabKey]) return;
-    setSaveStatus('Đang đồng bộ Sheet…');
-    fetch(appConfig.gsheetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ngay: dateStr, tab: tabKey, data: rep[tabKey] })
-    })
-      .then(r => r.json())
-      .then(() => setSaveStatus('Đã đồng bộ Sheet ✓'))
-      .catch(err => {
-        console.warn('Không thể đồng bộ Google Sheets:', err);
-        setSaveStatus('Lưu máy – lỗi đồng bộ Sheet', true);
-      });
-  }, 1200);
-}
-
-async function pullFromGoogleSheets() {
-  if (!appConfig.gsheetUrl) { showToast('⚠️ Chưa nhập URL Web App của Google Sheets'); return; }
-  try {
-    showToast('⏳ Đang tải dữ liệu từ Google Sheets...');
-    const res = await fetch(`${appConfig.gsheetUrl}?ngay=${encodeURIComponent(currentDate)}`);
-    const json = await res.json();
-    if (json && json.data && Object.keys(json.data).length) {
-      const rep = getCurrentReport();
-      TAB_KEYS.forEach(k => { if (json.data[k]) rep[k] = json.data[k]; });
-      reportsDB[currentDate] = normalizeReport(rep, currentDate);
-      persistDB();
-      renderCurrentView();
-      showToast(`✅ Đã cập nhật số liệu ngày ${formatDateVN(currentDate)} từ Google Sheets`);
-    } else {
-      showToast(`ℹ️ Sheet chưa có dữ liệu ngày ${formatDateVN(currentDate)}`);
-    }
-  } catch (e) {
-    showToast('❌ Lỗi kết nối Google Sheets. Kiểm tra lại URL Web App.');
-  }
+  el.classList.toggle('error', kind === true);
+  el.classList.toggle('warn', kind === 'warn');
 }
 
 /* ---------- Navigation ---------- */
@@ -90,6 +47,7 @@ function switchView(view, { updateHash = true } = {}) {
   document.title = `${VIEW_META[view].title} – Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội`;
   if (updateHash) history.replaceState(null, '', `#${view}`);
   renderCurrentView();
+  updateSaveState();
   window.scrollTo({ top: 0 });
 }
 
@@ -111,6 +69,7 @@ function setDate(iso) {
   document.getElementById('report-date').value = iso;
   if (slidesOpen) { updateSlideHash(); renderSlide(); }
   renderCurrentView();
+  syncAround(iso).then(ch => { if (ch && slidesOpen) renderSlide(); });
 }
 
 function updateDateHeader() {
@@ -144,6 +103,7 @@ function showToast(msg) {
 /* ---------- Init ---------- */
 window.addEventListener('DOMContentLoaded', () => {
   loadAppState();
+  loadDirty();
 
   document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
   document.addEventListener('click', e => {
@@ -167,7 +127,23 @@ window.addEventListener('DOMContentLoaded', () => {
   initHistory();
   initSettings();
 
+  const save = () => saveReport(currentDate).then(() => { if (currentView === 'history') renderHistory(false); });
+  document.getElementById('btn-save').addEventListener('click', save);
+  document.getElementById('btn-save-2').addEventListener('click', save);
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  });
+
   routeFromHash();
+  syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
+});
+
+/* Quay lại cửa sổ → cập nhật dữ liệu mới các máy khác đã lưu */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && dbUrl()) syncAround(currentDate, { force: true });
+});
+window.addEventListener('beforeunload', e => {
+  if (dbUrl() && anyDirty()) { e.preventDefault(); e.returnValue = ''; }
 });
 
 /* In bằng Ctrl+P ở bất kỳ màn hình nào → luôn in biểu mẫu ISO của ngày đang chọn */

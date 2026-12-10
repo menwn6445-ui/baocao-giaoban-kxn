@@ -10,7 +10,6 @@ function renderISOForm() {
   const v = (x, fallback = '') => e(hasText(x) ? x : fallback);
   const dots = '..............................';
   const issue = appConfig.formIssueDate ? formatDateVN(appConfig.formIssueDate) : '...../...../20.....';
-  const errOk = m.errRate === null || m.errRate <= appConfig.targetErr;
   const devOk = m.devIssues.length === 0;
   const bloodOk = m.lowBlood.length === 0;
 
@@ -47,7 +46,7 @@ function renderISOForm() {
     if (!rows.length) return `<tr><td class="b">${ti + 1}. ${t.name}</td><td class="i">—</td>${full ? '<td></td>' : '<td></td><td></td><td></td>'}<td class="c b">0</td></tr>`;
     return rows.map((x, ri) => {
       return `<tr>${ri === 0 ? `<td rowspan="${rows.length}" class="b">${ti + 1}. ${t.name}</td>` : ''}
-        <td>${e(x.label)}${hasText(x.note) ? ` <i>(${e(x.note)})</i>` : ''}${x.count ? '' : ' <i>– không cộng tổng</i>'}</td>
+        <td>${e(x.label)}${x.count ? '' : ' <i>(không cộng tổng)</i>'}</td>
         ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${fmtNum(xnRowTotal(rep, x))}</td>`}
         ${ri === 0 ? `<td rowspan="${rows.length}" class="c b">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`;
     }).join('');
@@ -95,25 +94,10 @@ function renderISOForm() {
     </div>
 
     <div class="iso-section">
-      <div class="iso-h">II. Mẫu lỗi – Mẫu ngoại viện</div>
-      <p class="iso-sub">1. Mẫu lỗi tiền phân tích</p>
-      <p>Tổng mẫu nhận: <b>${fmtNum(m.tongNhan)}</b> &nbsp;·&nbsp; Lượng mẫu trả / lỗi: <b>${fmtNum(m.errTotal)}</b> (tỉ lệ ${fmtPct(m.errRate, 2)})</p>
-      <ul class="iso-check">
-        <li class="${errOk ? 'on' : ''}">Tỉ lệ mẫu lỗi tiền phân tích trong ngưỡng cho phép (≤ ${fmtPct(appConfig.targetErr, 2)}).</li>
-        <li class="${!m.errMismatch ? 'on' : ''}">Tổng số theo lý do khớp với lượng mẫu trả / lỗi${m.errMismatch ? ` (theo lý do: ${m.reasonSum})` : ''}.</li>
-      </ul>
-      <table class="iso-table">
-        <thead><tr><th style="width:7%">STT</th><th>Lý do mẫu lỗi</th><th style="width:15%">Số lượng</th><th style="width:18%">Tỉ lệ (%)</th></tr></thead>
-        <tbody>
-          ${rep.tab2.reasons.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${v(r.name, '—')}</td><td class="c">${num(r.n)}</td><td class="c">${m.tongNhan ? fmtPct((num(r.n) / m.tongNhan) * 100, 2) : '—'}</td></tr>`).join('')}
-          <tr class="shade"><td></td><td>Tổng</td><td class="c">${m.reasonSum}</td><td class="c">${m.tongNhan ? fmtPct((m.reasonSum / m.tongNhan) * 100, 2) : '—'}</td></tr>
-        </tbody>
-      </table>
-      <p>Khoa có mẫu lỗi &amp; hướng xử lý: ${v(rep.tab2.loiGhiChu, 'Không')}</p>
-      <p class="iso-sub">2. Mẫu ngoại viện</p>
-      <div class="iso-keep"><p><b>a) Nhận mẫu về</b> (${m.extIn} mẫu)</p>
+      <div class="iso-h">II. Mẫu ngoại viện</div>
+      <div class="iso-keep"><p class="iso-sub">1. Nhận mẫu về <span style="font-weight:400"> (${m.extIn} mẫu)</span></p>
       ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu về.')}</div>
-      <div class="iso-keep"><p><b>b) Gửi mẫu đi</b> (${m.extOut} mẫu)</p>
+      <div class="iso-keep"><p class="iso-sub">2. Gửi mẫu đi <span style="font-weight:400"> (${m.extOut} mẫu)</span></p>
       ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu đi.')}</div>
     </div>
 
@@ -154,7 +138,7 @@ function renderISOForm() {
       </table>
       <p class="iso-sub">2. Số lượng xét nghiệm (06h hôm trước → 06h hôm sau${full ? ' – trực 24h' : ''})</p>
       <table class="iso-table sm">
-        <thead><tr><th style="width:21%">Tổ chuyên môn</th><th>Phân nhóm chi tiết &amp; Nơi thực hiện</th>
+        <thead><tr><th style="width:21%">Tổ chuyên môn</th><th>Phân nhóm</th>
           ${full ? `<th style="width:14%">${XN_24_LABEL}</th>` : `<th style="width:12%">${XN_HC_LABEL}</th><th style="width:12%">${XN_TT_LABEL}</th><th style="width:9%">Cộng nhóm</th>`}<th style="width:9%">Cộng tổ</th></tr></thead>
         <tbody>${xnHtml}
           <tr class="shade"><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td>${full ? `<td class="c">${fmtNum(m.grandTotal)}</td>` : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td><td class="c">${fmtNum(m.grandTotal)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td></tr>

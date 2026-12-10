@@ -3,7 +3,7 @@
    BM02.QTQL.KXN.01 – Báo cáo giao ban Khoa Xét nghiệm – BV Nhi Hà Nội
    Cấu trúc 5 mục nhập:
      tab1  I.   Hành chính (1. Tua trực, 2. Văn bản đến)
-     tab2  II.  Mẫu lỗi tiền phân tích – Mẫu ngoại viện
+     tab2  II.  Mẫu ngoại viện (Nhận mẫu về / Gửi mẫu đi)
      tab3  III. Quản lý kỹ thuật (Tình hình nội kiểm) – Hạ tầng – Kho
      tab4  IV.  Báo cáo số liệu XN (1. Mùa dịch, 2. Số lượng XN)
      tab5  IV.3 Ca bệnh đặc biệt
@@ -15,6 +15,14 @@ const FORM_CODE = 'BM02.QTQL.KXN.01';
 const FORM_VERSION = 'v2.2';
 const TAB_COUNT = 5;
 const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
+/* Các bước nhập trên giao diện: gộp I–II, III–IV */
+const STEPS = [
+  { label: 'I – II. Hành chính – Mẫu ngoại viện', tabs: [1, 2] },
+  { label: 'III – IV. Kỹ thuật – Số liệu XN', tabs: [3, 4] },
+  { label: 'IV.3 Ca bệnh đặc biệt', tabs: [5] }
+];
+const STEP_COUNT = STEPS.length;
+const stepOfTab = t => STEPS.findIndex(s => s.tabs.includes(t)) + 1;
 
 /* Các tổ chuyên môn – dùng chung cho thiết bị, số lượng XN, ca bệnh đặc biệt */
 const LAB_TEAMS = [
@@ -54,7 +62,8 @@ const DEFAULT_XN_ROWS = [
   { id: 'dt_10h', team: 'shpt', label: '(Mẻ 10h)' },
   { id: 'dt_8h', team: 'shpt', label: '(Mẻ 8h)' },
   { id: 'gp_ca', team: 'gpb', label: 'Số ca bệnh' },
-  { id: 'gp_lam', team: 'gpb', label: 'Số lam / Block (1 ca có thể làm nhiều lam)', count: false }
+  { id: 'gp_lam', team: 'gpb', label: 'Số lam', count: false },
+  { id: 'gp_block', team: 'gpb', label: 'Số block', count: false }
 ];
 function newXNRow(team, label = '', count = true, id) {
   return { id: id || 'xn_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), team, label, count, hc: 0, tt: 0, full: 0, note: '' };
@@ -95,7 +104,8 @@ const bloodKey = (p, g) => `${p}_${g.replace('+', 'pos')}`;
 
 /* Ngưỡng cảnh báo (chỉnh trong Cài đặt) */
 const DEFAULT_CONFIG = {
-  gsheetUrl: '',
+  gsheetUrl: '',       // URL Web App CSDL dùng chung (Google Apps Script)
+  dbKey: '',           // Mã truy cập CSDL dùng chung
   targetErr: 0.5,      // % mẫu lỗi tối đa
   lowBlood: 1,         // Tổng túi KHC của 1 nhóm máu ≤ ngưỡng → cảnh báo
   formIssueDate: ''    // Ngày ban hành biểu mẫu (in trên khung tên)
@@ -202,6 +212,7 @@ function normalizeReport(rep, dateStr) {
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const arr = (x, fb) => (Array.isArray(x) ? x : fb);
   const out = { date: dateStr };
+  if (rep.sample) out.sample = true;
 
   const t1 = obj(rep.tab1);
   out.tab1 = { ...base.tab1, ...t1, staff: arr(t1.staff, base.tab1.staff).map(s => String(s ?? '')) };
@@ -229,6 +240,12 @@ function normalizeReport(rep, dateStr) {
   delete out.tab4.xn;
   if (Array.isArray(t4.rows)) {
     out.tab4.rows = t4.rows.filter(r => r && TEAM_BY_ID[r.team]).map(r => ({ ...newXNRow(r.team), ...r, count: r.count !== false }));
+    /* Bản trước: 1 dòng 'Số lam / Block' → tách 'Số lam', 'Số block' */
+    const lam = out.tab4.rows.findIndex(r => r.id === 'gp_lam' && /block/i.test(r.label));
+    if (lam >= 0) {
+      out.tab4.rows[lam].label = 'Số lam';
+      if (!out.tab4.rows.some(r => r.id === 'gp_block')) out.tab4.rows.splice(lam + 1, 0, newXNRow('gpb', 'Số block', false, 'gp_block'));
+    }
   } else if (t4.xn && typeof t4.xn === 'object') {
     /* Chuyển dữ liệu bản trước (phân nhóm cố định) sang danh sách phân nhóm mới */
     const LEGACY = { hh1: ['hhtm', 'Huyết học / Huyết đồ / Đông máu / Truyền máu'], hs1: ['hsmd', 'Hóa sinh máu + Khí máu + Nước tiểu + Miễn dịch'], hs2: ['hsmd', 'Hóa sinh – Miễn dịch khác'], vs1: ['vs', 'Vi sinh nuôi cấy'], vs2: ['vs', 'Vi sinh thường quy (test nhanh, nhuộm soi)'], dt1: ['shpt', 'XN Di truyền – SHPT'], gp1: ['gpb', 'Mô bệnh học / Tế bào học'] };
@@ -247,14 +264,23 @@ function seededRandom(seed) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
+const SAMPLE_CREW = [
+  ['ThS.BS Nguyễn Hoàng Nam', 'CN. Lê Thu Hà', 'CN. Vũ Đức Mạnh', 'KTV. Đỗ Minh Tuấn'],
+  ['ThS.BS Trần Minh Quân', 'CN. Phạm Thị Lan', 'CN. Hoàng Văn Sơn', 'KTV. Ngô Thị Mai'],
+  ['BSCKI Lê Thị Hương', 'CN. Bùi Quang Huy', 'CN. Đặng Thu Trang', 'KTV. Phan Văn Long']
+];
+/* Dữ liệu mẫu (minh họa khi chưa có CSDL) – không đưa lên CSDL chung */
+function isSampleReport(rep) {
+  if (!rep) return false;
+  if (rep.sample) return true;
+  const st = (rep.tab1?.staff || []).join('|');
+  return SAMPLE_CREW.some(c => c.join('|') === st);
+}
+
 function seedInitialData(anchorDate) {
   const endDate = shiftDate(anchorDate, -1);
-  const crew = [
-    ['ThS.BS Nguyễn Hoàng Nam', 'CN. Lê Thu Hà', 'CN. Vũ Đức Mạnh', 'KTV. Đỗ Minh Tuấn'],
-    ['ThS.BS Trần Minh Quân', 'CN. Phạm Thị Lan', 'CN. Hoàng Văn Sơn', 'KTV. Ngô Thị Mai'],
-    ['BSCKI Lê Thị Hương', 'CN. Bùi Quang Huy', 'CN. Đặng Thu Trang', 'KTV. Phan Văn Long']
-  ];
-  const baseXN = { hh_hh: [250, 50], hh_dm: [60, 10], hh_tm: [11, 2], hs_mau: [360, 70], hs_dich: [8, 2], hs_nt: [22, 5], hs_md: [8, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [21, 9] };
+  const crew = SAMPLE_CREW;
+  const baseXN = { hh_hh: [250, 50], hh_dm: [60, 10], hh_tm: [11, 2], hs_mau: [360, 70], hs_dich: [8, 2], hs_nt: [22, 5], hs_md: [8, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [21, 9], gp_block: [9, 4] };
   for (let i = 11; i >= 0; i--) {
     const ds = shiftDate(endDate, -i);
     const rnd = seededRandom(Number(ds.replaceAll('-', '')));
@@ -278,6 +304,7 @@ function seedInitialData(anchorDate) {
     });
     Object.values(rep.tab3.blood).forEach(row => { row[100] = Math.floor(rnd() * 4); row[250] = Math.floor(rnd() * 3); });
     rep.tab3.devices.forEach(d => { d.qcLuot = 2 + Math.floor(rnd() * 12); });
+    rep.sample = true;
     reportsDB[ds] = rep;
   }
 
@@ -316,9 +343,8 @@ function seedInitialData(anchorDate) {
   };
   const QC = { dev3: [6, 0], dev4: [8, 0], dev1: [14, 1, 'AST 1-3s level 1', 'Lỗi ngẫu nhiên'], dev2: [10, 0], dev5: [2, 0], dev6: [4, 0], dev7: [2, 0] };
   day.tab3.devices.forEach(d => { const [qcLuot, viPham, moTa = '', nhanDinh = ''] = QC[d.id]; Object.assign(d, { qcLuot, viPham, moTa, nhanDinh }); });
-  const XN = { hh_hh: [252, 49], hh_dm: [58, 11], hh_tm: [11, 2], hs_mau: [362, 70], hs_dich: [9, 2], hs_nt: [21, 5], hs_md: [6, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [24, 8] };
+  const XN = { hh_hh: [252, 49], hh_dm: [58, 11], hh_tm: [11, 2], hs_mau: [362, 70], hs_dich: [9, 2], hs_nt: [21, 5], hs_md: [6, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [24, 8], gp_block: [10, 3] };
   day.tab4.rows.forEach(r => { [r.hc, r.tt] = XN[r.id]; });
-  day.tab4.rows.find(r => r.id === 'dt_8h').note = 'Gửi Labhouse PCR: 1';
   day.tab4.mode24h = false;
   day.tab4.dich = [
     { name: 'Cúm A', duong: 9, am: 31 }, { name: 'Cúm B', duong: 2, am: 38 }, { name: 'RSV', duong: 7, am: 21 },
@@ -342,6 +368,8 @@ function loadAppState() {
     const savedDB = localStorage.getItem(STORAGE_KEY_DB);
     if (savedDB) {
       reportsDB = JSON.parse(savedDB) || {};
+    } else if (dbUrl()) {
+      reportsDB = {};   // dùng CSDL chung → không tạo dữ liệu mẫu
     } else {
       seedInitialData(todayISO());
       localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
@@ -352,6 +380,11 @@ function loadAppState() {
     seedInitialData(todayISO());
   }
   Object.keys(reportsDB).forEach(k => { reportsDB[k] = normalizeReport(reportsDB[k], k); });
+}
+
+/* URL CSDL dùng chung: cài đặt trên máy này, nếu không có thì lấy từ config.js */
+function dbUrl() {
+  return (appConfig.gsheetUrl || (typeof SHARED_CONFIG !== 'undefined' ? SHARED_CONFIG.DB_URL : '') || '').trim();
 }
 
 function saveConfig() {
@@ -471,11 +504,17 @@ function tabFillFlags(rep) {
   const m = computeMetrics(rep);
   return [
     rep.tab1.staff.some(hasText) || hasText(rep.tab1.ghiChu) || hasText(rep.tab1.vanBan),
-    m.tongNhan > 0 || m.errTotal > 0 || m.extIn + m.extOut > 0,
+    m.extIn + m.extOut > 0,
     rep.tab3.devices.some(d => num(d.qcLuot) > 0 || hasText(d.moTa)) || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
     m.grandTotal > 0 || m.dichTested > 0,
     rep.tab5.length > 0
   ];
+}
+
+/* Bước nhập (I–II, III–IV, IV.3) đã có dữ liệu */
+function stepFillFlags(rep) {
+  const f = tabFillFlags(rep);
+  return STEPS.map(s => s.tabs.some(t => f[t - 1]));
 }
 
 /* ---------- Utilities ---------- */

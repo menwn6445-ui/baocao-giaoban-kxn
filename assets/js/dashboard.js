@@ -34,15 +34,13 @@ function renderDashboard() {
       Bắt đầu nhập để xem chỉ số trong ngày.${latest && latest !== currentDate ? ` Báo cáo gần nhất: <a href="#" data-goto="dashboard" data-date="${latest}">${formatDateVN(latest)}</a>.` : ''}</div>
       <button class="btn btn-primary btn-sm" data-goto="entry" data-tab="1">Nhập báo cáo →</button></div>`);
   } else {
-    if (m.errRate !== null && m.errRate > appConfig.targetErr) alerts.push(`<div class="alert warn">⚠️ Tỉ lệ mẫu lỗi <b>${fmtPct(m.errRate, 2)}</b> vượt ngưỡng ${fmtPct(appConfig.targetErr, 2)}.</div>`);
-    if (m.errMismatch) alerts.push(`<div class="alert warn">⚠️ Tổng mẫu lỗi theo lý do (<b>${m.reasonSum}</b>) chưa bằng lượng mẫu trả/lỗi (<b>${m.errTotal}</b>).</div>`);
     if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}${num(d.viPham) ? `, ${d.viPham} vi phạm QC${hasText(d.moTa) ? ': ' + e(d.moTa) : ''}` : ''})`).join('; ')}.</div>`);
     if (m.lowBlood.length) alerts.push(`<div class="alert danger">🩸 Khối hồng cầu tồn thấp: ${m.lowBlood.map(g => `<b>${g}</b> (${bloodRow(rep, 'KHC', g).tui} túi)`).join(', ')}.</div>`);
   }
   document.getElementById('dash-alerts').innerHTML = alerts.join('');
 
   /* ---- KPI cards ---- */
-  const flags = tabFillFlags(rep);
+  const flags = stepFillFlags(rep);
   const filled = flags.filter(Boolean).length;
   const kpi = (tone, label, value, sub, extra = '') => `
     <div class="kpi tone-${tone}">
@@ -53,15 +51,15 @@ function renderDashboard() {
   document.getElementById('dash-kpis').innerHTML = [
     kpi('teal', 'Tổng số xét nghiệm', fmtNum(m.grandTotal),
       `${m.full ? 'Trực 24h' : `HC ${fmtNum(m.sumHC)} · TT ${fmtNum(m.sumTT)}`} · ${deltaHtml(m.grandTotal, pm?.grandTotal)}`),
-    kpi(m.errRate !== null && m.errRate > appConfig.targetErr ? 'rose' : 'slate', 'Mẫu lỗi tiền phân tích',
-      `${m.errTotal} <small>(${fmtPct(m.errRate, 2)})</small>`, `Trên ${fmtNum(m.tongNhan)} mẫu nhận · ${deltaHtml(m.errTotal, pm?.errTotal, { betterHigh: false })}`),
+    kpi(m.qcViPham ? 'rose' : 'slate', 'Tình hình nội kiểm',
+      `${fmtNum(m.qcLuot)} <small>lượt QC</small>`, `Vi phạm: <b class="${m.qcViPham ? 'text-rose' : ''}">${m.qcViPham}</b> · ${m.devIssues.length} thiết bị cần lưu ý`),
     kpi(m.extPending.length ? 'amber' : 'sky', 'Mẫu ngoại viện', `${m.extIn} <small>nhận</small> / ${m.extOut} <small>gửi</small>`,
       `Chưa trả KQ: <b class="${m.extPending.length ? 'text-amber' : ''}">${m.extPending.length}</b>`),
     kpi(m.lowBlood.length ? 'rose' : 'violet', 'Tổng kho máu', `${m.totalTui} <small>túi</small>`,
       `${fmtNum(m.totalMl)} ml · Ca dương tính mùa dịch: <b>${m.dichPos}</b>`),
-    kpi('progress', 'Tiến độ nhập báo cáo', `${filled}<small>/${TAB_COUNT} mục</small>`,
-      `<div class="progress"><i style="width:${(filled / TAB_COUNT) * 100}%"></i></div>`,
-      `<button class="kpi-link" data-goto="entry" data-tab="${(flags.findIndex(f => !f) + 1) || 1}">${filled === TAB_COUNT ? 'Xem lại' : 'Nhập tiếp'} →</button>`)
+    kpi('progress', 'Tiến độ nhập báo cáo', `${filled}<small>/${STEP_COUNT} bước</small>`,
+      `<div class="progress"><i style="width:${(filled / STEP_COUNT) * 100}%"></i></div>`,
+      `<button class="kpi-link" data-goto="entry" data-tab="${(flags.findIndex(f => !f) + 1) || 1}">${filled === STEP_COUNT ? 'Xem lại' : 'Nhập tiếp'} →</button>`)
   ].join('');
 
   /* ---- Trend data (14 days) ---- */
@@ -90,11 +88,14 @@ function renderDashboard() {
     onClick: i => setDate(dates[i])
   });
 
-  document.getElementById('err-target-sub').textContent = `Ngưỡng ≤ ${fmtPct(appConfig.targetErr, 2)}`;
-  Charts.line(document.getElementById('chart-err'), {
-    labels, values: metrics.map(mm => mm ? mm.errRate : null), color: '#e11d48', name: 'Mẫu lỗi', tipTitle,
-    target: appConfig.targetErr, targetLabel: `Ngưỡng ${fmtPct(appConfig.targetErr, 2)}`, betterHigh: false,
-    min: 0, autoMax: true, valueFmt: v => fmtPct(v, 2), highlightIndex: hi
+  Charts.bars(document.getElementById('chart-ext'), {
+    labels, highlightIndex: hi, height: 210, tipTitle,
+    series: [
+      { name: 'Nhận mẫu về', color: '#0B78B8', values: metrics.map(mm => mm ? mm.extIn : 0) },
+      { name: 'Gửi mẫu đi', color: '#21B4C0', values: metrics.map(mm => mm ? mm.extOut : 0) }
+    ],
+    valueFmt: v => Math.round(v).toLocaleString('vi-VN'),
+    onClick: i => setDate(dates[i])
   });
 
   /* ---- Donut ---- */

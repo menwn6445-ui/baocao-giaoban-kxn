@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.2)</title>
-  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 5 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
+  <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu, in biểu mẫu ISO 15189:2022, trình chiếu, dữ liệu dùng chung nhiều máy." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,7 +24,7 @@
               <h1>BỆNH VIỆN NHI HÀ NỘI – KHOA XÉT NGHIỆM</h1>
               <span class="form-badge">BM02.QTQL.KXN.01 (v2.2)</span>
             </div>
-            <p class="brand-sub">Hệ thống Báo cáo Giao ban • Lưu hồ sơ ISO 15189:2022 • Trình chiếu &amp; Power BI</p>
+            <p class="brand-sub">Hệ thống Báo cáo Giao ban • Lưu hồ sơ ISO 15189:2022 • Trình chiếu</p>
           </div>
         </div>
         <div class="date-panel">
@@ -33,17 +33,18 @@
           <input type="date" id="report-date" class="date-input" aria-label="Ngày báo cáo" />
           <button class="icon-btn" id="date-next" title="Ngày sau">›</button>
           <button class="btn btn-ghost btn-xs" id="date-today"><span id="date-weekday">Hôm nay</span></button>
-          <div class="save-status" id="save-status"><span class="pulse"></span><span id="save-status-text">Tự động lưu</span></div>
+          <div class="save-status" id="save-status"><span class="pulse"></span><span id="save-status-text">Tự động lưu nháp</span></div>
+          <button class="btn btn-primary btn-sm btn-save" id="btn-save" title="Lưu báo cáo ngày đang chọn (Ctrl+S)">💾 Lưu</button>
         </div>
       </div>
       <div class="header-inner">
         <nav class="mode-nav" aria-label="Chế độ">
-          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (5 Mục)</span><span class="nav-badge" id="nav-progress">0/5</span></button>
+          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu</span><span class="nav-badge" id="nav-progress">0/3</span></button>
           <button class="mode-btn" data-view="iso"><span>🖨️</span><span>Form In lưu ISO</span></button>
           <button class="mode-btn mode-slides" data-view="slides"><span>▶</span><span>Trình chiếu ngày này</span></button>
           <button class="mode-btn" data-view="dashboard"><span>📊</span><span>Tổng quan</span></button>
-          <button class="mode-btn" data-view="history"><span>📅</span><span>Lịch sử</span></button>
-          <button class="mode-btn" data-view="settings"><span>⚙️</span><span>Cài đặt / Xuất CSV</span></button>
+          <button class="mode-btn" data-view="history"><span>📅</span><span>Xem lại các ngày</span></button>
+          <button class="mode-btn" data-view="settings"><span>⚙️</span><span>Cài đặt CSDL</span></button>
         </nav>
       </div>
     </header>
@@ -71,8 +72,8 @@
             <div id="chart-dich" class="chart chart-sm"></div>
           </div>
           <div class="card span-6">
-            <div class="card-head"><div><h3>Tỉ lệ mẫu lỗi tiền phân tích</h3><p id="err-target-sub">Ngưỡng ≤ 0,5%</p></div></div>
-            <div id="chart-err" class="chart chart-sm"></div>
+            <div class="card-head"><div><h3>Mẫu ngoại viện</h3><p>Nhận mẫu về / Gửi mẫu đi theo ngày (14 ngày)</p></div></div>
+            <div id="chart-ext" class="chart chart-sm"></div>
           </div>
 
           <div class="card span-4">
@@ -90,14 +91,12 @@
         </div>
       </section>
 
-      <!-- ===================== VIEW: ENTRY (6 MỤC) ===================== -->
+      <!-- ===================== VIEW: ENTRY (3 BƯỚC) ===================== -->
       <section class="view" id="view-entry">
         <div class="stepper" id="tab-bar">
-          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I. Hành chính</span></button>
-          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>II. Mẫu lỗi – Ngoại viện</span></button>
-          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>III. Kỹ thuật – Hạ tầng – Kho</span></button>
-          <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span>IV. Số liệu XN</span></button>
-          <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span>IV.3 Ca bệnh đặc biệt</span></button>
+          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I – II. Hành chính – Mẫu ngoại viện</span></button>
+          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>III – IV. Kỹ thuật – Số liệu XN</span></button>
+          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>IV.3 Ca bệnh đặc biệt</span></button>
         </div>
 
         <!-- TAB I -->
@@ -119,35 +118,15 @@
 
         <!-- TAB II -->
         <section class="card tab-panel" id="tab-panel-2">
-          <div class="card-head"><div><h2>II. Mẫu lỗi – Mẫu ngoại viện</h2><p>Chỉ số chất lượng tiền phân tích và theo dõi mẫu nhận/gửi ngoại viện</p></div></div>
-          <div class="subcard tone-rose">
-            <div class="subcard-head"><h3>1. Mẫu lỗi tiền phân tích</h3><span class="badge" id="err-rate-badge">—</span></div>
-            <div class="grid grid-2">
-              <label class="field"><span>Tổng mẫu nhận</span><input type="number" min="0" inputmode="numeric" data-tab="2" data-field="tongNhan" /></label>
-              <label class="field"><span>Lượng mẫu trả / lỗi (tổng)</span><input type="number" min="0" inputmode="numeric" data-tab="2" data-field="tongLoi" /></label>
-            </div>
-            <div class="table-wrap">
-              <table class="table">
-                <thead><tr><th class="tl">Lý do mẫu lỗi</th><th>Số lượng</th><th>Tỉ lệ / tổng mẫu nhận</th><th></th></tr></thead>
-                <tbody id="reason-body"></tbody>
-                <tfoot><tr><td>Tổng theo lý do</td><td class="tc" id="reason-sum">0</td><td class="tc" id="reason-sum-pct">—</td><td></td></tr></tfoot>
-              </table>
-            </div>
-            <div class="row-between">
-              <button class="btn btn-ghost btn-sm" id="btn-add-reason">+ Thêm lý do</button>
-              <div class="check-msg" id="reason-check"></div>
-            </div>
-            <label class="field"><span>Khoa có mẫu lỗi &amp; hướng xử lý</span><textarea rows="2" data-tab="2" data-field="loiGhiChu" placeholder="VD: Hồi sức sơ sinh (2 mẫu đông) – đã báo lấy lại"></textarea></label>
-          </div>
-
-          <div class="subcard tone-sky" style="margin-top:16px">
-            <div class="subcard-head"><h3>2. Mẫu ngoại viện – Nhận mẫu về</h3><span class="badge" id="ext-in-badge">0 mẫu</span></div>
+          <div class="card-head"><div><h2>II. Mẫu ngoại viện</h2><p>1. Nhận mẫu về · 2. Gửi mẫu đi</p></div></div>
+          <div class="subcard tone-sky">
+            <div class="subcard-head"><h3>1. Nhận mẫu về</h3><span class="badge" id="ext-in-badge">0 mẫu</span></div>
             <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-in"></thead><tbody id="ext-in-body"></tbody></table></div>
             <div class="btn-row" id="ext-in-add"></div>
           </div>
 
           <div class="subcard tone-amber" style="margin-top:16px">
-            <div class="subcard-head"><h3>Gửi mẫu đi</h3><span class="badge" id="ext-out-badge">0 mẫu</span></div>
+            <div class="subcard-head"><h3>2. Gửi mẫu đi</h3><span class="badge" id="ext-out-badge">0 mẫu</span></div>
             <div class="table-wrap"><table class="table table-ext"><thead id="ext-head-out"></thead><tbody id="ext-out-body"></tbody></table></div>
             <div class="btn-row" id="ext-out-add"></div>
           </div>
@@ -224,16 +203,16 @@
         </section>
 
         <div class="step-nav">
-          <button class="btn btn-ghost" id="step-prev">← Mục trước</button>
-          <span class="muted" id="step-label">Mục 1 / 5</span>
-          <button class="btn btn-primary" id="step-next">Mục tiếp →</button>
+          <button class="btn btn-ghost" id="step-prev">← Bước trước</button>
+          <span class="muted" id="step-label">Bước 1 / 3</span>
+          <div class="btn-row"><button class="btn btn-green" id="btn-save-2">💾 Lưu báo cáo</button><button class="btn btn-primary" id="step-next">Bước tiếp →</button></div>
         </div>
       </section>
 
       <!-- ===================== VIEW: ISO PRINT ===================== -->
       <section class="view iso-wrapper" id="view-iso">
         <div class="iso-toolbar no-print">
-          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu tự động đồng bộ từ 5 mục của ngày đang chọn</p></div>
+          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b><p class="muted">Dữ liệu lấy từ báo cáo của ngày đang chọn</p></div>
           <div class="btn-row">
             <button class="btn btn-ghost btn-sm" data-goto="entry">← Sửa số liệu</button>
             <button class="btn btn-primary btn-sm" onclick="window.print()">⎙ In / Xuất PDF</button>
@@ -246,7 +225,7 @@
       <section class="view" id="view-history">
         <div class="card">
           <div class="card-head">
-            <div><h2>Lịch sử báo cáo theo tháng</h2><p>Chấm xanh = mục đã có dữ liệu. Bấm vào một ngày để mở báo cáo.</p></div>
+            <div><h2>Xem lại dữ liệu các ngày</h2><p>Chấm xanh = bước đã có dữ liệu. Bấm vào một ngày để xem báo cáo (bản in), hoặc dùng các nút ở bảng bên dưới.</p></div>
             <div class="month-nav">
               <button class="icon-btn" id="month-prev">‹</button>
               <b id="month-label">Tháng</b>
@@ -256,7 +235,7 @@
           <div class="calendar" id="calendar"></div>
         </div>
         <div class="card">
-          <div class="card-head"><div><h3>Tổng hợp tháng</h3><p id="month-summary-sub"></p></div></div>
+          <div class="card-head"><div><h3>Danh sách báo cáo trong tháng</h3><p id="month-summary-sub"></p></div></div>
           <div class="kpi-grid kpi-compact" id="month-summary"></div>
           <div class="table-wrap"><table class="table" id="month-table"></table></div>
         </div>
@@ -265,45 +244,43 @@
       <!-- ===================== VIEW: SETTINGS ===================== -->
       <section class="view" id="view-settings">
         <div class="card">
-          <div class="card-head"><div><h2>1. Ngưỡng cảnh báo &amp; biểu mẫu</h2><p>Dùng để tô màu cảnh báo trên Tổng quan, Trình chiếu và in trên khung tên biểu mẫu</p></div></div>
-          <div class="grid grid-3">
-            <label class="field"><span>Tỉ lệ mẫu lỗi tối đa (%)</span><input type="number" step="0.01" id="cfg-target-err" /></label>
-            <label class="field"><span>Cảnh báo kho máu khi KHC 1 nhóm ≤ (túi)</span><input type="number" step="1" id="cfg-low-blood" /></label>
-            <label class="field"><span>Ngày ban hành biểu mẫu BM02 (in trên khung tên)</span><input type="date" id="cfg-issue-date" /></label>
-          </div>
-          <div class="btn-row end"><button class="btn btn-primary" id="btn-save-cfg">Lưu cấu hình</button></div>
-        </div>
-
-        <div class="card">
           <div class="card-head">
-            <div><h2>2. Đồng bộ Google Sheets (nhiều máy trạm)</h2><p>Dán URL Google Apps Script Web App (<code>https://script.google.com/macros/s/.../exec</code>) để đồng bộ từng mục lên trang tính <b>DB_GiaoBan</b>. Mã script mẫu nằm trong thư mục <code>apps-script/</code> của repo.</p></div>
-            <span class="badge" id="gsheet-status-badge">Chưa cấu hình</span>
+            <div><h2>1. Cơ sở dữ liệu dùng chung (nhiều máy tính)</h2><p>Mọi máy nhập cùng URL Web App và Mã truy cập sẽ đọc / ghi chung một Google Sheet. Bấm <b>💾 Lưu</b> trên thanh tiêu đề để ghi báo cáo lên CSDL.</p></div>
+            <span class="badge" id="gsheet-status-badge">Chưa kết nối</span>
           </div>
+          <div class="grid grid-2">
+            <label class="field"><span>URL Web App (Google Apps Script)</span><input type="url" id="cfg-gsheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" /></label>
+            <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" placeholder="Mã do quản trị cấp" autocomplete="off" /></label>
+          </div>
+          <p class="muted small" id="db-url-note"></p>
           <div class="btn-row">
-            <input type="url" class="input grow" id="cfg-gsheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-            <button class="btn btn-dark" id="btn-save-url">Lưu URL</button>
-            <button class="btn btn-ghost" id="btn-pull-sheet">↻ Tải số từ Sheet về</button>
+            <button class="btn btn-primary" id="btn-save-url">Lưu &amp; kiểm tra kết nối</button>
+            <button class="btn btn-ghost" id="btn-pull-sheet">↻ Tải lại dữ liệu từ CSDL</button>
+            <button class="btn btn-ghost" id="btn-push-all">⬆ Đẩy toàn bộ dữ liệu máy này lên CSDL</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <div><h2>3. Xuất CSV cả tháng cho Power BI</h2><p>Tổng hợp mọi ngày trong tháng đang chọn. <b>Bảng CSV không chứa thông tin định danh người bệnh.</b></p></div>
-            <div class="btn-row">
-              <button class="btn btn-indigo btn-sm" id="btn-copy-csv">📋 Sao chép CSV</button>
-              <button class="btn btn-green btn-sm" id="btn-dl-csv">⬇ Tải file .CSV</button>
-            </div>
-          </div>
-          <textarea id="csv-preview-box" class="code-box" rows="8" readonly></textarea>
+          <div class="card-head"><div><h2>2. Hướng dẫn triển khai cho toàn Khoa</h2><p>Làm 1 lần bởi người quản trị (khoảng 10 phút). Bản đầy đủ: file <code>HUONG-DAN-TRIEN-KHAI.md</code> trong repo.</p></div></div>
+          <ol class="guide-steps">
+            <li><b>Website</b> đã chạy sẵn tại <code id="site-url"></code> – mọi máy tính có Internet trong viện mở được bằng Chrome / Edge. Có thể tạo lối tắt trên màn hình (Chrome: ⋮ → Truyền, lưu và chia sẻ → Tạo lối tắt).</li>
+            <li><b>Tạo CSDL:</b> đăng nhập tài khoản Google của Khoa → tạo Google Sheet mới tên <i>“CSDL Giao ban KXN”</i> → <b>Tiện ích mở rộng › Apps Script</b>.</li>
+            <li>Xóa nội dung mặc định, dán toàn bộ file <a href="https://github.com/menwn6445-ui/baocao-giaoban-kxn/blob/main/apps-script/Code.gs" target="_blank" rel="noopener"><code>apps-script/Code.gs</code></a>. Sửa dòng <code>MA_TRUY_CAP = 'doi-ma-nay'</code> thành mã bí mật của Khoa → bấm 💾 Lưu.</li>
+            <li><b>Triển khai › Tùy chọn triển khai mới</b> → chọn loại <b>Ứng dụng web</b> · Thực thi dưới dạng: <b>Tôi</b> · Người có quyền truy cập: <b>Bất kỳ ai</b> → Triển khai → cấp quyền cho tài khoản Khoa → sao chép <b>URL ứng dụng web</b> (đuôi <code>/exec</code>).</li>
+            <li><b>Kết nối mọi máy tự động:</b> trên GitHub mở file <code>assets/js/config.js</code> → bấm ✏️ → dán URL vào <code>DB_URL: '...'</code> → Commit. Sau ~1 phút mọi máy mở website sẽ tự dùng CSDL chung.<br/><span class="muted">(Hoặc dán URL vào ô phía trên trên từng máy.)</span></li>
+            <li>Trên mỗi máy: vào <b>Cài đặt CSDL</b> → nhập <b>Mã truy cập</b> 1 lần → <b>Lưu &amp; kiểm tra kết nối</b>. Thấy “● Đã kết nối” là xong.</li>
+            <li>Nếu trước đây đã nhập số liệu trên một máy: tại máy đó bấm <b>⬆ Đẩy toàn bộ dữ liệu máy này lên CSDL</b>.</li>
+          </ol>
+          <p class="hint">🔒 Báo cáo có tên / SID người bệnh: chỉ phát mã truy cập cho nhân viên Khoa, không chia sẻ Google Sheet ra ngoài, đổi mã khi có nhân sự nghỉ (sửa <code>MA_TRUY_CAP</code> → Triển khai › Quản lý triển khai › Chỉnh sửa › Phiên bản mới).</p>
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h2>4. Sao lưu &amp; khôi phục dữ liệu</h2><p>Dữ liệu được lưu trong trình duyệt của máy này. Nên tải bản sao lưu JSON định kỳ.</p></div></div>
+          <div class="card-head"><div><h2>3. Sao lưu &amp; khôi phục</h2><p>Tải bản sao lưu JSON dữ liệu đang có trên máy này (Google Sheet tự có lịch sử phiên bản).</p></div></div>
           <div class="btn-row">
             <button class="btn btn-dark" id="btn-backup">⬇ Tải bản sao lưu (.json)</button>
             <label class="btn btn-ghost">⬆ Khôi phục từ file<input type="file" id="file-restore" accept=".json,application/json" hidden /></label>
             <button class="btn btn-danger-ghost" id="btn-clear-day">Xóa báo cáo ngày đang chọn</button>
-            <button class="btn btn-danger-ghost" id="btn-clear-all">Xóa toàn bộ dữ liệu</button>
+            <button class="btn btn-danger-ghost" id="btn-clear-all">Xóa dữ liệu trên máy này</button>
           </div>
           <p class="muted small" id="storage-info"></p>
         </div>
@@ -332,7 +309,9 @@
     </div>
   </section>
 
+  <script src="assets/js/config.js"></script>
   <script src="assets/js/data.js"></script>
+  <script src="assets/js/db.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/entry.js"></script>
   <script src="assets/js/dashboard.js"></script>

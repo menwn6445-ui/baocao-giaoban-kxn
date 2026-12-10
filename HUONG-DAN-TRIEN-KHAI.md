@@ -1,0 +1,97 @@
+# Hướng dẫn triển khai – dùng chung trên mọi máy tính
+
+Mục tiêu: mọi máy tính của Khoa mở cùng một địa chỉ website, cùng đọc / ghi **một cơ sở dữ liệu chung**.
+
+| Thành phần | Dùng gì | Chi phí |
+|---|---|---|
+| Website | GitHub Pages – đã chạy tại **https://menwn6445-ui.github.io/baocao-giaoban-kxn/** | Miễn phí |
+| Cơ sở dữ liệu | 1 Google Sheet + Google Apps Script (file [`apps-script/Code.gs`](apps-script/Code.gs)) | Miễn phí |
+
+Người quản trị làm 1 lần (khoảng 10 phút). Các máy khác chỉ cần nhập mã truy cập.
+
+---
+
+## Bước 1. Tạo cơ sở dữ liệu (Google Sheet)
+
+1. Đăng nhập **tài khoản Google của Khoa**. Nên dùng một tài khoản chung của Khoa, không dùng tài khoản cá nhân.
+2. Vào https://sheets.new để tạo Google Sheet mới, đặt tên **“CSDL Giao ban KXN”**.
+3. Menu **Tiện ích mở rộng › Apps Script**.
+4. Xóa toàn bộ nội dung mặc định, rồi dán toàn bộ file [`apps-script/Code.gs`](apps-script/Code.gs).
+5. Sửa dòng sau thành một mã bí mật của Khoa, ví dụ `KXN-2026-xyz`:
+   ```js
+   const MA_TRUY_CAP = 'doi-ma-nay';
+   ```
+6. Bấm 💾 **Lưu dự án**.
+
+## Bước 2. Triển khai Web App
+
+1. Bấm **Triển khai › Tùy chọn triển khai mới**.
+2. Bấm ⚙ cạnh “Chọn loại”, chọn **Ứng dụng web**.
+   - **Thực thi dưới dạng:** Tôi
+   - **Người có quyền truy cập:** Bất kỳ ai
+
+   Website chạy trên trình duyệt nên cần quyền “Bất kỳ ai”. Dữ liệu vẫn được bảo vệ bằng **Mã truy cập**.
+3. Bấm **Triển khai** và cấp quyền cho tài khoản Khoa: Xem lại quyền › chọn tài khoản › Nâng cao › Đi tới… › Cho phép.
+4. Sao chép **URL ứng dụng web**. URL có dạng `https://script.google.com/macros/s/AKfycb…/exec`.
+
+## Bước 3. Cho mọi máy tự kết nối
+
+Chọn **một** trong hai cách:
+
+- **Cách A – khuyến nghị (cấu hình 1 lần cho tất cả):**
+  1. Trên GitHub mở file [`assets/js/config.js`](assets/js/config.js) và bấm ✏️.
+  2. Dán URL vào:
+     ```js
+     DB_URL: 'https://script.google.com/macros/s/AKfycb…/exec'
+     ```
+  3. Bấm **Commit changes**. Sau khoảng 1–2 phút website tự cập nhật trên mọi máy.
+- **Cách B:** trên từng máy, vào **Cài đặt CSDL** và dán URL vào ô “URL Web App”.
+
+> ⚠️ **Không** ghi mã truy cập vào `config.js`, vì repo này công khai.
+
+## Bước 4. Trên mỗi máy tính
+
+1. Mở website bằng Chrome hoặc Edge.
+   - Nên tạo lối tắt trên màn hình: Chrome › ⋮ › *Truyền, lưu và chia sẻ › Tạo lối tắt*.
+2. Vào **⚙️ Cài đặt CSDL**, nhập **Mã truy cập**, bấm **Lưu & kiểm tra kết nối**.
+3. Thấy **“● Đã kết nối CSDL chung”** là xong.
+
+Nếu trước đây đã nhập số liệu thật trên một máy (chưa có CSDL): tại máy đó bấm **⬆ Đẩy toàn bộ dữ liệu máy này lên CSDL**. Dữ liệu mẫu không bị đẩy lên.
+
+---
+
+## Cách dùng hằng ngày
+
+- Nhập liệu theo 3 bước:
+  - **I–II.** Hành chính – Mẫu ngoại viện
+  - **III–IV.** Kỹ thuật – Số liệu XN
+  - **IV.3** Ca bệnh đặc biệt
+- Website **tự lưu nháp trên máy** khi gõ. Ô trạng thái hiện màu cam “Có thay đổi chưa lưu”.
+- Bấm **💾 Lưu** (hoặc **Ctrl + S**) để ghi lên CSDL chung. Ô trạng thái chuyển xanh “Đã lưu CSDL chung ✓”.
+- Nhiều máy có thể nhập **các bước khác nhau trong cùng ngày**. Mỗi mục lưu riêng nên không ghi đè lên nhau. Khi bấm Lưu, website lấy bản mới nhất trên CSDL trước rồi chỉ gửi các mục máy đó đã sửa.
+- **Xem lại các ngày:** lịch tháng và danh sách báo cáo. Mỗi ngày có nút 📄 Xem (bản in), ✏️ Sửa, ▶ Trình chiếu. Ngày chưa lưu có nút “● Chưa lưu – Lưu”.
+- Khi quay lại cửa sổ trình duyệt, website tự tải số liệu mới các máy khác vừa lưu. Có thể bấm **↻ Tải lại dữ liệu từ CSDL** trong Cài đặt CSDL.
+
+## Bảo mật và lưu trữ
+
+- Báo cáo có **tên / SID người bệnh**, vì vậy:
+  - chỉ phát mã truy cập cho nhân viên Khoa;
+  - **không chia sẻ** Google Sheet cho người ngoài.
+- **Đổi mã truy cập** (khi có nhân sự nghỉ, lộ mã…):
+  1. Sửa `MA_TRUY_CAP` trong Apps Script.
+  2. Vào **Triển khai › Quản lý triển khai › ✏️ Chỉnh sửa › Phiên bản: Phiên bản mới › Triển khai**. URL giữ nguyên.
+  3. Nhập mã mới trên các máy.
+- **Lịch sử dữ liệu:**
+  - Google Sheet tự lưu lịch sử phiên bản (*Tệp › Nhật ký phiên bản*).
+  - Trang tính `DB_GiaoBan` có cột thời gian cập nhật và người lập.
+- **Khi sửa file `Code.gs`:** phải tạo **Phiên bản mới** như bước đổi mã ở trên thì mới có hiệu lực.
+
+## Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| “Sai mã truy cập” | Kiểm tra mã nhập trên máy có trùng `MA_TRUY_CAP` không (phân biệt hoa/thường) |
+| “Không kết nối được CSDL” | Kiểm tra Internet. Kiểm tra URL có đuôi `/exec`. Kiểm tra quyền truy cập Web App là “Bất kỳ ai” |
+| Sửa Code.gs nhưng không có tác dụng | Chưa triển khai **Phiên bản mới** |
+| Mất mạng khi đang nhập | Dữ liệu vẫn giữ nháp trên máy. Có mạng lại thì bấm 💾 Lưu |
+| Muốn website chạy trong mạng nội bộ (không qua GitHub) | Chép toàn bộ thư mục lên máy chủ web nội bộ (IIS / nginx / `python3 -m http.server`). CSDL Google Sheet vẫn dùng như trên (máy cần ra được Internet tới `script.google.com`) |

@@ -5,7 +5,7 @@
    Slide nội dung → nền slide-content.jpg (logo góc trái, chân trang xanh)
    Slide kết  → nền slide-end.jpg ("XIN TRÂN TRỌNG CẢM ƠN")
    ========================================================================= */
-const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Hành chính', 'Mẫu lỗi', 'Mẫu ngoại viện', 'Nội kiểm – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Cảm ơn'];
+const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Hành chính', 'Mẫu ngoại viện', 'Nội kiểm – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Cảm ơn'];
 const SLIDE_COUNT = SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
@@ -113,7 +113,6 @@ function renderSlide() {
   document.getElementById('slide-prev').disabled = currentSlideIndex === 0;
   document.getElementById('slide-next').disabled = currentSlideIndex === SLIDE_COUNT - 1;
 
-  const errBad = m.errRate !== null && m.errRate > appConfig.targetErr;
   const leader = leaderName(rep);
   const others = rep.tab1.staff.filter((s, i) => hasText(s) && i !== rep.tab1.leader);
   const txt = (x, fb) => e(hasText(x) ? x : fb);
@@ -138,7 +137,7 @@ function renderSlide() {
         <div class="hn-body">
           <div class="hn-grid hn-4">
             <div class="hn-kpi"><span>Tổng số xét nghiệm</span><b>${fmtNum(m.grandTotal)}</b><small>${m.full ? 'Trực 24h (06h – 06h)' : `Hành chính ${fmtNum(m.sumHC)} · Tua trực ${fmtNum(m.sumTT)}`}</small></div>
-            <div class="hn-kpi ${errBad ? 'bad' : 'teal'}"><span>Mẫu lỗi tiền phân tích</span><b>${fmtNum(m.errTotal)}</b><small>${fmtPct(m.errRate, 2)} / ${fmtNum(m.tongNhan)} mẫu nhận<br/>Ngưỡng ≤ ${fmtPct(appConfig.targetErr, 2)}</small></div>
+            <div class="hn-kpi ${m.qcViPham ? 'bad' : 'teal'}"><span>Tình hình nội kiểm</span><b>${fmtNum(m.qcLuot)}<i>lượt QC</i></b><small>Vi phạm: ${m.qcViPham}<br/>${m.devIssues.length ? m.devIssues.length + ' thiết bị cần lưu ý' : 'Thiết bị hoạt động tốt'}</small></div>
             <div class="hn-kpi ${m.extPending.length ? 'warn' : ''}"><span>Mẫu ngoại viện</span><b>${m.extIn}<i>/</i>${m.extOut}</b><small>Nhận / Gửi (mẫu)<br/>Chưa trả KQ: ${m.extPending.length}</small></div>
             <div class="hn-kpi ${m.lowBlood.length ? 'bad' : 'teal'}"><span>Tổng kho máu</span><b>${m.totalTui}<i>túi</i></b><small>${fmtNum(m.totalMl)} ml<br/>${m.lowBlood.length ? 'KHC thấp: ' + m.lowBlood.join(', ') : 'Đảm bảo cơ số KHC'}</small></div>
           </div>
@@ -166,25 +165,6 @@ function renderSlide() {
       break;
 
     case 3: {
-      const maxR = Math.max(1, ...rep.tab2.reasons.map(r => num(r.n)));
-      html = `${hnTitle(3, 'II.1 Mẫu lỗi tiền phân tích', `<span class="hn-chip ${errBad ? 'bad' : 'ok'}">Tỉ lệ ${fmtPct(m.errRate, 2)}</span>`)}
-        <div class="hn-body">
-          <div class="hn-grid hn-split" style="flex:1">
-            <div class="hn-card accent">
-              <div class="hn-duo"><div><span>Tổng mẫu nhận</span><b>${fmtNum(m.tongNhan)}</b></div><div><span>Mẫu trả / lỗi</span><b class="${errBad ? 'warn' : ''}">${fmtNum(m.errTotal)}</b></div></div>
-              <h3 style="margin-top:10px">Lý do mẫu lỗi</h3>
-              ${rep.tab2.reasons.map(r => `
-                <div class="hn-bar"><div class="hn-bar-top"><span>${e(r.name || '—')}</span><b>${num(r.n)} <em>(${m.tongNhan ? fmtPct((num(r.n) / m.tongNhan) * 100, 2) : '—'})</em></b></div>
-                <div class="hn-track"><i style="width:${Math.max((num(r.n) / maxR) * 100, 1.5)}%;background:var(--hn-blue)"></i></div></div>`).join('')}
-              ${m.errMismatch ? `<p class="hn-bad" style="font-size:22px;font-weight:700">⚠ Tổng theo lý do (${m.reasonSum}) chưa khớp lượng mẫu trả (${m.errTotal})</p>` : ''}
-            </div>
-            <div class="hn-card accent"><h3>Khoa có mẫu lỗi &amp; hướng xử lý</h3><p class="hn-text">${txt(rep.tab2.loiGhiChu, 'Không có ghi chú')}</p></div>
-          </div>
-        </div>`;
-      break;
-    }
-
-    case 4: {
       const tbl = (rows, title) => `
         <div class="hn-card flush">
           <table class="hn-table compact">
@@ -197,7 +177,7 @@ function renderSlide() {
               : '<tr><td colspan="5" class="c sm">Không có</td></tr>'}</tbody>
           </table>
         </div>`;
-      html = `${hnTitle(4, 'II.2 Mẫu ngoại viện', `Nhận ${m.extIn} · Gửi ${m.extOut}`)}
+      html = `${hnTitle(3, 'II. Mẫu ngoại viện', `Nhận ${m.extIn} · Gửi ${m.extOut}`)}
         <div class="hn-body">
           ${tbl(rep.tab2.nhanNgoai, 'Nhận mẫu về')}
           ${tbl(rep.tab2.guiNgoai, 'Gửi mẫu đi')}
@@ -205,8 +185,8 @@ function renderSlide() {
       break;
     }
 
-    case 5:
-      html = `${hnTitle(5, 'III. Tình hình nội kiểm – Hạ tầng / CNTT', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
+    case 4:
+      html = `${hnTitle(4, 'III. Tình hình nội kiểm – Hạ tầng / CNTT', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
         <div class="hn-body">
           <div class="hn-card flush">
             <table class="hn-table compact qct">
@@ -223,8 +203,8 @@ function renderSlide() {
         </div>`;
       break;
 
-    case 6:
-      html = `${hnTitle(6, 'III. Kho máu', `${m.totalTui} túi · ${fmtNum(m.totalMl)} ml`)}
+    case 5:
+      html = `${hnTitle(5, 'III. Kho máu', `${m.totalTui} túi · ${fmtNum(m.totalMl)} ml`)}
         <div class="hn-body">
           <div class="hn-grid hn-split2" style="flex:1;min-height:0">
             <div class="hn-card flush">
@@ -246,10 +226,10 @@ function renderSlide() {
         </div>`;
       break;
 
-    case 7: {
+    case 6: {
       const rows = rep.tab4.dich.filter(d => hasText(d.name));
       const maxT = Math.max(1, ...rows.map(d => num(d.duong) + num(d.am)));
-      html = `${hnTitle(7, 'IV.1 Mùa dịch', `<span class="hn-chip bad">${m.dichPos} dương tính / ${m.dichTested} XN</span>`)}
+      html = `${hnTitle(6, 'IV.1 Mùa dịch', `<span class="hn-chip bad">${m.dichPos} dương tính / ${m.dichTested} XN</span>`)}
         <div class="hn-body">
           <div class="hn-card">
             <div class="hn-legend"><span><i style="background:#e11d48"></i>Dương tính</span><span><i style="background:#cfe3f0"></i>Âm tính</span></div>
@@ -262,15 +242,15 @@ function renderSlide() {
       break;
     }
 
-    case 8:
-      html = `${hnTitle(8, 'IV.2 Số lượng xét nghiệm', `Tổng: ${fmtNum(m.grandTotal)}`)}
+    case 7:
+      html = `${hnTitle(7, 'IV.2 Số lượng xét nghiệm', `Tổng: ${fmtNum(m.grandTotal)}`)}
         <div class="hn-body">
           <div class="hn-card flush">
             <table class="hn-table compact xnt">
               <thead><tr><th>Tổ chuyên môn</th><th>Phân nhóm chi tiết</th>${m.full ? `<th class="c">${XN_24_LABEL}</th>` : `<th class="c">Hành chính<br/><small>06h–16h30</small></th><th class="c">Tua trực<br/><small>16h30–06h</small></th><th class="c">Cộng nhóm</th>`}<th class="c hl">Cộng tổ</th></tr></thead>
               <tbody>${LAB_TEAMS.map(t => { const rows = teamRows(rep, t.id); return rows.map((x, ri) => { const r = x; return `<tr class="${ri === 0 ? 'grp' : ''}">
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="b"><i class="dot" style="background:${t.color}"></i>${t.name}</td>` : ''}
-                <td class="sm">${e(r.label)}${hasText(x.note) ? ` <em>· ${e(x.note)}</em>` : ''}${x.count ? '' : ' <em>(không cộng tổng)</em>'}</td>
+                <td class="sm">${e(r.label)}${x.count ? '' : ' <em>(không cộng tổng)</em>'}</td>
                 ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${fmtNum(xnRowTotal(rep, x))}</td>`}
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="c hl xl">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`; }).join(''); }).join('')}</tbody>
               <tfoot><tr><td colspan="2">TỔNG SẢN LƯỢNG TOÀN KHOA</td>${m.full ? '' : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td>${m.full ? '' : ''}<td class="c">${fmtNum(m.grandTotal)}</td></tr></tfoot>
@@ -279,9 +259,9 @@ function renderSlide() {
         </div>`;
       break;
 
-    case 9: {
+    case 8: {
       const cs = rep.tab5;
-      html = `${hnTitle(9, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${cs.length} ca</span>`)}
+      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${cs.length} ca</span>`)}
         <div class="hn-body">
           ${!cs.length ? '<div class="hn-card hn-empty">Không có ca bệnh đặc biệt trong ngày.</div>' : `
           <div class="hn-grid ${cs.length > 1 ? 'hn-2' : ''}">
@@ -299,7 +279,7 @@ function renderSlide() {
       break;
     }
 
-    case 10:
+    case 9:
       bg = 'bg-end';
       html = `<div class="hn-end-date">Giao ban Khoa Xét nghiệm · ${weekdayVN(currentDate)}, ${dateVN}</div>`;
       break;

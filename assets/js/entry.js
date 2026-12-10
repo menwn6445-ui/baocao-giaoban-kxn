@@ -1,11 +1,11 @@
 /* =========================================================================
-   VIEW: NHẬP BÁO CÁO (6 MỤC)
+   VIEW: NHẬP BÁO CÁO (3 BƯỚC: I–II, III–IV, IV.3)
    ========================================================================= */
 function initEntry() {
   document.querySelectorAll('#tab-bar .step').forEach(b => b.addEventListener('click', () => selectTab(Number(b.dataset.tab))));
   document.getElementById('step-prev').addEventListener('click', () => selectTab(Math.max(1, currentTab - 1)));
   document.getElementById('step-next').addEventListener('click', () => {
-    if (currentTab < TAB_COUNT) selectTab(currentTab + 1);
+    if (currentTab < STEP_COUNT) selectTab(currentTab + 1);
     else switchView('iso');
   });
 
@@ -42,32 +42,6 @@ function initEntry() {
     renderStaffList();
     persistDB('tab1');
     const ins = staff.querySelectorAll('input[type=text]');
-    ins[ins.length - 1]?.focus();
-  });
-
-  /* ---- II.1 Lý do mẫu lỗi ---- */
-  const rb = document.getElementById('reason-body');
-  rb.addEventListener('input', e => {
-    const el = e.target;
-    if (el.dataset.reason === undefined) return;
-    const r = getCurrentReport().tab2.reasons[Number(el.dataset.reason)];
-    r[el.dataset.key] = el.dataset.key === 'n' ? num(el.value) : el.value;
-    recalcEntrySummaries();
-    persistDB('tab2');
-  });
-  rb.addEventListener('click', e => {
-    const b = e.target.closest('[data-reason-del]');
-    if (!b) return;
-    getCurrentReport().tab2.reasons.splice(Number(b.dataset.reasonDel), 1);
-    renderReasons();
-    recalcEntrySummaries();
-    persistDB('tab2');
-  });
-  document.getElementById('btn-add-reason').addEventListener('click', () => {
-    getCurrentReport().tab2.reasons.push({ name: '', n: 0 });
-    renderReasons();
-    persistDB('tab2');
-    const ins = rb.querySelectorAll('input[data-key=name]');
     ins[ins.length - 1]?.focus();
   });
 
@@ -236,12 +210,13 @@ function initEntry() {
 }
 
 function selectTab(n) {
-  currentTab = Math.min(Math.max(1, n), TAB_COUNT);
+  currentTab = Math.min(Math.max(1, n), STEP_COUNT);
+  const shown = STEPS[currentTab - 1].tabs;
   document.querySelectorAll('#tab-bar .step').forEach(b => b.classList.toggle('active', Number(b.dataset.tab) === currentTab));
-  for (let i = 1; i <= TAB_COUNT; i++) document.getElementById(`tab-panel-${i}`).classList.toggle('active', i === currentTab);
-  document.getElementById('step-label').textContent = `Mục ${currentTab} / ${TAB_COUNT}`;
+  for (let i = 1; i <= TAB_COUNT; i++) document.getElementById(`tab-panel-${i}`).classList.toggle('active', shown.includes(i));
+  document.getElementById('step-label').textContent = `Bước ${currentTab} / ${STEP_COUNT}`;
   document.getElementById('step-prev').disabled = currentTab === 1;
-  document.getElementById('step-next').textContent = currentTab === TAB_COUNT ? 'Xem biểu mẫu in →' : 'Mục tiếp →';
+  document.getElementById('step-next').textContent = currentTab === STEP_COUNT ? 'Xem biểu mẫu in →' : 'Bước tiếp →';
 }
 
 function renderAllEntryViews() {
@@ -252,7 +227,6 @@ function renderAllEntryViews() {
     if (el.type === 'number') el.placeholder = '0';
   });
   renderStaffList();
-  renderReasons();
   renderExtTables();
   renderEquipmentTable();
   renderBloodTable();
@@ -272,12 +246,12 @@ function handleFieldInput(el) {
 }
 
 function updateTabDots() {
-  const flags = tabFillFlags(getCurrentReport());
+  const flags = stepFillFlags(getCurrentReport());
   flags.forEach((filled, i) => {
     const dot = document.getElementById(`dot-tab-${i + 1}`);
     if (dot) dot.classList.toggle('filled', filled);
   });
-  document.getElementById('nav-progress').textContent = `${flags.filter(Boolean).length}/${TAB_COUNT}`;
+  document.getElementById('nav-progress').textContent = `${flags.filter(Boolean).length}/${STEP_COUNT}`;
 }
 
 const numInput = (val, attrs, cls = '') =>
@@ -297,18 +271,6 @@ function renderStaffList() {
       </label>
       ${t1.staff.length > 1 ? `<button class="icon-btn danger" data-staff-del="${i}" title="Xóa">✕</button>` : ''}
     </div>`).join('');
-}
-
-/* ---------- II.1 Mẫu lỗi ---------- */
-function renderReasons() {
-  const t2 = getCurrentReport().tab2;
-  document.getElementById('reason-body').innerHTML = t2.reasons.map((r, i) => `
-    <tr>
-      <td><input class="cell-input wide" value="${escapeHtml(r.name)}" data-reason="${i}" data-key="name" placeholder="Lý do khác..." /></td>
-      <td class="tc">${numInput(r.n, `data-reason="${i}" data-key="n"`)}</td>
-      <td class="tc strong" id="reason-pct-${i}">—</td>
-      <td class="tc"><button class="icon-btn danger" data-reason-del="${i}" title="Xóa lý do">✕</button></td>
-    </tr>`).join('') || `<tr><td colspan="4" class="empty">Chưa có lý do. Bấm “+ Thêm lý do”.</td></tr>`;
 }
 
 /* ---------- II.2 Ngoại viện ---------- */
@@ -346,21 +308,6 @@ function renderExtTables() {
 function recalcEntrySummaries() {
   const rep = getCurrentReport();
   const m = computeMetrics(rep);
-  const badge = document.getElementById('err-rate-badge');
-  badge.textContent = m.errRate === null ? 'Tỉ lệ lỗi —' : `Tỉ lệ lỗi ${fmtPct(m.errRate, 2)}`;
-  badge.classList.toggle('bad', m.errRate !== null && m.errRate > appConfig.targetErr);
-  rep.tab2.reasons.forEach((r, i) => {
-    const el = document.getElementById(`reason-pct-${i}`);
-    if (el) el.textContent = m.tongNhan ? fmtPct((num(r.n) / m.tongNhan) * 100, 2) : '—';
-  });
-  document.getElementById('reason-sum').textContent = fmtNum(m.reasonSum);
-  document.getElementById('reason-sum-pct').textContent = m.tongNhan ? fmtPct((m.reasonSum / m.tongNhan) * 100, 2) : '—';
-  const chk = document.getElementById('reason-check');
-  if (!m.errTotal && !m.reasonSum) { chk.className = 'check-msg'; chk.textContent = ''; }
-  else if (m.errMismatch) {
-    chk.className = 'check-msg bad';
-    chk.textContent = `⚠ Tổng theo lý do (${m.reasonSum}) chưa bằng lượng mẫu trả/lỗi (${m.errTotal})`;
-  } else { chk.className = 'check-msg ok'; chk.textContent = `✓ Tổng theo lý do khớp lượng mẫu trả/lỗi (${m.errTotal})`; }
   document.getElementById('ext-in-badge').textContent = `${m.extIn} mẫu`;
   document.getElementById('ext-out-badge').textContent = `${m.extOut} mẫu`;
 }
@@ -480,7 +427,7 @@ function renderXN() {
   document.getElementById('xn-24h').checked = full;
   document.getElementById('xn-24h-hint').textContent = rep.tab4.mode24h === null && isWeekendPeriod(rep.date)
     ? `Kỳ thống kê bắt đầu ${weekdayVN(shiftDate(rep.date, -1))} → tự động chọn trực 24h. Bỏ tích nếu cần chia ca.` : '';
-  document.getElementById('xn-head').innerHTML = `<tr><th class="tl">Tổ chuyên môn</th><th class="tl">Phân nhóm (sửa tên được) &amp; Nơi thực hiện</th>
+  document.getElementById('xn-head').innerHTML = `<tr><th class="tl">Tổ chuyên môn</th><th class="tl">Phân nhóm (sửa tên được)</th>
     ${full ? `<th class="hl">${XN_24_LABEL}</th>` : `<th>${XN_HC_LABEL}</th><th>${XN_TT_LABEL}</th><th class="hl">Cộng nhóm</th>`}<th class="hl">Cộng tổ</th></tr>`;
   const rows = rep.tab4.rows;
   const cols = full ? 4 : 6;
@@ -497,8 +444,7 @@ function renderXN() {
             <input class="cell-input wide strong" value="${escapeHtml(x.label)}" data-xn="${i}" data-key="label" placeholder="Tên phân nhóm" />
             <label class="mini-check" title="Bỏ tích nếu chỉ theo dõi, không cộng vào tổng XN"><input type="checkbox" data-xn="${i}" ${x.count ? 'checked' : ''} />Cộng tổng</label>
             <button class="icon-btn danger sm" data-xn-del="${i}" title="Xóa phân nhóm">✕</button>
-          </div>
-          <input class="cell-input wide note" value="${escapeHtml(x.note)}" data-xn="${i}" data-key="note" placeholder="Nơi thực hiện / ghi chú (VD: Tại viện, Gửi Labhouse...)" /></td>
+          </div></td>
         ${full ? `<td class="tc">${numInput(x.full, `data-xn="${i}" data-key="full"`)}</td>`
           : `<td class="tc">${numInput(x.hc, `data-xn="${i}" data-key="hc"`)}</td><td class="tc">${numInput(x.tt, `data-xn="${i}" data-key="tt"`)}</td><td class="tc hl strong" id="xn-row-${i}">0</td>`}
         ${k === 0 ? `<td rowspan="${span}" class="tc hl strong xl" id="xn-team-${t.id}">0</td>` : ''}

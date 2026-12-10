@@ -60,6 +60,9 @@ body { background: #f1f5f9; }
 .save-status.error { color: var(--rose); background: var(--rose-50); border-color: var(--rose-200); }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; }
 .save-status.error .pulse { background: var(--rose); }
+.save-status.warn { color: #b45309; background: #fffbeb; border-color: #fcd34d; }
+.save-status.warn .pulse { background: #f59e0b; }
+.btn-save.pending { box-shadow: 0 0 0 3px rgba(245, 158, 11, .45); }
 @keyframes pulse { 50% { opacity: .35; } }
 .mode-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .mode-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #fff; color: #334155; border: 1px solid var(--line); transition: all .15s; }
@@ -660,3 +663,15 @@ body.slides-on { overflow: hidden; }
 .table tr.qc-bad td { background: var(--rose-50); }
 .hn-table.qct td { padding: 7px 14px; font-size: 21px; }
 .hn-table tr.vp td { background: #fff1f2 !important; }
+
+/* ---------- v4: Lưu CSDL, xem lại các ngày, hướng dẫn triển khai ---------- */
+.btn-amber { background: #f59e0b; color: #fff; border: 0; }
+.btn-amber:hover { background: #d97706; }
+.btn-row.nowrap { flex-wrap: nowrap; gap: 4px; }
+#month-table tr.sel td { background: #eff8fd; }
+.guide-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; }
+.guide-steps code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.tab-panel.active + .tab-panel.active { margin-top: 18px; }
+#month-table td, #month-table th { padding-left: 6px; padding-right: 6px; }
+#month-table td:nth-child(2) { min-width: 120px; font-size: 13px; }
+#view-settings .hint { white-space: normal; display: block; line-height: 1.5; }

@@ -1,27 +1,35 @@
 /**
- * Google Apps Script – Backend đồng bộ nhiều máy trạm cho
- * "Báo cáo giao ban Khoa Xét nghiệm – BV Nhi Hà Nội" (BM02.QTQL.KXN.01 v2.2)
+ * Google Apps Script – CƠ SỞ DỮ LIỆU DÙNG CHUNG cho
+ * "Báo cáo giao ban Khoa Xét nghiệm – BV Nhi Hà Nội" (BM02.QTQL.KXN.01)
  *
- * Cách triển khai:
- *  1. Tạo Google Sheet mới → Tiện ích mở rộng → Apps Script → dán toàn bộ file này.
- *  2. Triển khai → Tùy chọn triển khai mới → Loại: Ứng dụng web
+ * Mọi máy tính mở website đều đọc / ghi chung vào 1 Google Sheet này.
+ * Hướng dẫn chi tiết: xem file HUONG-DAN-TRIEN-KHAI.md trong repo.
+ *
+ * Tóm tắt:
+ *  1. Tạo Google Sheet mới (bằng tài khoản Google của Khoa) → Tiện ích mở rộng → Apps Script
+ *     → xóa nội dung mặc định, dán toàn bộ file này.
+ *  2. Sửa MA_TRUY_CAP bên dưới thành mã bí mật của Khoa (chỉ phát cho nhân viên Khoa).
+ *  3. Triển khai → Tùy chọn triển khai mới → Loại: Ứng dụng web
  *       - Thực thi dưới dạng: Tôi
- *       - Người có quyền truy cập: Bất kỳ ai trong tổ chức (khuyến nghị) hoặc Bất kỳ ai
- *  3. Sao chép URL dạng https://script.google.com/macros/s/.../exec
- *     → dán vào mục Cài đặt › Đồng bộ Google Sheets trên website.
+ *       - Người có quyền truy cập: Bất kỳ ai
+ *  4. Sao chép URL dạng https://script.google.com/macros/s/.../exec
+ *     → dán vào website: Cài đặt CSDL › URL Web App (+ nhập Mã truy cập).
  *
- * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab6),
- * nên nhiều máy nhập các mục khác nhau cùng ngày không ghi đè lẫn nhau.
+ * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab5),
+ * nên nhiều máy nhập các mục khác nhau trong cùng ngày không ghi đè lẫn nhau.
+ * Khi sửa code này, cần Triển khai → Quản lý triển khai → Chỉnh sửa → Phiên bản mới.
  */
+const MA_TRUY_CAP = 'doi-ma-nay';   // ← ĐỔI thành mã bí mật của Khoa
 const SHEET_NAME = 'DB_GiaoBan';
-const VALID_TABS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6', 'tab7'];
+const VALID_TABS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(['Ngay', 'Tab', 'DuLieu_JSON', 'CapNhatLuc']);
+    sh.appendRow(['Ngay', 'Tab', 'DuLieu_JSON', 'CapNhatLuc', 'NguoiLap']);
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('@');
   }
@@ -32,41 +40,84 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** GET ?ngay=YYYY-MM-DD → { ok, data: { tab1: {...}, ... } } */
-function doGet(e) {
-  const ngay = (e && e.parameter && e.parameter.ngay) || '';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return json_({ ok: false, error: 'Thiếu hoặc sai tham số ngay' });
-  const values = getSheet_().getDataRange().getValues();
-  const data = {};
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === ngay && VALID_TABS.indexOf(values[i][1]) >= 0) {
-      try { data[values[i][1]] = JSON.parse(values[i][2]); } catch (err) { /* bỏ qua dòng lỗi */ }
-    }
-  }
-  return json_({ ok: true, ngay: ngay, data: data });
+function checkKey_(key) {
+  return String(key || '') === MA_TRUY_CAP;
 }
 
-/** POST body (text/plain JSON): { ngay, tab, data } → ghi đè đúng 1 dòng (ngày × mục) */
+/* Ô ngày có thể bị Sheets tự đổi sang kiểu Date → chuẩn hóa về YYYY-MM-DD */
+function dateCell_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return String(v);
+}
+
+/**
+ * GET ?key=...&action=ping                     → kiểm tra kết nối
+ * GET ?key=...&action=range&from=YYYY-MM-DD&to=YYYY-MM-DD
+ *     → { ok, reports: { 'YYYY-MM-DD': { tab1: {...}, ... } }, updated: { 'YYYY-MM-DD': ISO } }
+ */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (!checkKey_(p.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
+  if (p.action === 'ping') return json_({ ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName() });
+
+  const from = DATE_RE.test(p.from || '') ? p.from : (DATE_RE.test(p.ngay || '') ? p.ngay : '');
+  const to = DATE_RE.test(p.to || '') ? p.to : from;
+  if (!from) return json_({ ok: false, error: 'Thiếu tham số from / to' });
+
+  const values = getSheet_().getDataRange().getValues();
+  const reports = {}, updated = {};
+  for (let i = 1; i < values.length; i++) {
+    const d = dateCell_(values[i][0]);
+    const tab = values[i][1];
+    if (d < from || d > to || VALID_TABS.indexOf(tab) < 0) continue;
+    try {
+      (reports[d] = reports[d] || {})[tab] = JSON.parse(values[i][2]);
+      const t = values[i][3] instanceof Date ? values[i][3].toISOString() : String(values[i][3] || '');
+      if (!updated[d] || t > updated[d]) updated[d] = t;
+    } catch (err) { /* bỏ qua dòng lỗi */ }
+  }
+  return json_({ ok: true, from: from, to: to, reports: reports, updated: updated });
+}
+
+/**
+ * POST (Content-Type text/plain, body JSON):
+ *   { key, ngay, tabs: { tab1: {...}, ... }, nguoiLap }  → ghi các mục được gửi
+ *   { key, ngay, action: 'delete' }                     → xóa toàn bộ báo cáo của ngày
+ */
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(20000);
   try {
     const body = JSON.parse(e.postData.contents);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.ngay) || VALID_TABS.indexOf(body.tab) < 0) {
-      return json_({ ok: false, error: 'Dữ liệu không hợp lệ' });
-    }
+    if (!checkKey_(body.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
+    if (!DATE_RE.test(body.ngay || '')) return json_({ ok: false, error: 'Sai ngày' });
     const sh = getSheet_();
     const values = sh.getDataRange().getValues();
-    const payload = JSON.stringify(body.data);
-    const now = new Date();
-    for (let i = 1; i < values.length; i++) {
-      if (String(values[i][0]) === body.ngay && values[i][1] === body.tab) {
-        sh.getRange(i + 1, 3, 1, 2).setValues([[payload, now]]);
-        return json_({ ok: true, updated: true });
+
+    if (body.action === 'delete') {
+      for (let i = values.length - 1; i >= 1; i--) {
+        if (dateCell_(values[i][0]) === body.ngay) sh.deleteRow(i + 1);
       }
+      return json_({ ok: true, deleted: body.ngay });
     }
-    sh.appendRow([body.ngay, body.tab, payload, now]);
-    return json_({ ok: true, created: true });
+
+    const tabs = body.tabs || {};
+    const now = new Date();
+    const saved = [];
+    Object.keys(tabs).forEach(function (tab) {
+      if (VALID_TABS.indexOf(tab) < 0) return;
+      const payload = JSON.stringify(tabs[tab]);
+      if (payload.length > 49000) throw new Error('Mục ' + tab + ' quá dài (giới hạn ô Google Sheets)');
+      let row = -1;
+      for (let i = 1; i < values.length; i++) {
+        if (dateCell_(values[i][0]) === body.ngay && values[i][1] === tab) { row = i + 1; break; }
+      }
+      const rec = [body.ngay, tab, payload, now, String(body.nguoiLap || '')];
+      if (row > 0) sh.getRange(row, 1, 1, rec.length).setValues([rec]);
+      else { sh.appendRow(rec); values.push(rec); }
+      saved.push(tab);
+    });
+    return json_({ ok: true, saved: saved, at: now.toISOString() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
