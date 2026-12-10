@@ -34,7 +34,7 @@ function renderDashboard() {
       Bắt đầu nhập để xem chỉ số trong ngày.${latest && latest !== currentDate ? ` Báo cáo gần nhất: <a href="#" data-goto="dashboard" data-date="${latest}">${formatDateVN(latest)}</a>.` : ''}</div>
       <button class="btn btn-primary btn-sm" data-goto="entry" data-tab="1">Nhập báo cáo →</button></div>`);
   } else {
-    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}${num(d.viPham) ? `, ${d.viPham} vi phạm QC${hasText(d.moTa) ? ': ' + e(d.moTa) : ''}` : ''})`).join('; ')}.</div>`);
+    if (m.devIssues.length) alerts.push(`<div class="alert warn">🛠 ${m.devIssues.length} thiết bị cần lưu ý: ${m.devIssues.map(d => `<b>${e(d.name)}</b> (${e(d.ttb)}${devHasVP(d) ? `, vi phạm QC: ${e(d.moTa)}` : ''})`).join('; ')}.</div>`);
     if (m.lowBlood.length) alerts.push(`<div class="alert danger">🩸 Khối hồng cầu tồn thấp: ${m.lowBlood.map(g => `<b>${g}</b> (${bloodRow(rep, 'KHC', g).tui} túi)`).join(', ')}.</div>`);
   }
   document.getElementById('dash-alerts').innerHTML = alerts.join('');
@@ -52,7 +52,7 @@ function renderDashboard() {
     kpi('teal', 'Tổng số xét nghiệm', fmtNum(m.grandTotal),
       `${m.full ? 'Trực 24h' : `HC ${fmtNum(m.sumHC)} · TT ${fmtNum(m.sumTT)}`} · ${deltaHtml(m.grandTotal, pm?.grandTotal)}`),
     kpi(m.qcViPham ? 'rose' : 'slate', 'Tình hình nội kiểm',
-      `${fmtNum(m.qcLuot)} <small>lượt QC</small>`, `Vi phạm: <b class="${m.qcViPham ? 'text-rose' : ''}">${m.qcViPham}</b> · ${m.devIssues.length} thiết bị cần lưu ý`),
+      `${m.qcViPham} <small>máy vi phạm</small>`, `${m.devIssues.length} thiết bị cần lưu ý`),
     kpi(m.extPending.length ? 'amber' : 'sky', 'Mẫu ngoại viện', `${m.extIn} <small>nhận</small> / ${m.extOut} <small>gửi</small>`,
       `Chưa trả KQ: <b class="${m.extPending.length ? 'text-amber' : ''}">${m.extPending.length}</b>`),
     kpi(m.lowBlood.length ? 'rose' : 'violet', 'Tổng kho máu', `${m.totalTui} <small>túi</small>`,
@@ -129,7 +129,7 @@ function renderDashboard() {
   /* ---- Todo ---- */
   const todo = [];
   m.devIssues.forEach(d => {
-    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)} · ${num(d.qcLuot)} lượt QC, ${num(d.viPham)} vi phạm${hasText(d.moTa) ? ' – ' + e(d.moTa) : ''}${hasText(d.nhanDinh) ? ' (' + e(d.nhanDinh) + ')' : ''}</small></div></li>`);
+    todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)}${devHasVP(d) ? ' – ' + e(d.moTa) : ''}${hasText(d.nhanDinh) ? ' (' + e(d.nhanDinh) + ')' : ''}</small></div></li>`);
   });
   m.extPending.forEach(r => {
     todo.push(`<li><span class="tag tag-bg on">${r.dir}</span><div><b>${e(r.donVi || 'Ngoại viện')} – ${e(r.chiDinh || '')}</b><small>${e([r.sid, r.ten].filter(hasText).join(' – '))} · chưa trả KQ</small></div></li>`);

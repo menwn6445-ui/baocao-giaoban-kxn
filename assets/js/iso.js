@@ -30,7 +30,7 @@ function renderISOForm() {
   /* III thiết bị gộp theo tổ */
   const devHtml = LAB_TEAMS.map(t => {
     const list = rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d));
-    return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="c">${num(d.qcLuot)}</td><td class="c ${num(d.viPham) ? 'b' : ''}">${num(d.viPham)}</td><td>${v(d.moTa, num(d.viPham) ? '' : 'Không')}</td><td>${v(d.nhanDinh)}</td></tr>`).join('');
+    return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="${devHasVP(d) ? 'b' : ''}">${isNone(d.moTa) ? 'Không' : e(d.moTa)}</td><td>${v(d.nhanDinh)}</td></tr>`).join('');
   }).join('');
 
   /* III kho máu */
@@ -104,11 +104,10 @@ function renderISOForm() {
     <div class="iso-section">
       <div class="iso-h">III. Báo cáo nhanh tình hình QLCL</div>
       <p class="iso-sub">1. Tình hình nội kiểm</p>
-      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `Tổng ${fmtNum(m.qcLuot)} lượt QC – ${m.qcViPham} lượt vi phạm; ${m.devIssues.length} thiết bị cần lưu ý`}${devOk ? ` (${fmtNum(m.qcLuot)} lượt QC)` : ''}.</li></ul>
+      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `${m.qcViPham} máy có vi phạm nội kiểm; ${m.devIssues.length} thiết bị cần lưu ý`}.</li></ul>
       <table class="iso-table sm">
-        <thead><tr><th style="width:13%">Tổ</th><th style="width:25%">Thiết bị / Hệ thống</th><th style="width:12%">Tình trạng TTB</th><th style="width:8%">Số lượt QC</th><th style="width:8%">Lượt vi phạm</th><th>Mô tả vi phạm</th><th style="width:13%">Nhận định</th></tr></thead>
-        <tbody>${devHtml || '<tr><td colspan="7" class="c i">Không có dữ liệu thiết bị.</td></tr>'}
-          <tr class="shade"><td colspan="3">Tổng</td><td class="c">${fmtNum(m.qcLuot)}</td><td class="c">${m.qcViPham}</td><td colspan="2"></td></tr></tbody>
+        <thead><tr><th style="width:15%">Tổ</th><th style="width:27%">Thiết bị / Hệ thống</th><th style="width:13%">Tình trạng TTB</th><th>Mô tả vi phạm</th><th style="width:18%">Nhận định</th></tr></thead>
+        <tbody>${devHtml || '<tr><td colspan="5" class="c i">Không có dữ liệu thiết bị.</td></tr>'}</tbody>
       </table>
       <p class="iso-sub">2. Hạ tầng / CNTT</p>
       <p>${v(rep.tab3.haTang, 'Không')}</p>

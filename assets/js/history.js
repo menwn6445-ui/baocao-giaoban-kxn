@@ -110,7 +110,7 @@ function renderHistory(resetMonth = true) {
   const k = (l, v, s = '') => `<div class="kpi tone-slate"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`;
   document.getElementById('month-summary').innerHTML = [
     k('Tổng xét nghiệm tháng', fmtNum(total), days.length ? `TB ${fmtNum(Math.round(total / days.length))} / ngày` : ''),
-    k('Nội kiểm', `${fmtNum(sum(x => x.qcLuot))} lượt QC`, `${fmtNum(sum(x => x.qcViPham))} lượt vi phạm`),
+    k('Nội kiểm', `${fmtNum(sum(x => x.qcViPham))} lượt máy vi phạm`, 'trong tháng'),
     k('Mẫu ngoại viện nhận / gửi', `${fmtNum(sum(x => x.extIn))} / ${fmtNum(sum(x => x.extOut))}`, 'mẫu trong tháng'),
     k('Ca bệnh đặc biệt', fmtNum(sum(x => x.cases.length)), `Ca dương tính mùa dịch: ${fmtNum(sum(x => x.dichPos))}`)
   ].join('');
@@ -118,7 +118,7 @@ function renderHistory(resetMonth = true) {
   const table = document.getElementById('month-table');
   if (!ms.length) { table.innerHTML = `<tbody><tr><td class="empty">Chưa có báo cáo trong tháng này.</td></tr></tbody>`; updateHistBulk(); return; }
   table.innerHTML = `
-    <thead><tr><th class="ck"><input type="checkbox" data-sel-all title="Chọn tất cả" /></th><th class="tl">Ngày</th><th class="tl">Trưởng tua</th>${LAB_TEAMS.map(t => `<th>${t.short}</th>`).join('')}<th class="hl">Tổng XN</th><th>Ngoại viện<br/><small>nhận/gửi</small></th><th>QC<br/><small>lượt/vi phạm</small></th><th>Ca ĐB</th><th>Đã nhập</th><th>Trạng thái</th><th class="tl">Xem lại</th></tr></thead>
+    <thead><tr><th class="ck"><input type="checkbox" data-sel-all title="Chọn tất cả" /></th><th class="tl">Ngày</th><th class="tl">Trưởng tua</th>${LAB_TEAMS.map(t => `<th>${t.short}</th>`).join('')}<th class="hl">Tổng XN</th><th>Ngoại viện<br/><small>nhận/gửi</small></th><th>QC<br/><small>máy vi phạm</small></th><th>Ca ĐB</th><th>Đã nhập</th><th>Trạng thái</th><th class="tl">Xem lại</th></tr></thead>
     <tbody>${ms.map(({ d, m }) => {
       const f = stepFillFlags(reportsDB[d]).filter(Boolean).length;
       const dirty = isDirty(d);
@@ -129,7 +129,7 @@ function renderHistory(resetMonth = true) {
         ${LAB_TEAMS.map(t => `<td class="tc">${fmtNum(m.teamTotals[t.id].total)}</td>`).join('')}
         <td class="tc hl strong">${fmtNum(m.grandTotal)}</td>
         <td class="tc">${m.extIn}/${m.extOut}</td>
-        <td class="tc ${m.qcViPham ? 'text-rose' : ''}">${m.qcLuot}/${m.qcViPham}</td>
+        <td class="tc ${m.qcViPham ? 'text-rose' : ''}">${m.qcViPham}</td>
         <td class="tc">${m.cases.length}</td>
         <td class="tc"><span class="badge ${f === STEP_COUNT ? 'ok' : ''}">${f}/${STEP_COUNT}</span></td>
         <td class="tc">${isLocked(d) ? `<span class="badge bad" title="${escapeHtml(lockText(d))}">🔒 Đã khóa</span>`

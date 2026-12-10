@@ -140,7 +140,7 @@ function renderSlide() {
         <div class="hn-body">
           <div class="hn-grid hn-4">
             <div class="hn-kpi"><span>Tổng số xét nghiệm</span><b>${fmtNum(m.grandTotal)}</b><small>${m.full ? 'Trực 24h (06h – 06h)' : `Hành chính ${fmtNum(m.sumHC)} · Tua trực ${fmtNum(m.sumTT)}`}</small></div>
-            <div class="hn-kpi ${m.qcViPham ? 'bad' : 'teal'}"><span>Tình hình nội kiểm</span><b>${fmtNum(m.qcLuot)}<i>lượt QC</i></b><small>Vi phạm: ${m.qcViPham}<br/>${m.devIssues.length ? m.devIssues.length + ' thiết bị cần lưu ý' : 'Thiết bị hoạt động tốt'}</small></div>
+            <div class="hn-kpi ${m.qcViPham ? 'bad' : 'teal'}"><span>Tình hình nội kiểm</span><b>${m.qcViPham}<i>máy vi phạm</i></b><small>${m.devIssues.length ? m.devIssues.length + ' thiết bị cần lưu ý' : 'Thiết bị hoạt động tốt'}</small></div>
             <div class="hn-kpi ${m.extPending.length ? 'warn' : ''}"><span>Mẫu ngoại viện</span><b>${m.extIn}<i>/</i>${m.extOut}</b><small>Nhận / Gửi (mẫu)<br/>Chưa trả KQ: ${m.extPending.length}</small></div>
             <div class="hn-kpi ${m.lowBlood.length ? 'bad' : 'teal'}"><span>Tổng kho máu</span><b>${m.totalTui}<i>túi</i></b><small>${fmtNum(m.totalMl)} ml<br/>${m.lowBlood.length ? 'KHC thấp: ' + m.lowBlood.join(', ') : 'Đảm bảo cơ số KHC'}</small></div>
           </div>
@@ -189,17 +189,15 @@ function renderSlide() {
     }
 
     case 4:
-      html = `${hnTitle(4, 'III. Báo cáo nhanh tình hình QLCL – Nội kiểm', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm</span>`)}
+      html = `${hnTitle(4, 'III. Báo cáo nhanh tình hình QLCL – Nội kiểm', `<span class="hn-chip ${m.qcViPham ? 'bad' : 'ok'}">${m.qcViPham ? m.qcViPham + ' máy có vi phạm' : 'Không có vi phạm'}</span>`)}
         <div class="hn-body">
           <div class="hn-card flush">
             <table class="hn-table compact qct">
-              <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th class="c">Lượt QC</th><th class="c">Vi phạm</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead>
-              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d))).flat().slice(0, 9).map(d => `<tr class="${num(d.viPham) ? 'vp' : ''}">
+              <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead>
+              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d))).flat().slice(0, 12).map(d => `<tr class="${devHasVP(d) ? 'vp' : ''}">
                 <td class="sm b">${e(TEAM_BY_ID[d.team]?.short || '')}</td><td><b>${e(d.name)}</b></td>
                 <td class="c"><span class="hn-chip ${chipTone(d.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(d.ttb)}</span></td>
-                <td class="c b">${num(d.qcLuot)}</td>
-                <td class="c b ${num(d.viPham) ? 'low' : ''}">${num(d.viPham)}</td>
-                <td class="sm">${txt(d.moTa, num(d.viPham) ? '—' : 'Không')}</td><td class="sm">${e(d.nhanDinh || '')}</td></tr>`).join('')}</tbody>
+                <td class="sm ${devHasVP(d) ? 'b low' : ''}">${isNone(d.moTa) ? 'Không' : e(d.moTa)}</td><td class="sm">${e(d.nhanDinh || '')}</td></tr>`).join('')}</tbody>
             </table>
           </div>
           <div class="hn-card accent"><h3>Hạ tầng / CNTT</h3><p class="hn-text">${txt(rep.tab3.haTang, 'Không')}</p></div>

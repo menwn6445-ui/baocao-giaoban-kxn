@@ -208,6 +208,8 @@ const CASE_SOURCES = [
 ];
 const caseSourceLabel = id => (CASE_SOURCES.find(s => s.id === id) || {}).label || '';
 /* Thiết bị bỏ trống (chưa đặt tên, chưa nhập gì) */
+/* Máy có vi phạm nội kiểm = có ghi Mô tả vi phạm (khác 'Không') */
+const devHasVP = d => !isNone(d.moTa);
 const devUsed = d => num(d.qcLuot) || num(d.viPham) || hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt';
 const isBlankDevice = d => !hasText(d.name) && !devUsed(d);
 
@@ -552,9 +554,8 @@ function computeMetrics(rep) {
 
   /* III thiết bị */
   const devices = rep.tab3.devices;
-  const devIssues = devices.filter(d => d.ttb !== 'Hoạt động tốt' || num(d.viPham) > 0);
-  const qcLuot = devices.reduce((s, d) => s + num(d.qcLuot), 0);
-  const qcViPham = devices.reduce((s, d) => s + num(d.viPham), 0);
+  const devIssues = devices.filter(d => d.ttb !== 'Hoạt động tốt' || devHasVP(d));
+  const qcViPham = devices.filter(devHasVP).length;   // số máy có vi phạm nội kiểm
 
   /* III kho máu */
   const byProduct = {};
@@ -580,7 +581,7 @@ function computeMetrics(rep) {
     full, teamTotals, sumHC, sumTT, grandTotal,
     tongNhan, errTotal, reasonSum, errRate, errMismatch,
     extIn, extOut, extInBN, extOutBN, extPending,
-    devices, devIssues, qcLuot, qcViPham,
+    devices, devIssues, qcViPham,
     byProduct, volTotals, totalTui, totalMl, lowBlood,
     dichPos, dichTested,
     cases: rep.tab5
@@ -592,7 +593,7 @@ function tabFillFlags(rep) {
   return [
     rep.tab1.staff.some(hasText) || hasText(rep.tab1.ghiChu) || hasText(rep.tab1.vanBan),
     m.extIn + m.extOut > 0,
-    rep.tab3.devices.some(d => num(d.qcLuot) > 0 || hasText(d.moTa)) || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
+    rep.tab3.devices.some(d => hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt') || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
     m.grandTotal > 0 || m.dichTested > 0,
     rep.tab5.length > 0
   ];

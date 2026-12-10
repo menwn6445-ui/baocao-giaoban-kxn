@@ -89,10 +89,9 @@ function initEntry() {
     const el = e.target;
     if (el.dataset.eqIdx === undefined) return;
     const dev = getCurrentReport().tab3.devices[Number(el.dataset.eqIdx)];
-    dev[el.dataset.key] = ['qcLuot', 'viPham'].includes(el.dataset.key) ? num(el.value) : el.value;
-    if (['qcLuot', 'viPham'].includes(el.dataset.key)) recalcQC();
-    if (el.dataset.key === 'team') { renderEquipmentTable(); }
-    else if (el.tagName === 'SELECT') el.className = selectToneClass(el.dataset.key, el.value);
+    dev[el.dataset.key] = el.value;
+    if (el.dataset.key === 'moTa') recalcQC();
+    if (el.tagName === 'SELECT') el.className = selectToneClass(el.dataset.key, el.value);
     persistDB('tab3');
   };
   eq.addEventListener('input', e => { if (e.target.tagName !== 'SELECT') eqHandler(e); });
@@ -386,21 +385,18 @@ function renderEquipmentTable() {
   const locked = typeof isLocked === 'function' && isLocked(currentDate);
   tbody.innerHTML = LAB_TEAMS.map(t => {
     const rows = devs.map((d, i) => i).filter(i => (TEAM_BY_ID[devs[i].team] ? devs[i].team : 'hsmd') === t.id);
-    const group = `<tr class="group-row"><td colspan="8"><span class="dept-dot" style="background:${t.color}"></span>${escapeHtml(t.name)}
+    const group = `<tr class="group-row"><td colspan="5"><span class="dept-dot" style="background:${t.color}"></span>${escapeHtml(t.name)}
       <button class="btn btn-ghost btn-xs add-dev-btn" data-add-dev="${t.id}" ${locked ? 'disabled' : ''}>+ Thêm máy ${escapeHtml(t.short)}</button></td></tr>`;
     const body = rows.length ? rows.map(i => {
       const d = devs[i];
-      return `<tr class="${num(d.viPham) > 0 ? 'qc-bad' : ''}" id="eq-row-${i}">
-      <td><select class="select" data-eq-idx="${i}" data-key="team">${LAB_TEAMS.map(x => `<option value="${x.id}" ${x.id === d.team ? 'selected' : ''}>${x.short}</option>`).join('')}</select></td>
+      return `<tr class="${devHasVP(d) ? 'qc-bad' : ''}" id="eq-row-${i}">
       <td><input class="cell-input wide strong dev-name" value="${escapeHtml(d.name)}" title="${escapeHtml(d.name)}" data-eq-idx="${i}" data-key="name" placeholder="Tên máy" /></td>
       <td class="tc"><select class="${selectToneClass('ttb', d.ttb)}" data-eq-idx="${i}" data-key="ttb">${optList(DEV_STATUS, d.ttb)}</select></td>
-      <td class="tc">${numInput(d.qcLuot, `data-eq-idx="${i}" data-key="qcLuot"`, 'xs')}</td>
-      <td class="tc">${numInput(d.viPham, `data-eq-idx="${i}" data-key="viPham"`, 'xs pos')}</td>
       <td><input class="cell-input wide" value="${escapeHtml(d.moTa)}" data-eq-idx="${i}" data-key="moTa" placeholder="VD: AST 1-3s level 1" /></td>
       <td><input class="cell-input wide" value="${escapeHtml(d.nhanDinh)}" data-eq-idx="${i}" data-key="nhanDinh" placeholder="Ghi nhận định (VD: Lỗi ngẫu nhiên)" /></td>
       <td class="tc"><button class="icon-btn danger" data-eq-del="${i}" title="Xóa dòng">✕</button></td>
     </tr>`;
-    }).join('') : `<tr class="dev-empty"><td colspan="8" class="empty sm">Chưa có máy – bấm “+ Thêm máy ${escapeHtml(t.short)}”.</td></tr>`;
+    }).join('') : `<tr class="dev-empty"><td colspan="5" class="empty sm">Chưa có máy – bấm “+ Thêm máy ${escapeHtml(t.short)}”.</td></tr>`;
     return group + body;
   }).join('');
   recalcQC();
@@ -409,9 +405,9 @@ function renderEquipmentTable() {
 function recalcQC() {
   const rep = getCurrentReport();
   const m = computeMetrics(rep);
-  rep.tab3.devices.forEach((d, i) => document.getElementById(`eq-row-${i}`)?.classList.toggle('qc-bad', num(d.viPham) > 0));
+  rep.tab3.devices.forEach((d, i) => document.getElementById(`eq-row-${i}`)?.classList.toggle('qc-bad', devHasVP(d)));
   const b = document.getElementById('qc-badge');
-  b.textContent = `${fmtNum(m.qcLuot)} lượt QC · ${m.qcViPham} vi phạm`;
+  b.textContent = m.qcViPham ? `${m.qcViPham} máy có vi phạm` : 'Không có vi phạm';
   b.classList.toggle('bad', m.qcViPham > 0);
 }
 
