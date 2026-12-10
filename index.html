@@ -151,6 +151,7 @@
           <label class="field"><span>Tình trạng điện, nước, điều hòa, mạng LIS/HIS</span><textarea rows="2" data-tab="3" data-field="haTang" placeholder="Điện, nước, điều hòa, mạng LIS/HIS... (nếu không có ghi 'Không')"></textarea></label>
 
           <div class="card-head" style="margin-top:20px"><div><h3>3. Kho máu</h3><p>Nhập số túi theo thể tích – hệ thống tự cộng tổng túi, tổng ml</p></div><div class="stat-pill"><span>Tổng kho máu</span><b id="blood-total-badge">0 túi</b></div></div>
+          <div class="side-layout">
           <div class="table-wrap">
             <table class="table table-blood">
               <thead><tr><th class="tl">Chế phẩm</th><th>Nhóm</th><th>100 ml</th><th>200 ml</th><th>250 ml</th><th>350 ml</th><th class="hl">Tổng túi</th><th class="hl">Tổng ml</th></tr></thead>
@@ -158,9 +159,10 @@
               <tfoot id="blood-table-foot"></tfoot>
             </table>
           </div>
-          <div class="grid grid-2">
-            <label class="field"><span>Dự trù lĩnh bổ sung kho máu</span><textarea rows="2" data-tab="3" data-field="duTruMau" placeholder="VD: 02 túi KHC B+ (250 ml) cho BN SID ..."></textarea></label>
-            <label class="field"><span>Cảnh báo Hóa chất – Sinh phẩm (sắp hết / cận hạn)</span><textarea rows="2" data-tab="3" data-field="hoaChat" placeholder="Nếu không có ghi 'Không'"></textarea></label>
+            <div class="side-col">
+              <label class="field"><span>Dự trù lĩnh bổ sung kho máu</span><textarea rows="5" data-tab="3" data-field="duTruMau" placeholder="VD: 02 túi KHC B+ (250 ml) cho BN SID ..."></textarea></label>
+              <label class="field"><span>Cảnh báo Hóa chất – Sinh phẩm (sắp hết / cận hạn)</span><textarea rows="5" data-tab="3" data-field="hoaChat" placeholder="Nếu không có ghi 'Không'"></textarea></label>
+            </div>
           </div>
         </section>
 
@@ -170,7 +172,7 @@
           <div class="subcard">
             <div class="subcard-head"><h3>1. Mùa dịch</h3><span class="badge" id="dich-badge">0 dương tính</span></div>
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-compact table-dich">
                 <thead><tr><th class="tl">Tác nhân / Xét nghiệm</th><th>Dương tính</th><th>Âm tính</th><th>Tổng</th><th>Tỉ lệ dương</th><th></th></tr></thead>
                 <tbody id="dich-body"></tbody>
               </table>
@@ -185,7 +187,7 @@
             </div>
             <div class="hint" id="xn-24h-hint"></div>
             <div class="table-wrap">
-              <table class="table table-xn">
+              <table class="table table-xn table-compact">
                 <thead id="xn-head"></thead>
                 <tbody id="xn-body"></tbody>
                 <tfoot id="xn-foot"></tfoot>

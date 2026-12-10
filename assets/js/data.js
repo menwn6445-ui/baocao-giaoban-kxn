@@ -171,7 +171,7 @@ function defaultDevices() {
   ];
 }
 function emptyExtRow(unit = '') {
-  return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
+  return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', ten: '', chanDoan: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
 function emptyCase() {
   const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), sid: '', ten: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM() };
@@ -208,6 +208,16 @@ function createEmptyDayReport(dateStr) {
   };
 }
 
+/* Mẫu ngoại viện: bản cũ ghi 'SID / Tên BN' chung 1 ô → tách SID, Họ tên */
+function normExt(r) {
+  const n = { ...emptyExtRow(), ...r };
+  if (!hasText(n.ten) && /\s\/\s/.test(n.sid || '')) {
+    const [a, ...b] = n.sid.split(/\s\/\s/);
+    n.sid = a.trim(); n.ten = b.join(' / ').replace(/^BN\.?\s*/i, '').trim();
+  }
+  return n;
+}
+
 /* Bảo đảm báo cáo cũ / tải từ Sheet có đủ trường đúng kiểu */
 function normalizeReport(rep, dateStr) {
   const base = createEmptyDayReport(dateStr);
@@ -226,16 +236,34 @@ function normalizeReport(rep, dateStr) {
   out.tab2 = {
     ...base.tab2, ...t2,
     reasons: arr(t2.reasons, base.tab2.reasons),
-    nhanNgoai: arr(t2.nhanNgoai, []), guiNgoai: arr(t2.guiNgoai, [])
+    nhanNgoai: arr(t2.nhanNgoai, []).map(normExt), guiNgoai: arr(t2.guiNgoai, []).map(normExt)
   };
 
   const t3 = obj(rep.tab3);
-  out.tab3 = { ...base.tab3, ...t3, devices: arr(t3.devices, base.tab3.devices).map(d => {
+  let devices = arr(t3.devices, base.tab3.devices).map(d => {
     const n = { ...newDevice(d.team, d.name, d.id), ...d };
     if (n.moTa === '' && hasText(d.loi) && !isNone(d.loi)) n.moTa = d.loi;  // dữ liệu bản trước
     delete n.qc; delete n.loi;
     return n;
-  }), blood: emptyBlood() };
+  });
+  /* Danh mục máy bản cũ (dev1..dev7): bỏ máy cũ chưa nhập gì, bổ sung danh mục máy IQC mới */
+  if (devices.some(d => /^dev\d$/.test(d.id))) {
+    const used = d => num(d.qcLuot) || num(d.viPham) || hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt';
+    const MAP = { dev1: 'hs_dxc', dev2: 'hs_e801', dev4: 'hh_acltop', dev5: 'vs_bact' };  // máy cũ → máy tương ứng
+    const carry = {};
+    devices = devices.filter(d => {
+      if (!/^dev\d$/.test(d.id)) return true;
+      if (!used(d)) return false;
+      if (MAP[d.id]) { carry[MAP[d.id]] = d; return false; }
+      return true;
+    });
+    defaultDevices().forEach(nd => {
+      if (devices.some(d => d.id === nd.id)) return;
+      const o = carry[nd.id];
+      devices.push(o ? { ...nd, ttb: o.ttb, qcLuot: o.qcLuot, viPham: o.viPham, moTa: o.moTa, nhanDinh: o.nhanDinh } : nd);
+    });
+  }
+  out.tab3 = { ...base.tab3, ...t3, devices, blood: emptyBlood() };
   Object.keys(out.tab3.blood).forEach(k => { out.tab3.blood[k] = { ...out.tab3.blood[k], ...obj(obj(t3.blood)[k]) }; });
 
   const t4 = obj(rep.tab4);
@@ -324,12 +352,12 @@ function seedInitialData(anchorDate) {
     reasons: [{ name: 'Vỡ hồng cầu', n: 3 }, { name: 'Mẫu đông', n: 2 }, { name: 'Sai chống đông', n: 1 }],
     loiGhiChu: 'Khoa Nhi tổng hợp (2 vỡ HC), Hồi sức sơ sinh (2 mẫu đông) – đã báo điều dưỡng lấy lại mẫu.',
     nhanNgoai: [
-      { id: 'EX1', donVi: 'BV Bỏng Quốc gia', soMau: 1, sid: '24120518 / BN Lê Minh H.', khoa: 'Hồi sức bỏng', chiDinh: 'Vancomycin (nồng độ đáy)', traKQ: 'Đã trả', nguoiTra: 'CN. Lê Thu Hà', kenh: 'Zalo' },
-      { id: 'EX2', donVi: 'BV Hữu nghị Việt Nam – Cuba', soMau: 2, sid: '24120533 / BN Trần Gia B.', khoa: 'Tai mũi họng', chiDinh: 'Cấy mủ tai + Kháng sinh đồ', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Điện thoại' }
+      { id: 'EX1', donVi: 'BV Bỏng Quốc gia', soMau: 1, sid: '24120518', ten: 'Lê Minh H.', chanDoan: '', khoa: 'Hồi sức bỏng', chiDinh: 'Vancomycin (nồng độ đáy)', traKQ: 'Đã trả', nguoiTra: 'CN. Lê Thu Hà', kenh: 'Zalo' },
+      { id: 'EX2', donVi: 'BV Hữu nghị Việt Nam – Cuba', soMau: 2, sid: '24120533', ten: 'Trần Gia B.', chanDoan: '', khoa: 'Tai mũi họng', chiDinh: 'Cấy mủ tai + Kháng sinh đồ', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Điện thoại' }
     ],
     guiNgoai: [
-      { id: 'EX3', donVi: 'Labhouse', soMau: 1, sid: '24120547 / BN Phạm Ngọc A.', khoa: 'Thần kinh', chiDinh: 'PCR Mumps dịch não tủy', traKQ: 'Đã trả', nguoiTra: 'CN. Vũ Đức Mạnh', kenh: 'Phần mềm LIS' },
-      { id: 'EX4', donVi: 'Viện Huyết học – Truyền máu TW', soMau: 1, sid: '24120552 / BN Đỗ Thảo V.', khoa: 'Huyết học', chiDinh: 'Định nhóm máu khó, sàng lọc kháng thể bất thường', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Điện thoại' }
+      { id: 'EX3', donVi: 'Labhouse', soMau: 1, sid: '24120547', ten: 'Phạm Ngọc A.', chanDoan: '', khoa: 'Thần kinh', chiDinh: 'PCR Mumps dịch não tủy', traKQ: 'Đã trả', nguoiTra: 'CN. Vũ Đức Mạnh', kenh: 'Phần mềm LIS' },
+      { id: 'EX4', donVi: 'Viện Huyết học – Truyền máu TW', soMau: 1, sid: '24120552', ten: 'Đỗ Thảo V.', chanDoan: '', khoa: 'Huyết học', chiDinh: 'Định nhóm máu khó, sàng lọc kháng thể bất thường', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Điện thoại' }
     ]
   };
   const bl = emptyBlood();
@@ -459,7 +487,7 @@ function computeMetrics(rep) {
   const sumSamples = rows => rows.reduce((s, r) => s + num(r.soMau), 0);
   const extIn = sumSamples(t2.nhanNgoai), extOut = sumSamples(t2.guiNgoai);
   const extPending = [...t2.nhanNgoai.map(r => ({ ...r, dir: 'Nhận' })), ...t2.guiNgoai.map(r => ({ ...r, dir: 'Gửi' }))]
-    .filter(r => r.traKQ !== 'Đã trả' && (hasText(r.sid) || hasText(r.chiDinh)));
+    .filter(r => r.traKQ !== 'Đã trả' && (hasText(r.sid) || hasText(r.ten) || hasText(r.chiDinh)));
 
   /* III thiết bị */
   const devices = rep.tab3.devices;

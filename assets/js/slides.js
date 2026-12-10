@@ -171,7 +171,7 @@ function renderSlide() {
             <thead><tr><th colspan="5">${title} · ${rows.reduce((s, r) => s + num(r.soMau), 0)} mẫu</th></tr></thead>
             <tbody>${rows.length ? rows.slice(0, 4).map(r => `<tr>
               <td class="b">${e(r.donVi)}<div class="sm">${num(r.soMau)} mẫu · ${e(r.khoa)}</div></td>
-              <td>${e(r.sid)}</td><td>${e(r.chiDinh)}</td>
+              <td>${e(r.sid)}${hasText(r.ten) ? '<br/>' + e(r.ten) : ''}${hasText(r.chanDoan) ? `<div class="sm">${e(r.chanDoan)}</div>` : ''}</td><td>${e(r.chiDinh)}</td>
               <td class="c"><span class="hn-chip ${r.traKQ === 'Đã trả' ? 'ok' : 'warn'}">${e(r.traKQ)}</span></td>
               <td class="sm">${e(r.nguoiTra || '—')}<br/>${e(r.kenh)}</td></tr>`).join('')
               : '<tr><td colspan="5" class="c sm">Không có</td></tr>'}</tbody>

@@ -132,7 +132,7 @@ function renderDashboard() {
     todo.push(`<li><span class="tag tag-kt on">TTB</span><div><b>${e(d.name)}</b><small>${e(d.ttb)} · ${num(d.qcLuot)} lượt QC, ${num(d.viPham)} vi phạm${hasText(d.moTa) ? ' – ' + e(d.moTa) : ''}${hasText(d.nhanDinh) ? ' (' + e(d.nhanDinh) + ')' : ''}</small></div></li>`);
   });
   m.extPending.forEach(r => {
-    todo.push(`<li><span class="tag tag-bg on">${r.dir}</span><div><b>${e(r.donVi || 'Ngoại viện')} – ${e(r.chiDinh || '')}</b><small>${e(r.sid)} · chưa trả KQ</small></div></li>`);
+    todo.push(`<li><span class="tag tag-bg on">${r.dir}</span><div><b>${e(r.donVi || 'Ngoại viện')} – ${e(r.chiDinh || '')}</b><small>${e([r.sid, r.ten].filter(hasText).join(' – '))} · chưa trả KQ</small></div></li>`);
   });
   if (hasText(rep.tab3.duTruMau) && !isNone(rep.tab3.duTruMau)) todo.push(`<li><span class="tag tag-bd on">Máu</span><div><b>Dự trù lĩnh bổ sung</b><small>${e(rep.tab3.duTruMau)}</small></div></li>`);
   document.getElementById('dash-todo').innerHTML = todo.length

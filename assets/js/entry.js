@@ -325,7 +325,7 @@ function extSelectClass(key, val) {
 }
 function renderExtTables() {
   const t2 = getCurrentReport().tab2;
-  const head = `<tr><th>STT</th><th class="tl">Đơn vị</th><th>Số mẫu</th><th class="tl">SID / Bệnh nhân</th><th class="tl">Khoa</th><th class="tl">Chỉ định</th><th>Trả KQ</th><th class="tl">Người trả</th><th>Qua</th><th></th></tr>`;
+  const head = `<tr><th>STT</th><th class="tl">Đơn vị</th><th>Số mẫu</th><th class="tl">SID</th><th class="tl">Họ tên BN</th><th class="tl">Chẩn đoán</th><th class="tl">Khoa</th><th class="tl">Chỉ định</th><th>Trả KQ</th><th class="tl">Người trả</th><th>Qua</th><th></th></tr>`;
   document.getElementById('ext-head-in').innerHTML = head;
   document.getElementById('ext-head-out').innerHTML = head;
   const body = (list, units, dlId) => t2[list].map((r, i) => `
@@ -333,14 +333,16 @@ function renderExtTables() {
       <td class="tc muted">${i + 1}</td>
       <td><input class="cell-input wide" list="${dlId}" value="${escapeHtml(r.donVi)}" data-ext="${i}" data-key="donVi" placeholder="Đơn vị" /></td>
       <td class="tc">${numInput(r.soMau, `data-ext="${i}" data-key="soMau"`, 'xs')}</td>
-      <td><input class="cell-input wide" value="${escapeHtml(r.sid)}" data-ext="${i}" data-key="sid" placeholder="SID / Tên BN" /></td>
+      <td><input class="cell-input sm" value="${escapeHtml(r.sid)}" data-ext="${i}" data-key="sid" placeholder="SID" /></td>
+      <td><input class="cell-input md" value="${escapeHtml(r.ten)}" data-ext="${i}" data-key="ten" placeholder="Họ tên" /></td>
+      <td><input class="cell-input md" value="${escapeHtml(r.chanDoan)}" data-ext="${i}" data-key="chanDoan" placeholder="Chẩn đoán" /></td>
       <td><input class="cell-input md" value="${escapeHtml(r.khoa)}" data-ext="${i}" data-key="khoa" placeholder="Khoa" /></td>
       <td><input class="cell-input wide" value="${escapeHtml(r.chiDinh)}" data-ext="${i}" data-key="chiDinh" placeholder="VD: Vancomycin..." /></td>
       <td class="tc"><select class="${extSelectClass('traKQ', r.traKQ)}" data-ext="${i}" data-key="traKQ">${optList(['Chưa trả', 'Đã trả'], r.traKQ)}</select></td>
       <td><input class="cell-input md" value="${escapeHtml(r.nguoiTra)}" data-ext="${i}" data-key="nguoiTra" placeholder="Ai trả" /></td>
       <td class="tc"><select class="select" data-ext="${i}" data-key="kenh">${optList(EXT_CHANNELS, r.kenh)}</select></td>
       <td class="tc"><button class="icon-btn danger" data-ext-del="${i}" title="Xóa dòng">✕</button></td>
-    </tr>`).join('') || `<tr><td colspan="10" class="empty">Không có mẫu. Bấm nút bên dưới để thêm.</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="12" class="empty">Không có mẫu. Bấm nút bên dưới để thêm.</td></tr>`;
   document.getElementById('ext-in-body').innerHTML = body('nhanNgoai', EXT_IN_UNITS, 'dl-ext-in');
   document.getElementById('ext-out-body').innerHTML = body('guiNgoai', EXT_OUT_UNITS, 'dl-ext-out');
   const addBtns = (units, dlId) => units.map(u => `<button class="btn btn-ghost btn-sm" data-add-unit="${escapeHtml(u)}">+ ${escapeHtml(u)}</button>`).join('') +
@@ -375,15 +377,15 @@ function renderEquipmentTable() {
     lastTeam = d.team;
     return `${groupRow}<tr class="${num(d.viPham) > 0 ? 'qc-bad' : ''}" id="eq-row-${i}">
       <td><select class="select" data-eq-idx="${i}" data-key="team">${LAB_TEAMS.map(t => `<option value="${t.id}" ${t.id === d.team ? 'selected' : ''}>${t.short}</option>`).join('')}</select></td>
-      <td><input class="cell-input wide strong" value="${escapeHtml(d.name)}" data-eq-idx="${i}" data-key="name" placeholder="VD: Hệ thống Hóa sinh DxC 700 AU" /></td>
+      <td><input class="cell-input wide strong dev-name" value="${escapeHtml(d.name)}" title="${escapeHtml(d.name)}" data-eq-idx="${i}" data-key="name" placeholder="Tên máy" /></td>
       <td class="tc"><select class="${selectToneClass('ttb', d.ttb)}" data-eq-idx="${i}" data-key="ttb">${optList(DEV_STATUS, d.ttb)}</select></td>
       <td class="tc">${numInput(d.qcLuot, `data-eq-idx="${i}" data-key="qcLuot"`, 'xs')}</td>
       <td class="tc">${numInput(d.viPham, `data-eq-idx="${i}" data-key="viPham"`, 'xs pos')}</td>
       <td><input class="cell-input wide" value="${escapeHtml(d.moTa)}" data-eq-idx="${i}" data-key="moTa" placeholder="VD: AST 1-3s level 1" /></td>
-      <td><input class="cell-input md" list="dl-nhan-dinh" value="${escapeHtml(d.nhanDinh)}" data-eq-idx="${i}" data-key="nhanDinh" placeholder="Nhận định" /></td>
+      <td><input class="cell-input wide" value="${escapeHtml(d.nhanDinh)}" data-eq-idx="${i}" data-key="nhanDinh" placeholder="Ghi nhận định (VD: Lỗi ngẫu nhiên)" /></td>
       <td class="tc"><button class="icon-btn danger" data-eq-del="${i}" title="Xóa dòng">✕</button></td>
     </tr>`;
-  }).join('') + `<datalist id="dl-nhan-dinh">${QC_NHAN_DINH.map(x => `<option value="${x}">`).join('')}</datalist>`;
+  }).join('');
   recalcQC();
 }
 
