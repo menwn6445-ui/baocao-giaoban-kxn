@@ -3,6 +3,8 @@
 Website nhập liệu, trình chiếu và lưu hồ sơ **báo cáo giao ban hàng ngày** theo biểu mẫu
 **BM02.QTQL.KXN.01 (v2.0)** – ban hành 20/12/2026 – hồ sơ chất lượng ISO 15189:2022.
 
+**Link chính thức cho Khoa: https://giaobankxnbvn.netlify.app/** (dự phòng: https://menwn6445-ui.github.io/baocao-giaoban-kxn/)
+
 Website tĩnh (HTML/CSS/JS thuần), không cần máy chủ hay cài đặt: mở `index.html` hoặc đăng lên GitHub Pages là chạy được.
 
 ## Tính năng
