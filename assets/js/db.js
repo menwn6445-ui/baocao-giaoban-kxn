@@ -58,9 +58,20 @@ const isDirty = date => (dirtyTabs[date] || []).length > 0;
 const anyDirty = () => Object.keys(dirtyTabs).some(isDirty);
 
 async function dbGet(params) {
-  const q = new URLSearchParams({ ...params, key: appConfig.dbKey || '' });
-  const res = await fetch(`${dbUrl()}?${q}`, { redirect: 'follow' });
-  const json = await res.json();
+  const get = async key => {
+    const q = new URLSearchParams({ ...params, key });
+    const res = await fetch(`${dbUrl()}?${q}`, { redirect: 'follow' });
+    return res.json();
+  };
+  let json = await get(dbKey());
+  /* Chưa nhập mã riêng → thử lần lượt các mã mặc định của Khoa */
+  if (!json.ok && /mã truy cập/i.test(json.error || '') && !appConfig.dbKey) {
+    for (const k of sharedKeys()) {
+      if (k === dbKey()) continue;
+      const j = await get(k);
+      if (j.ok || !/mã truy cập/i.test(j.error || '')) { appConfig._autoKey = k; saveConfig(); json = j; break; }
+    }
+  }
   if (!json.ok) throw new Error(json.error || 'Lỗi CSDL');
   return json;
 }
@@ -68,7 +79,7 @@ async function dbPost(body) {
   const res = await fetch(dbUrl(), {
     method: 'POST', redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ ...body, key: appConfig.dbKey || '' })
+    body: JSON.stringify({ ...body, key: dbKey() })
   });
   const json = await res.json();
   if (!json.ok) throw Object.assign(new Error(json.error || 'Lỗi CSDL'), { locked: json.locked, lock: json.lock });
@@ -122,7 +133,7 @@ window.addEventListener('pagehide', () => {
     if (!rep) return;
     const tabs = {};
     dirtyTabs[d].forEach(t => { tabs[t] = rep[t]; });
-    navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: appConfig.dbKey || '', ngay: d, tabs, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
+    navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: dbKey(), ngay: d, tabs, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
   });
 });
 
@@ -248,7 +259,7 @@ async function syncAround(date = currentDate, opts = {}) {
 /* Lý do lỗi CSDL dễ hiểu cho người dùng (hiện trên ô trạng thái, bấm vào để mở Cài đặt CSDL) */
 function dbErrorText(err) {
   const m = String(err && err.message || '');
-  if (!appConfig.dbKey) return '⚠ Chưa nhập mã truy cập – bấm để cài đặt';
+  if (!dbKey()) return '⚠ Chưa nhập mã truy cập – bấm để cài đặt';
   if (/mã truy cập/i.test(m)) return '⚠ Sai mã truy cập – bấm để sửa';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return '⚠ Không kết nối được CSDL (mạng / quyền Web App)';
   if (/JSON|Unexpected token/i.test(m)) return '⚠ CSDL trả lỗi – kiểm tra lại triển khai Apps Script';
@@ -275,7 +286,7 @@ async function verifyAdminPass(pass) {
     const json = await dbGet({ action: 'ping', adminKey: pass });
     return Boolean(json.admin);
   }
-  return (await sha256Hex(pass)) === SETTINGS_PASS_SHA256;
+  return false;  // chưa kết nối CSDL → không xác thực được Admin
 }
 
 /* Xóa hẳn các ngày (CSDL + máy này). Trả về { ok:[], fail:[{d,msg}] } */

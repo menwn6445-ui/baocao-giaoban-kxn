@@ -218,6 +218,16 @@ function createEmptyDayReport(dateStr) {
   };
 }
 
+/* Số mẫu tự cộng theo mã BN (SID): mỗi dòng = 1 mẫu; các dòng cùng SID cộng lại */
+const sidKey = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+function extRecount(rows) {
+  const cnt = {};
+  rows.forEach(r => { const k = sidKey(r.sid); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+  rows.forEach(r => { const k = sidKey(r.sid); r.soMau = k ? cnt[k] : 1; });
+  return rows;
+}
+const extPatients = rows => { const k = rows.map(r => sidKey(r.sid)); return new Set(k.filter(Boolean)).size + k.filter(x => !x).length; };
+
 /* Mẫu ngoại viện: bản cũ ghi 'SID / Tên BN' chung 1 ô → tách SID, Họ tên */
 function normExt(r) {
   const n = { ...emptyExtRow(), ...r };
@@ -246,7 +256,7 @@ function normalizeReport(rep, dateStr) {
   out.tab2 = {
     ...base.tab2, ...t2,
     reasons: arr(t2.reasons, base.tab2.reasons),
-    nhanNgoai: arr(t2.nhanNgoai, []).map(normExt), guiNgoai: arr(t2.guiNgoai, []).map(normExt)
+    nhanNgoai: extRecount(arr(t2.nhanNgoai, []).map(normExt)), guiNgoai: extRecount(arr(t2.guiNgoai, []).map(normExt))
   };
 
   const t3 = obj(rep.tab3);
@@ -408,6 +418,16 @@ function loadAppState() {
     if (savedCfg) appConfig = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
     if (appConfig.lowBlood === 2 && !appConfig._v3) appConfig.lowBlood = DEFAULT_CONFIG.lowBlood;
     appConfig._v3 = true;
+    /* Đổi URL CSDL chung trong config.js → bỏ URL / mã cũ trên máy, giữ nguyên dữ liệu trên máy */
+    const shared = typeof SHARED_CONFIG !== 'undefined' ? SHARED_CONFIG.DB_URL || '' : '';
+    if (shared && appConfig._sharedUrl !== shared) {
+      if (appConfig._sharedUrl !== undefined || appConfig.gsheetUrl) {
+        localStorage.removeItem('kxn_hnh_giaoban_v3_synced');
+        localStorage.removeItem('kxn_hnh_giaoban_v3_locks');
+      }
+      Object.assign(appConfig, { gsheetUrl: '', dbKey: '', _autoKey: '', _dbOk: false, _isAdmin: false, _sharedUrl: shared });
+      localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appConfig));
+    }
     const savedDB = localStorage.getItem(STORAGE_KEY_DB);
     if (savedDB) {
       reportsDB = JSON.parse(savedDB) || {};
@@ -426,6 +446,9 @@ function loadAppState() {
 }
 
 /* URL CSDL dùng chung: cài đặt trên máy này, nếu không có thì lấy từ config.js */
+/* Mã truy cập đang dùng: mã nhập tay ở Cài đặt > mã mặc định đã dò đúng > mã mặc định đầu tiên */
+const sharedKeys = () => (typeof SHARED_CONFIG !== 'undefined' && Array.isArray(SHARED_CONFIG.DB_KEYS) ? SHARED_CONFIG.DB_KEYS : []);
+function dbKey() { return (appConfig.dbKey || appConfig._autoKey || sharedKeys()[0] || '').trim(); }
 function dbUrl() {
   return (appConfig.gsheetUrl || (typeof SHARED_CONFIG !== 'undefined' ? SHARED_CONFIG.DB_URL : '') || '').trim();
 }
@@ -496,8 +519,8 @@ function computeMetrics(rep) {
   const errMismatch = errTotal !== reasonSum;
 
   /* II.2 ngoại viện */
-  const sumSamples = rows => rows.reduce((s, r) => s + num(r.soMau), 0);
-  const extIn = sumSamples(t2.nhanNgoai), extOut = sumSamples(t2.guiNgoai);
+  const extIn = t2.nhanNgoai.length, extOut = t2.guiNgoai.length;   // mỗi dòng = 1 mẫu
+  const extInBN = extPatients(t2.nhanNgoai), extOutBN = extPatients(t2.guiNgoai);
   const extPending = [...t2.nhanNgoai.map(r => ({ ...r, dir: 'Nhận' })), ...t2.guiNgoai.map(r => ({ ...r, dir: 'Gửi' }))]
     .filter(r => r.traKQ !== 'Đã trả' && (hasText(r.sid) || hasText(r.ten) || hasText(r.chiDinh)));
 
@@ -530,7 +553,7 @@ function computeMetrics(rep) {
   return {
     full, teamTotals, sumHC, sumTT, grandTotal,
     tongNhan, errTotal, reasonSum, errRate, errMismatch,
-    extIn, extOut, extPending,
+    extIn, extOut, extInBN, extOutBN, extPending,
     devices, devIssues, qcLuot, qcViPham,
     byProduct, volTotals, totalTui, totalMl, lowBlood,
     dichPos, dichTested,

@@ -22,7 +22,7 @@ function renderISOForm() {
   const extTable = (rows, emptyText) => `
     <table class="iso-table sm">
       <thead><tr><th style="width:6%">STT</th><th style="width:14%">Đơn vị</th><th style="width:7%">Số mẫu</th><th style="width:18%">SID – Họ tên BN</th><th style="width:13%">Chẩn đoán</th><th style="width:11%">Khoa</th><th>Chỉ định</th><th style="width:16%">Trả KQ – Người trả – Qua</th></tr></thead>
-      <tbody>${rows.length ? rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${v(r.donVi)}</td><td class="c">${num(r.soMau)}</td><td>${v(r.sid)}${hasText(r.ten) ? ' – ' + e(r.ten) : ''}</td><td>${v(r.chanDoan)}</td><td>${v(r.khoa)}</td><td>${v(r.chiDinh)}</td>
+      <tbody>${rows.length ? rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${v(r.donVi)}</td><td class="c">${sidKey(r.sid) && rows.slice(0, i).some(x => sidKey(x.sid) === sidKey(r.sid)) ? '〃' : num(r.soMau)}</td><td>${v(r.sid)}${hasText(r.ten) ? ' – ' + e(r.ten) : ''}</td><td>${v(r.chanDoan)}</td><td>${v(r.khoa)}</td><td>${v(r.chiDinh)}</td>
         <td>${e(r.traKQ)}${hasText(r.nguoiTra) ? ' – ' + e(r.nguoiTra) : ''}${hasText(r.kenh) ? ' – ' + e(r.kenh) : ''}</td></tr>`).join('')
         : `<tr><td colspan="8" class="c i">${emptyText}</td></tr>`}</tbody>
     </table>`;
@@ -95,9 +95,9 @@ function renderISOForm() {
 
     <div class="iso-section">
       <div class="iso-h">II. Mẫu ngoại viện</div>
-      <div class="iso-keep"><p class="iso-sub">1. Nhận mẫu về <span style="font-weight:400"> (${m.extIn} mẫu)</span></p>
+      <div class="iso-keep"><p class="iso-sub">1. Nhận mẫu về <span style="font-weight:400"> (${m.extIn} mẫu / ${m.extInBN} bệnh nhân)</span></p>
       ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu về.')}</div>
-      <div class="iso-keep"><p class="iso-sub">2. Gửi mẫu đi <span style="font-weight:400"> (${m.extOut} mẫu)</span></p>
+      <div class="iso-keep"><p class="iso-sub">2. Gửi mẫu đi <span style="font-weight:400"> (${m.extOut} mẫu / ${m.extOutBN} bệnh nhân)</span></p>
       ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu đi.')}</div>
     </div>
 

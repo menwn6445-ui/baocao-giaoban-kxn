@@ -3,7 +3,7 @@
    ========================================================================= */
 /* Khóa trang Cài đặt bằng mật khẩu quản trị (chỉ lưu mã băm SHA-256, mở khóa đến khi đóng trình duyệt) */
 const SETTINGS_PASS_SHA256 = 'd8644245b8594901a02cd6b723a1a343997386bb3c98ab3c2f33c464f2f372d9';
-const settingsUnlocked = () => sessionStorage.getItem('kxn_settings_unlocked') === SETTINGS_PASS_SHA256;
+const settingsUnlocked = () => true;  // Cài đặt mở cho mọi máy; chỉ thao tác xóa cần mật khẩu Admin
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -60,9 +60,9 @@ function initSettings() {
     if (r.fail.length) showToast(`❌ Không xóa được: ${r.fail[0].msg}`);
     else showToast(`🗑 Đã xóa báo cáo ngày ${formatDateVN(currentDate)}`);
   });
-  document.getElementById('btn-clear-all').addEventListener('click', () => {
-    if (!confirm('Xóa toàn bộ dữ liệu báo cáo lưu trên MÁY NÀY (không xóa CSDL dùng chung)? Dữ liệu chưa bấm Lưu sẽ mất.')) return;
-    if (prompt('Gõ XOA để xác nhận') !== 'XOA') return;
+  document.getElementById('btn-clear-all').addEventListener('click', async () => {
+    const ans = await askAdminPass('Xóa dữ liệu trên máy này', 'Xóa toàn bộ dữ liệu báo cáo lưu trên <b>máy này</b> (không xóa CSDL dùng chung). Thay đổi chưa lưu lên CSDL sẽ mất. Nhập mật khẩu Admin để xác nhận.');
+    if (!ans) return;
     reportsDB = {};
     dirtyTabs = {}; persistDirty();
     loadedMonths.clear();
@@ -83,7 +83,7 @@ function renderSettingsView() {
   document.getElementById('cfg-db-key').value = appConfig.dbKey || '';
   document.getElementById('cfg-db-admin').value = appConfig.dbAdminKey || '';
   document.getElementById('db-url-note').textContent = SHARED_CONFIG.DB_URL
-    ? 'Website đã cấu hình sẵn URL CSDL chung (config.js) – để trống ô URL để dùng URL này; chỉ cần nhập Mã truy cập.'
+    ? 'Website đã cấu hình sẵn URL CSDL chung (để trống ô URL). Mỗi máy nhập Mã truy cập của Khoa 1 lần. Chỉ thao tác xóa cần mật khẩu Admin.'
     : 'Chưa cấu hình URL chung trong config.js – nhập URL trên từng máy hoặc làm bước 5 của hướng dẫn.';
   document.getElementById('site-url').textContent = location.origin + location.pathname;
   setDBBadge(dbUrl() ? (appConfig._dbOk ? 'ok' : 'cfg') : 'none');

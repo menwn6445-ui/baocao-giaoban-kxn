@@ -52,7 +52,11 @@ function initEntry() {
       const el = e.target;
       if (el.dataset.ext === undefined) return;
       const row = getCurrentReport().tab2[list][Number(el.dataset.ext)];
-      row[el.dataset.key] = el.dataset.key === 'soMau' ? num(el.value) : el.value;
+      row[el.dataset.key] = el.value;
+      if (el.dataset.key === 'sid') {
+        extRecount(getCurrentReport().tab2[list]);
+        getCurrentReport().tab2[list].forEach((r, k) => { const c = body.querySelector(`[data-somau="${k}"]`); if (c) c.textContent = r.soMau; });
+      }
       if (el.tagName === 'SELECT') el.className = extSelectClass(el.dataset.key, el.value);
       recalcEntrySummaries();
       persistDB('tab2');
@@ -63,6 +67,7 @@ function initEntry() {
       const b = e.target.closest('[data-ext-del]');
       if (!b || !confirm('Xóa dòng mẫu ngoại viện này?')) return;
       getCurrentReport().tab2[list].splice(Number(b.dataset.extDel), 1);
+      extRecount(getCurrentReport().tab2[list]);
       renderExtTables();
       persistDB('tab2');
     });
@@ -70,6 +75,7 @@ function initEntry() {
       const b = e.target.closest('[data-add-unit]');
       if (!b) return;
       getCurrentReport().tab2[list].push(emptyExtRow(b.dataset.addUnit));
+      extRecount(getCurrentReport().tab2[list]);
       renderExtTables();
       persistDB('tab2');
       const ins = body.querySelectorAll('input[data-key=sid]');
@@ -335,14 +341,14 @@ function extSelectClass(key, val) {
 }
 function renderExtTables() {
   const t2 = getCurrentReport().tab2;
-  const head = `<tr><th>STT</th><th class="tl">Đơn vị</th><th>Số mẫu</th><th class="tl">SID</th><th class="tl">Họ tên BN</th><th class="tl">Chẩn đoán</th><th class="tl">Khoa</th><th class="tl">Chỉ định</th><th>Trả KQ</th><th class="tl">Người trả</th><th>Qua</th><th></th></tr>`;
+  const head = `<tr><th>STT</th><th class="tl">Đơn vị</th><th title="Tự cộng theo mã bệnh nhân (SID)">Số mẫu<br/><small>(theo SID)</small></th><th class="tl">SID</th><th class="tl">Họ tên BN</th><th class="tl">Chẩn đoán</th><th class="tl">Khoa</th><th class="tl">Chỉ định</th><th>Trả KQ</th><th class="tl">Người trả</th><th>Qua</th><th></th></tr>`;
   document.getElementById('ext-head-in').innerHTML = head;
   document.getElementById('ext-head-out').innerHTML = head;
   const body = (list, units, dlId) => t2[list].map((r, i) => `
     <tr>
       <td class="tc muted">${i + 1}</td>
       <td><input class="cell-input wide" list="${dlId}" value="${escapeHtml(r.donVi)}" data-ext="${i}" data-key="donVi" placeholder="Đơn vị" /></td>
-      <td class="tc">${numInput(r.soMau, `data-ext="${i}" data-key="soMau"`, 'xs')}</td>
+      <td class="tc"><b class="somau" data-somau="${i}" title="Tự cộng theo SID: số dòng cùng mã bệnh nhân">${num(r.soMau) || 1}</b></td>
       <td><input class="cell-input sm" value="${escapeHtml(r.sid)}" data-ext="${i}" data-key="sid" placeholder="SID" /></td>
       <td><input class="cell-input md" value="${escapeHtml(r.ten)}" data-ext="${i}" data-key="ten" placeholder="Họ tên" /></td>
       <td><input class="cell-input md" value="${escapeHtml(r.chanDoan)}" data-ext="${i}" data-key="chanDoan" placeholder="Chẩn đoán" /></td>
@@ -365,8 +371,8 @@ function renderExtTables() {
 function recalcEntrySummaries() {
   const rep = getCurrentReport();
   const m = computeMetrics(rep);
-  document.getElementById('ext-in-badge').textContent = `${m.extIn} mẫu`;
-  document.getElementById('ext-out-badge').textContent = `${m.extOut} mẫu`;
+  document.getElementById('ext-in-badge').textContent = `${m.extIn} mẫu · ${m.extInBN} BN`;
+  document.getElementById('ext-out-badge').textContent = `${m.extOut} mẫu · ${m.extOutBN} BN`;
 }
 
 /* ---------- III. Thiết bị ---------- */
