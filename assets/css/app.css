@@ -675,3 +675,11 @@ body.slides-on { overflow: hidden; }
 #month-table td, #month-table th { padding-left: 6px; padding-right: 6px; }
 #month-table td:nth-child(2) { min-width: 120px; font-size: 13px; }
 #view-settings .hint { white-space: normal; display: block; line-height: 1.5; }
+
+/* Khóa cài đặt */
+.lock-card { max-width: 460px; margin: 40px auto; text-align: center; }
+.lock-card .lock-icon { font-size: 40px; }
+.lock-card h2 { margin: 6px 0; }
+.lock-form { justify-content: center; margin-top: 14px; }
+.lock-form .input { max-width: 220px; text-align: center; letter-spacing: 2px; }
+[hidden] { display: none !important; }

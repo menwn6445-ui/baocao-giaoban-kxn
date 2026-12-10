@@ -53,7 +53,7 @@ Chọn **một** trong hai cách:
 
 1. Mở website bằng Chrome hoặc Edge.
    - Nên tạo lối tắt trên màn hình: Chrome › ⋮ › *Truyền, lưu và chia sẻ › Tạo lối tắt*.
-2. Vào **⚙️ Cài đặt CSDL**, nhập **Mã truy cập**, bấm **Lưu & kiểm tra kết nối**.
+2. Vào **⚙️ Cài đặt CSDL**, nhập **mật khẩu quản trị** để mở khóa, nhập **Mã truy cập**, bấm **Lưu & kiểm tra kết nối**.
 3. Thấy **“● Đã kết nối CSDL chung”** là xong.
 
 Nếu trước đây đã nhập số liệu thật trên một máy (chưa có CSDL): tại máy đó bấm **⬆ Đẩy toàn bộ dữ liệu máy này lên CSDL**. Dữ liệu mẫu không bị đẩy lên.

@@ -1,7 +1,32 @@
 /* =========================================================================
    VIEW: CÀI ĐẶT CSDL DÙNG CHUNG, SAO LƯU / KHÔI PHỤC
    ========================================================================= */
+/* Khóa trang Cài đặt bằng mật khẩu quản trị (chỉ lưu mã băm SHA-256, mở khóa đến khi đóng trình duyệt) */
+const SETTINGS_PASS_SHA256 = 'd8644245b8594901a02cd6b723a1a343997386bb3c98ab3c2f33c464f2f372d9';
+const settingsUnlocked = () => sessionStorage.getItem('kxn_settings_unlocked') === SETTINGS_PASS_SHA256;
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 function initSettings() {
+  document.getElementById('settings-lock-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const inp = document.getElementById('settings-pass');
+    if (await sha256Hex(inp.value.trim()) === SETTINGS_PASS_SHA256) {
+      sessionStorage.setItem('kxn_settings_unlocked', SETTINGS_PASS_SHA256);
+      inp.value = '';
+      document.getElementById('settings-lock-msg').textContent = '';
+      renderSettingsView();
+    } else {
+      document.getElementById('settings-lock-msg').textContent = 'Sai mật khẩu';
+      inp.select();
+    }
+  });
+  document.getElementById('btn-settings-lock').addEventListener('click', () => {
+    sessionStorage.removeItem('kxn_settings_unlocked');
+    renderSettingsView();
+  });
   document.getElementById('btn-save-url').addEventListener('click', saveSettings);
   document.getElementById('btn-pull-sheet').addEventListener('click', async () => {
     if (!dbUrl()) { showToast('⚠️ Chưa nhập URL Web App của CSDL'); return; }
@@ -53,6 +78,10 @@ function initSettings() {
 }
 
 function renderSettingsView() {
+  const open = settingsUnlocked();
+  document.getElementById('settings-lock').hidden = open;
+  document.getElementById('settings-body').hidden = !open;
+  if (!open) { setTimeout(() => document.getElementById('settings-pass').focus(), 50); return; }
   document.getElementById('cfg-gsheet-url').value = appConfig.gsheetUrl || '';
   document.getElementById('cfg-gsheet-url').placeholder = SHARED_CONFIG.DB_URL || 'https://script.google.com/macros/s/AKfycb.../exec';
   document.getElementById('cfg-db-key').value = appConfig.dbKey || '';
