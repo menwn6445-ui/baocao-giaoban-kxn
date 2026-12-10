@@ -6,5 +6,5 @@
    ở mục Cài đặt CSDL.
    ========================================================================= */
 const SHARED_CONFIG = {
-  DB_URL: ''
+  DB_URL: 'https://script.google.com/macros/s/AKfycbx8QDle-VDaMInme2r6GYipciERtmuEwZW03kCTnpXm0RINBkXS5IhiGACUD5qur7HZ/exec'
 };
