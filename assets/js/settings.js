@@ -10,6 +10,7 @@ async function sha256Hex(text) {
 }
 
 function initSettings() {
+  initDichCfg();
   document.getElementById('settings-lock-form').addEventListener('submit', async e => {
     e.preventDefault();
     const inp = document.getElementById('settings-pass');
@@ -73,6 +74,76 @@ function initSettings() {
   });
 }
 
+/* ---------- Mùa dịch theo giai đoạn (Admin) ---------- */
+let dichDraft = null;   // bản đang sửa trên trang Cài đặt
+function initDichCfg() {
+  const card = document.getElementById('dich-cfg-card');
+  card.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.pAgent !== undefined) {
+      const p = dichDraft.periods[Number(el.dataset.p)];
+      const set = new Set(p.agents);
+      el.checked ? set.add(el.dataset.pAgent) : set.delete(el.dataset.pAgent);
+      p.agents = dichDraft.agents.filter(a => set.has(a));
+    } else if (el.dataset.pKey) {
+      dichDraft.periods[Number(el.dataset.p)][el.dataset.pKey] = el.value;
+    } else return;
+    markDichDraft();
+  });
+  card.addEventListener('click', e => {
+    const del = e.target.closest('[data-p-del]');
+    if (del) { dichDraft.periods.splice(Number(del.dataset.pDel), 1); renderDichCfg(); markDichDraft(); return; }
+    const da = e.target.closest('[data-agent-del]');
+    if (da) {
+      const a = da.dataset.agentDel;
+      dichDraft.agents = dichDraft.agents.filter(x => x !== a);
+      dichDraft.periods.forEach(p => { p.agents = p.agents.filter(x => x !== a); });
+      renderDichCfg(); markDichDraft();
+    }
+  });
+  const addAgent = () => {
+    const inp = document.getElementById('dich-agent-new');
+    const v = inp.value.trim();
+    if (v && !dichDraft.agents.includes(v)) { dichDraft.agents.push(v); renderDichCfg(); markDichDraft(); }
+    inp.value = '';
+  };
+  document.getElementById('dich-agent-add').addEventListener('click', addAgent);
+  document.getElementById('dich-agent-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addAgent(); } });
+  document.getElementById('dich-period-add').addEventListener('click', () => {
+    const ym = currentDate.slice(0, 7);
+    dichDraft.periods.push({ from: ym, to: ym, agents: ['Cúm A'] });
+    renderDichCfg(); markDichDraft();
+  });
+  document.getElementById('dich-cfg-save').addEventListener('click', async () => {
+    const bad = dichDraft.periods.find(p => !p.from || (p.to && p.to < p.from) || !p.agents.length);
+    if (bad) { showToast('⚠ Mỗi giai đoạn cần Từ tháng ≤ Đến tháng và ít nhất 1 tác nhân'); return; }
+    if (!dbUrl()) { showToast('⚠ Chưa kết nối CSDL chung'); return; }
+    const ans = await askAdminPass('Lưu cấu hình mùa dịch', 'Cấu hình áp dụng cho <b>mọi máy</b>. Nhập người thực hiện và mật khẩu Admin CSDL.', '💾 Lưu cấu hình');
+    if (!ans) return;
+    try {
+      await dbSaveDichCfg(JSON.parse(JSON.stringify(dichDraft)), ans.pass, ans.nguoi);
+      dichDraft = null;
+      renderDichCfg();
+      showToast('✅ Đã lưu cấu hình mùa dịch cho mọi máy');
+    } catch (err) { showToast(`❌ Không lưu được: ${err.message}`); }
+  });
+}
+function markDichDraft() { document.getElementById('dich-cfg-msg').textContent = '● Có thay đổi chưa lưu'; }
+function renderDichCfg() {
+  if (!dichDraft) { dichDraft = JSON.parse(JSON.stringify(dichCfg())); document.getElementById('dich-cfg-msg').textContent = ''; }
+  const ag = dichDraft.agents;
+  document.getElementById('dich-agent-list').innerHTML = ag.map(a => `<span class="chip-agent">${escapeHtml(a)}<button data-agent-del="${escapeHtml(a)}" title="Bỏ khỏi danh sách">×</button></span>`).join('');
+  const t = document.getElementById('dich-period-table');
+  t.innerHTML = `<thead><tr><th>Từ tháng</th><th>Đến tháng</th>${ag.map(a => `<th>${escapeHtml(a)}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${dichDraft.periods.map((p, i) => `<tr>
+      <td><input type="month" class="input" value="${escapeHtml(p.from || '')}" data-p="${i}" data-p-key="from" /></td>
+      <td><input type="month" class="input" value="${escapeHtml(p.to || '')}" data-p="${i}" data-p-key="to" /></td>
+      ${ag.map(a => `<td class="tc"><input type="checkbox" data-p="${i}" data-p-agent="${escapeHtml(a)}" ${p.agents.includes(a) ? 'checked' : ''} /></td>`).join('')}
+      <td class="tc"><button class="icon-btn danger" data-p-del="${i}" title="Xóa giai đoạn">✕</button></td></tr>`).join('')
+      || `<tr><td colspan="${ag.length + 3}" class="empty">Chưa có giai đoạn – mặc định chỉ có Cúm A. Bấm “+ Thêm giai đoạn”.</td></tr>`}</tbody>`;
+  document.getElementById('dich-cfg-today').textContent = `Ngày ${formatDateVN(currentDate)}: ${dichDefaultsFor(currentDate).join(', ')}`;
+}
+
 function renderSettingsView() {
   const open = settingsUnlocked();
   document.getElementById('settings-lock').hidden = open;
@@ -83,8 +154,9 @@ function renderSettingsView() {
   document.getElementById('cfg-db-key').value = appConfig.dbKey || '';
   document.getElementById('cfg-db-admin').value = appConfig.dbAdminKey || '';
   document.getElementById('db-url-note').textContent = SHARED_CONFIG.DB_URL
-    ? 'Website đã cấu hình sẵn URL CSDL chung (để trống ô URL). Mỗi máy nhập Mã truy cập của Khoa 1 lần. Chỉ thao tác xóa cần mật khẩu Admin.'
+    ? 'Website đã cấu hình sẵn URL và Mã truy cập CSDL chung của Khoa – mọi máy mở link là dùng được, để trống 2 ô này. Chỉ thao tác xóa / cấu hình cần mật khẩu Admin.'
     : 'Chưa cấu hình URL chung trong config.js – nhập URL trên từng máy hoặc làm bước 5 của hướng dẫn.';
+  renderDichCfg();
   document.getElementById('site-url').textContent = location.origin + location.pathname;
   setDBBadge(dbUrl() ? (appConfig._dbOk ? 'ok' : 'cfg') : 'none');
 

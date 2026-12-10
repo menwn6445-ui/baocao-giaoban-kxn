@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.2)</title>
+  <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.0)</title>
   <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu, in biểu mẫu ISO 15189:2022, trình chiếu, dữ liệu dùng chung nhiều máy." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +22,7 @@
           <div>
             <div class="brand-row">
               <h1>BỆNH VIỆN NHI HÀ NỘI – KHOA XÉT NGHIỆM</h1>
-              <span class="form-badge">BM02.QTQL.KXN.01 (v2.2)</span>
+              <span class="form-badge">BM02.QTQL.KXN.01 (v2.0)</span>
             </div>
             <p class="brand-sub">Hệ thống Báo cáo Giao ban • Lưu hồ sơ ISO 15189:2022 • Trình chiếu</p>
           </div>
@@ -271,7 +271,7 @@
           </div>
           <div class="grid grid-2">
             <label class="field"><span>URL Web App (Google Apps Script)</span><input type="url" id="cfg-gsheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" /></label>
-            <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" placeholder="Mã truy cập của Khoa" autocomplete="off" /></label>
+            <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" placeholder="Để trống = dùng mã mặc định của Khoa" autocomplete="off" /></label>
             <label class="field"><span>Mã Admin CSDL <small class="muted">(chỉ máy của người được quyền khóa ngày – để trống nếu không)</small></span><input type="password" id="cfg-db-admin" placeholder="MA_ADMIN trong Apps Script" autocomplete="off" /></label>
           </div>
           <p class="muted small" id="db-url-note"></p>
@@ -279,6 +279,20 @@
             <button class="btn btn-primary" id="btn-save-url">Lưu &amp; kiểm tra kết nối</button>
             <button class="btn btn-ghost" id="btn-pull-sheet">↻ Tải lại dữ liệu từ CSDL</button>
             <button class="btn btn-ghost" id="btn-push-all">⬆ Đẩy toàn bộ dữ liệu máy này lên CSDL</button>
+          </div>
+        </div>
+
+        <div class="card" id="dich-cfg-card">
+          <div class="card-head"><div><h2>Mùa dịch theo giai đoạn (Admin)</h2><p>Admin tick chọn tác nhân cho từng giai đoạn (theo tháng). Báo cáo các ngày trong giai đoạn sẽ hiển thị mặc định các tác nhân đó ở mục <b>IV.1 Mùa dịch</b>. Ngày đã nhập số mùa dịch giữ nguyên.</p></div>
+            <span class="badge" id="dich-cfg-today"></span></div>
+          <div class="dich-agents"><b>Danh sách tác nhân:</b> <span id="dich-agent-list"></span>
+            <input class="input" id="dich-agent-new" placeholder="Thêm tác nhân…" style="max-width:200px" />
+            <button class="btn btn-ghost btn-sm" id="dich-agent-add">+ Thêm</button></div>
+          <div class="table-wrap"><table class="table table-compact" id="dich-period-table"></table></div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="dich-period-add">+ Thêm giai đoạn</button>
+            <button class="btn btn-primary btn-sm" id="dich-cfg-save">💾 Lưu cấu hình (cần mật khẩu Admin)</button>
+            <span class="muted small" id="dich-cfg-msg"></span>
           </div>
         </div>
 

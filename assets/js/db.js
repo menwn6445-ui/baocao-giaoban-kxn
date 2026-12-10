@@ -232,6 +232,7 @@ async function fetchMonths(months, { force = false, quiet = true } = {}) {
     setSaveStatus('Đang tải từ CSDL…');
     const json = await dbGet({ action: 'range', from, to });
     todo.forEach(ym => loadedMonths.add(ym));
+    if (json.cfg && typeof json.cfg === 'object') setDichCfg(json.cfg.dich);
     const newly = applyLocks(from, to, json.locks);
     const changed = mergeRange(from, to, json.reports || {}) || newly.length > 0;
     if (newly.includes(currentDate) && currentView === 'entry') showToast(`🔒 Ngày ${formatDateVN(currentDate)} vừa được Admin CSDL khóa – chỉ xem`);
@@ -273,6 +274,21 @@ async function dbPing() {
   return json.sheet;
 }
 
+/* Cấu hình mùa dịch dùng chung: nhận từ CSDL → áp cho các ngày chưa nhập số mùa dịch */
+function setDichCfg(c) {
+  if (!c || typeof c !== 'object') return;
+  if (JSON.stringify(c) === JSON.stringify(appConfig.dichCfg || null)) return;
+  appConfig.dichCfg = c; saveConfig();
+  Object.keys(reportsDB).forEach(d => { if (!isDirty(d)) applyDichDefaults(reportsDB[d], d); });
+  localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
+  if (typeof currentView !== 'undefined' && ['entry', 'iso', 'settings'].includes(currentView)) renderCurrentView();
+}
+async function dbSaveDichCfg(cfg, adminKey, nguoi) {
+  const json = await dbPost({ ngay: todayISO(), action: 'setcfg', adminKey, nguoi, cfg: { dich: cfg } });
+  setDichCfg(cfg);
+  return json;
+}
+
 /* Xóa 1 ngày trên CSDL – máy chủ kiểm tra mã Admin CSDL */
 async function dbDeleteDay(date, adminKey, nguoi = '') {
   if (!dbUrl()) return;
@@ -311,7 +327,7 @@ async function deleteDays(dates, pass, nguoi) {
 }
 
 /* Hộp thoại nhập người xóa + mật khẩu Admin. Trả về {nguoi, pass} hoặc null */
-function askAdminPass(title, message) {
+function askAdminPass(title, message, okLabel = '🗑 Xác nhận xóa') {
   return new Promise(resolve => {
     const back = document.createElement('div');
     back.className = 'modal-back';
@@ -321,7 +337,7 @@ function askAdminPass(title, message) {
       <input name="pass" type="password" placeholder="Mật khẩu Admin CSDL" required />
       <div class="modal-err"></div>
       <div class="modal-act"><button type="button" class="btn btn-ghost btn-sm" data-x>Hủy</button>
-        <button type="submit" class="btn btn-danger btn-sm">🗑 Xác nhận xóa</button></div></form>`;
+        <button type="submit" class="btn ${okLabel.startsWith('🗑') ? 'btn-danger' : 'btn-primary'} btn-sm">${okLabel}</button></div></form>`;
     document.body.appendChild(back);
     const f = back.querySelector('form');
     const err = back.querySelector('.modal-err');

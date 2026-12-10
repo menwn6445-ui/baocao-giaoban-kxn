@@ -9,7 +9,7 @@ function renderISOForm() {
   const e = escapeHtml;
   const v = (x, fallback = '') => e(hasText(x) ? x : fallback);
   const dots = '..............................';
-  const issue = appConfig.formIssueDate ? formatDateVN(appConfig.formIssueDate) : '...../...../20.....';
+  const issue = formatDateVN(appConfig.formIssueDate || FORM_ISSUE_DATE);
   const devOk = m.devIssues.length === 0;
   const bloodOk = m.lowBlood.length === 0;
 

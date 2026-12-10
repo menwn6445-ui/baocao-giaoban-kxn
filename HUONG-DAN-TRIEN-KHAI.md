@@ -91,6 +91,18 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
   - Việc chặn thực hiện **ngay trên máy chủ**, nên form đã mở từ trước khi khóa bấm Lưu cũng bị từ chối. Thay đổi chưa lưu của ngày đó sẽ không được ghi.
 - Danh sách ngày đã khóa nằm ở trang tính `KhoaNgay` trong Google Sheet.
 
+## Cấu hình sẵn cho mọi máy
+
+- `assets/js/config.js` có sẵn URL Web App và Mã truy cập của Khoa. Mọi máy chỉ cần mở link là nhập và lưu được dữ liệu, không cần vào Cài đặt.
+- Trong `Code.gs`: `MA_TRUY_CAP = '10102024'` (đã điền sẵn); tự sửa `MA_ADMIN` thành mật khẩu Admin (mật khẩu xóa dữ liệu, khóa ngày, lưu cấu hình mùa dịch). Không ghi mật khẩu Admin vào repo.
+- Lưu ý: repo công khai nên ai có link website đều đọc / ghi được CSDL (Khoa đã chấp nhận). Chỉ phát link trong nội bộ.
+
+## Mùa dịch theo giai đoạn (Admin)
+
+- Cài đặt CSDL › **Mùa dịch theo giai đoạn**: thêm giai đoạn (Từ tháng – Đến tháng), tick tác nhân (Cúm A, Cúm B, RSV, Rota…, thêm tác nhân khác được).
+- Bấm **Lưu cấu hình** và nhập mật khẩu Admin. Cấu hình lưu ở trang tính `CauHinh`, áp dụng cho mọi máy.
+- Ngày trong giai đoạn hiển thị mặc định các tác nhân đã chọn; ngày đã nhập số mùa dịch giữ nguyên. Ngoài các giai đoạn: chỉ Cúm A.
+
 ## Xóa dữ liệu ngày (Admin CSDL)
 
 - Vào **Xem lại các ngày**, tick ô ☐ đầu dòng các ngày cần xóa (ô đầu bảng = chọn cả tháng), bấm **🗑 Xóa các ngày đã chọn**.

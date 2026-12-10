@@ -12,7 +12,8 @@ const STORAGE_KEY_DB = 'kxn_hnh_giaoban_v3_db';
 const STORAGE_KEY_CFG = 'kxn_hnh_giaoban_v22_cfg';
 
 const FORM_CODE = 'BM02.QTQL.KXN.01';
-const FORM_VERSION = 'v2.2';
+const FORM_VERSION = 'v2.0';
+const FORM_ISSUE_DATE = '2026-12-20';   // ngày ban hành biểu mẫu
 const TAB_COUNT = 5;
 const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'];
 /* Các bước nhập trên giao diện: gộp I–II, III–IV */
@@ -76,6 +77,28 @@ const XN_24_LABEL = 'Trực 24h (06h–06h)';
 
 /* IV.1 – Mùa dịch: danh mục mặc định (sửa / thêm được trên form) */
 const DEFAULT_DICH = ['Cúm A'];
+/* Danh sách tác nhân để Admin tick chọn theo giai đoạn */
+const DICH_AGENT_LIST = ['Cúm A', 'Cúm B', 'RSV', 'Rota'];
+/* Cấu hình mùa dịch (tải từ CSDL chung): { agents: [...], periods: [{ from:'YYYY-MM', to:'YYYY-MM', agents:[...] }] } */
+function dichCfg() {
+  const c = appConfig.dichCfg && typeof appConfig.dichCfg === 'object' ? appConfig.dichCfg : {};
+  return { agents: Array.isArray(c.agents) && c.agents.length ? c.agents : DICH_AGENT_LIST.slice(), periods: Array.isArray(c.periods) ? c.periods : [] };
+}
+/* Tác nhân mặc định của 1 ngày: giai đoạn chứa tháng đó (giai đoạn thêm sau được ưu tiên) */
+function dichDefaultsFor(dateStr) {
+  const ym = String(dateStr || '').slice(0, 7);
+  const hit = dichCfg().periods.filter(p => p && p.from && p.from <= ym && (!p.to || ym <= p.to) && Array.isArray(p.agents) && p.agents.length).pop();
+  return hit ? hit.agents.slice() : DEFAULT_DICH.slice();
+}
+/* Mục mùa dịch chưa nhập số nào → hiển thị theo tác nhân mặc định của giai đoạn */
+function applyDichDefaults(rep, dateStr) {
+  const d = rep.tab4.dich;
+  if (d.some(x => num(x.duong) || num(x.am))) return false;
+  const want = dichDefaultsFor(dateStr);
+  if (d.length === want.length && d.every((x, i) => x.name === want[i])) return false;
+  rep.tab4.dich = want.map(name => ({ name, duong: 0, am: 0 }));
+  return true;
+}
 
 /* II.1 – Lý do mẫu lỗi mặc định */
 const DEFAULT_ERR_REASONS = ['Vỡ hồng cầu', 'Mẫu đông', 'Sai chống đông'];
@@ -213,7 +236,7 @@ function createEmptyDayReport(dateStr) {
       nhanNgoai: [], guiNgoai: []
     },
     tab3: { devices: defaultDevices(), haTang: '', blood: emptyBlood(), duTruMau: '', hoaChat: '' },
-    tab4: { dich: DEFAULT_DICH.map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
+    tab4: { dich: dichDefaultsFor(dateStr).map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
     tab5: []
   };
 }
@@ -289,6 +312,7 @@ function normalizeReport(rep, dateStr) {
 
   const t4 = obj(rep.tab4);
   out.tab4 = { ...base.tab4, ...t4, dich: arr(t4.dich, base.tab4.dich) };
+  applyDichDefaults(out, dateStr);
   delete out.tab4.xn;
   if (Array.isArray(t4.rows)) {
     out.tab4.rows = t4.rows.filter(r => r && TEAM_BY_ID[r.team]).map(r => ({ ...newXNRow(r.team), ...r, count: r.count !== false }));
@@ -468,6 +492,8 @@ function freshenReport(dateStr) {
   const rep = reportsDB[dateStr];
   if (rep && !reportHasData(rep) && !(typeof isDirty === 'function' && isDirty(dateStr))) {
     reportsDB[dateStr] = createEmptyDayReport(dateStr);
+  } else if (rep && !(typeof isDirty === 'function' && isDirty(dateStr))) {
+    applyDichDefaults(rep, dateStr);
   }
 }
 

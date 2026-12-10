@@ -20,7 +20,7 @@
  * nên nhiều máy nhập các mục khác nhau trong cùng ngày không ghi đè lẫn nhau.
  * Khi sửa code này, cần Triển khai → Quản lý triển khai → Chỉnh sửa → Phiên bản mới.
  */
-const MA_TRUY_CAP = 'doi-ma-nay';   // ← ĐỔI thành mã bí mật của Khoa (nhân viên nhập liệu)
+const MA_TRUY_CAP = '10102024';     // mã truy cập của Khoa (khớp DB_KEYS trong assets/js/config.js)
 const MA_ADMIN = 'doi-ma-admin';    // ← ĐỔI thành mã Admin CSDL (chỉ người được quyền KHÓA / MỞ KHÓA ngày báo cáo)
 const SHEET_NAME = 'DB_GiaoBan';
 const LOCK_SHEET = 'KhoaNgay';
@@ -60,6 +60,24 @@ function readLocks_() {
     if (DATE_RE.test(d)) out[d] = { at: values[i][1] instanceof Date ? values[i][1].toISOString() : String(values[i][1] || ''), by: String(values[i][2] || '') };
   }
   return out;
+}
+
+/* Cấu hình dùng chung (mùa dịch theo giai đoạn…) – trang tính CauHinh: Khoa | GiaTri_JSON | CapNhatLuc | NguoiSua */
+function getCfgSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('CauHinh');
+  if (!sh) { sh = ss.insertSheet('CauHinh'); sh.appendRow(['Khoa', 'GiaTri_JSON', 'CapNhatLuc', 'NguoiSua']); sh.setFrozenRows(1); }
+  return sh;
+}
+function readCfg_() {
+  const v = getCfgSheet_().getDataRange().getValues(), out = {};
+  for (let i = 1; i < v.length; i++) { try { out[String(v[i][0])] = JSON.parse(v[i][1]); } catch (err) { /* bỏ qua */ } }
+  return out;
+}
+function writeCfg_(key, val, nguoi) {
+  const sh = getCfgSheet_(), v = sh.getDataRange().getValues();
+  for (let i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === key) sh.deleteRow(i + 1);
+  sh.appendRow([key, JSON.stringify(val), new Date(), String(nguoi || 'Admin CSDL')]);
 }
 
 function isAdmin_(k) {
@@ -108,7 +126,7 @@ function doGet(e) {
   }
   const allLocks = readLocks_(), locks = {};
   Object.keys(allLocks).forEach(function (d) { if (d >= from && d <= to) locks[d] = allLocks[d]; });
-  return json_({ ok: true, from: from, to: to, reports: reports, updated: updated, locks: locks });
+  return json_({ ok: true, from: from, to: to, reports: reports, updated: updated, locks: locks, cfg: readCfg_() });
 }
 
 /**
@@ -123,6 +141,14 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     if (!checkKey_(body.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
     if (!DATE_RE.test(body.ngay || '')) return json_({ ok: false, error: 'Sai ngày' });
+
+    /* Lưu cấu hình dùng chung: chỉ Admin CSDL */
+    if (body.action === 'setcfg') {
+      if (!isAdmin_(body.adminKey)) return json_({ ok: false, error: 'Không có quyền Admin CSDL – sai mật khẩu Admin' });
+      const c = body.cfg || {};
+      Object.keys(c).forEach(function (k) { if (k === 'dich') writeCfg_(k, c[k], body.nguoi); });
+      return json_({ ok: true, cfg: readCfg_() });
+    }
 
     /* Khóa / mở khóa ngày: chỉ Admin CSDL */
     if (body.action === 'lock' || body.action === 'unlock') {
