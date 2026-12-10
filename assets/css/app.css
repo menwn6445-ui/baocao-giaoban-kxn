@@ -623,3 +623,32 @@ body.slides-on { overflow: hidden; }
 .hn-team p { font-size: 22px; line-height: 1.4; color: #1f2d3d; margin-top: 2px; }
 .iso-keep { page-break-inside: avoid; break-inside: avoid; }
 .iso-sub { page-break-after: avoid; break-after: avoid; }
+
+/* v3.1: phân nhóm XN sửa được, truyền máu ca bệnh, chữ ký 1 người */
+.xn-edit { display: flex; align-items: center; gap: 8px; }
+.xn-edit .cell-input.wide { flex: 1; }
+.mini-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.mini-check input { width: 15px; height: 15px; accent-color: var(--teal-700); }
+.icon-btn.sm { width: 28px; height: 28px; font-size: 14px; }
+.team-cell { vertical-align: top !important; padding-top: 14px !important; min-width: 220px; }
+.lis-guide { margin-top: 8px; font-size: 11.5px; color: var(--muted); font-weight: 500; line-height: 1.5; }
+.lis-guide summary { cursor: pointer; color: var(--teal-700); font-weight: 600; }
+.lis-guide[open] { background: #fffbeb; border: 1px solid var(--amber-200); border-radius: 8px; padding: 6px 8px; color: #78350f; }
+.table tr.nocount td:not(.team-cell):not(.hl) { background: #f8fafc; }
+.table tr.nocount .cell-input { color: var(--muted); }
+.tm-check { margin-top: 6px; color: var(--rose-700); }
+.tm-check input { accent-color: var(--rose-700); }
+.tm-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; }
+.tm-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tm-grid .field > span { color: #7f1d1d; }
+@media (max-width: 1100px) { .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.iso-sign-row.single { justify-content: flex-end; }
+.iso-sign-row.single .iso-sign-col { flex: 0 0 33.3%; }
+.hn-table.xnt td { padding: 4px 14px; font-size: 20px; }
+.hn-table.xnt td.sm { font-size: 18px; }
+.hn-table.xnt td.xl { font-size: 28px; }
+.hn-table.xnt th { padding: 7px 14px; font-size: 17px; }
+.hn-table.xnt td { padding: 3px 14px; line-height: 1.22; font-size: 19px; }
+.hn-table.xnt td.sm { font-size: 17px; }
+.hn-table.xnt tfoot td { padding: 6px 14px; }
+.hn-team p b { text-transform: none; font-size: inherit; }

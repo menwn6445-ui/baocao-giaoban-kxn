@@ -19,24 +19,49 @@ const TAB_KEYS = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'];
 
 /* Các tổ chuyên môn – dùng chung cho thiết bị, số lượng XN, ca bệnh đặc biệt */
 const LAB_TEAMS = [
-  { id: 'hhtm', name: 'Huyết học – Đông máu – Truyền máu', short: 'HH – TM', color: '#be123c' },
+  { id: 'hhtm', name: 'Huyết học – Truyền máu', short: 'HH – TM', color: '#be123c' },
   { id: 'hsmd', name: 'Hóa sinh – Miễn dịch', short: 'HS – MD', color: '#0B78B8' },
   { id: 'vs', name: 'Vi sinh', short: 'Vi sinh', color: '#7c3aed' },
-  { id: 'shpt', name: 'Di truyền – SHPT', short: 'DT – SHPT', color: '#d97706' },
+  { id: 'shpt', name: 'Di truyền – Sinh học phân tử', short: 'DT – SHPT', color: '#d97706' },
   { id: 'gpb', name: 'Giải phẫu bệnh', short: 'GPB', color: '#21B4C0' }
 ];
+
+/* Hướng dẫn xuất số liệu từ LIS cho từng tổ (hiện trên form nhập, không in) */
+const LIS_GUIDE_SOLUU = 'LIS: Thống kê → tab Xuất báo cáo linh hoạt → Thống kê kết quả → NHN Sổ lưu → Lọc theo nhóm xét nghiệm';
+const LIS_GUIDE_TONGHOP = 'LIS: Thống kê → tab Xuất báo cáo linh hoạt → Thống kê tổng hợp → NHN Thống kê số lượng xét nghiệm đã nhận mẫu → Chọn nhóm Xét nghiệm (VSĐB) + Tích chọn nhóm Thống kê gồm cả VSĐB';
+const LIS_GUIDE = {
+  hhtm: [LIS_GUIDE_SOLUU, '+ Huyết học: Huyết học + Huyết đồ', '+ Đông máu', '+ Truyền máu'],
+  hsmd: [LIS_GUIDE_SOLUU, '+ Sinh hóa: Sinh hóa máu + Khí máu', '+ Miễn dịch: Miễn dịch + Miễn dịch 2', '+ Sinh hóa dịch', '+ Sinh hóa nước tiểu'],
+  vs: [LIS_GUIDE_TONGHOP],
+  shpt: [LIS_GUIDE_TONGHOP],
+  gpb: [LIS_GUIDE_TONGHOP]
+};
 const TEAM_BY_ID = Object.fromEntries(LAB_TEAMS.map(t => [t.id, t]));
 
-/* IV.2 – Phân nhóm chi tiết số lượng XN */
-const XN_ROWS = [
-  { id: 'hh1', team: 'hhtm', label: 'Huyết học / Huyết đồ / Đông máu / Truyền máu' },
-  { id: 'hs1', team: 'hsmd', label: 'Hóa sinh máu + Khí máu + Nước tiểu + Miễn dịch' },
-  { id: 'hs2', team: 'hsmd', label: 'Hóa sinh – Miễn dịch khác' },
-  { id: 'vs1', team: 'vs', label: 'Vi sinh nuôi cấy (Test nhanh)' },
-  { id: 'vs2', team: 'vs', label: 'Vi sinh thường quy (Test nhanh, nhuộm soi – Tại viện)' },
-  { id: 'dt1', team: 'shpt', label: 'XN Di truyền – SHPT' },
-  { id: 'gp1', team: 'gpb', label: 'Mô bệnh học / Tế bào học (Tại viện)' }
+/* IV.2 – Phân nhóm mặc định (thêm / đổi tên / xóa được trên form; ngày mới kế thừa danh sách của ngày gần nhất).
+   count:false = chỉ theo dõi, không cộng vào tổng xét nghiệm (VD: số lam / block GPB) */
+const DEFAULT_XN_ROWS = [
+  { id: 'hh_hh', team: 'hhtm', label: 'Huyết học' },
+  { id: 'hh_dm', team: 'hhtm', label: 'Đông máu' },
+  { id: 'hh_tm', team: 'hhtm', label: 'Truyền máu' },
+  { id: 'hs_mau', team: 'hsmd', label: 'Hóa sinh máu' },
+  { id: 'hs_dich', team: 'hsmd', label: 'Hóa sinh dịch' },
+  { id: 'hs_nt', team: 'hsmd', label: 'Hóa sinh nước tiểu' },
+  { id: 'hs_md', team: 'hsmd', label: 'Miễn dịch' },
+  { id: 'vs_nc', team: 'vs', label: 'Vi sinh nuôi cấy' },
+  { id: 'vs_ksd', team: 'vs', label: 'Vi sinh kháng sinh đồ' },
+  { id: 'vs_test', team: 'vs', label: 'Vi sinh (test, nhuộm soi)' },
+  { id: 'dt_poct', team: 'shpt', label: 'Panel POCT' },
+  { id: 'dt_10h', team: 'shpt', label: '(Mẻ 10h)' },
+  { id: 'dt_8h', team: 'shpt', label: '(Mẻ 8h)' },
+  { id: 'gp_ca', team: 'gpb', label: 'Số ca bệnh' },
+  { id: 'gp_lam', team: 'gpb', label: 'Số lam / Block (1 ca có thể làm nhiều lam)', count: false }
 ];
+function newXNRow(team, label = '', count = true, id) {
+  return { id: id || 'xn_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), team, label, count, hc: 0, tt: 0, full: 0, note: '' };
+}
+function defaultXNRows() { return DEFAULT_XN_ROWS.map(r => newXNRow(r.team, r.label, r.count !== false, r.id)); }
+const teamRows = (rep, teamId) => rep.tab4.rows.filter(r => r.team === teamId);
 const XN_HC_LABEL = 'Hành chính (06h–16h30)';
 const XN_TT_LABEL = 'Tua trực (16h30–06h)';
 const XN_24_LABEL = 'Trực 24h (06h–06h)';
@@ -133,14 +158,25 @@ function emptyExtRow(unit = '') {
   return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
 function emptyCase() {
-  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), sid: '', ten: '', khoa: '' };
+  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), sid: '', ten: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM() };
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
   return c;
 }
+function emptyTM() { return { duTru: '', phat: '', chePham: '', truoc: '', sau: '' }; }
+const TM_FIELDS = [
+  ['duTru', 'Thời gian dự trù máu', 'datetime-local'],
+  ['phat', 'Thời gian phát', 'datetime-local'],
+  ['chePham', 'Chế phẩm truyền', 'text', 'VD: KHC 250 ml B+ (01 túi)'],
+  ['truoc', 'XN trước truyền', 'text', 'VD: Hgb 62 g/L'],
+  ['sau', 'XN sau truyền', 'text', 'VD: Hgb 89 g/L']
+];
+/* '2026-12-09T14:30' → '14:30 09/12/2026' */
+function fmtDateTime(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+  return m ? `${m[4]} ${m[3]}/${m[2]}/${m[1]}` : String(v || '');
+}
 
 function createEmptyDayReport(dateStr) {
-  const xn = {};
-  XN_ROWS.forEach(r => { xn[r.id] = { hc: 0, tt: 0, full: 0, note: '' }; });
   return {
     date: dateStr,
     tab1: { staff: ['', '', '', ''], leader: 0, ghiChu: '', vanBan: '' },
@@ -151,7 +187,7 @@ function createEmptyDayReport(dateStr) {
       nhanNgoai: [], guiNgoai: []
     },
     tab3: { devices: defaultDevices(), haTang: '', blood: emptyBlood(), duTruMau: '', hoaChat: '' },
-    tab4: { dich: DEFAULT_DICH.map(name => ({ name, duong: 0, am: 0 })), mode24h: null, xn },
+    tab4: { dich: DEFAULT_DICH.map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
     tab5: [],
     tab6: { knChuyenMon: '', knVatTu: '', knThietBi: '', knCNTT: '' }
   };
@@ -182,10 +218,18 @@ function normalizeReport(rep, dateStr) {
   Object.keys(out.tab3.blood).forEach(k => { out.tab3.blood[k] = { ...out.tab3.blood[k], ...obj(obj(t3.blood)[k]) }; });
 
   const t4 = obj(rep.tab4);
-  out.tab4 = { ...base.tab4, ...t4, dich: arr(t4.dich, base.tab4.dich), xn: { ...base.tab4.xn } };
-  XN_ROWS.forEach(r => { out.tab4.xn[r.id] = { ...base.tab4.xn[r.id], ...obj(obj(t4.xn)[r.id]) }; });
+  out.tab4 = { ...base.tab4, ...t4, dich: arr(t4.dich, base.tab4.dich) };
+  delete out.tab4.xn;
+  if (Array.isArray(t4.rows)) {
+    out.tab4.rows = t4.rows.filter(r => r && TEAM_BY_ID[r.team]).map(r => ({ ...newXNRow(r.team), ...r, count: r.count !== false }));
+  } else if (t4.xn && typeof t4.xn === 'object') {
+    /* Chuyển dữ liệu bản trước (phân nhóm cố định) sang danh sách phân nhóm mới */
+    const LEGACY = { hh1: ['hhtm', 'Huyết học / Huyết đồ / Đông máu / Truyền máu'], hs1: ['hsmd', 'Hóa sinh máu + Khí máu + Nước tiểu + Miễn dịch'], hs2: ['hsmd', 'Hóa sinh – Miễn dịch khác'], vs1: ['vs', 'Vi sinh nuôi cấy'], vs2: ['vs', 'Vi sinh thường quy (test nhanh, nhuộm soi)'], dt1: ['shpt', 'XN Di truyền – SHPT'], gp1: ['gpb', 'Mô bệnh học / Tế bào học'] };
+    out.tab4.rows = Object.entries(LEGACY).map(([id, [team, label]]) => ({ ...newXNRow(team, label, true, id), ...obj(t4.xn[id]) }));
+  }
 
-  out.tab5 = arr(rep.tab5, []).filter(c => c && typeof c === 'object' && !c.tags);
+  out.tab5 = arr(rep.tab5, []).filter(c => c && typeof c === 'object' && !c.tags)
+    .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau) }));
   out.tab6 = { ...base.tab6, ...obj(rep.tab6) };
   return out;
 }
@@ -204,7 +248,7 @@ function seedInitialData(anchorDate) {
     ['ThS.BS Trần Minh Quân', 'CN. Phạm Thị Lan', 'CN. Hoàng Văn Sơn', 'KTV. Ngô Thị Mai'],
     ['BSCKI Lê Thị Hương', 'CN. Bùi Quang Huy', 'CN. Đặng Thu Trang', 'KTV. Phan Văn Long']
   ];
-  const baseXN = { hh1: [321, 62], hs1: [395, 78], hs2: [3, 0], vs1: [35, 14], vs2: [304, 136], dt1: [15, 12], gp1: [7, 3] };
+  const baseXN = { hh_hh: [250, 50], hh_dm: [60, 10], hh_tm: [11, 2], hs_mau: [360, 70], hs_dich: [8, 2], hs_nt: [22, 5], hs_md: [8, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [21, 9] };
   for (let i = 11; i >= 0; i--) {
     const ds = shiftDate(endDate, -i);
     const rnd = seededRandom(Number(ds.replaceAll('-', '')));
@@ -212,11 +256,11 @@ function seedInitialData(anchorDate) {
     const wk = isWeekendPeriod(ds);
     const f = (b, k = 1) => Math.round(b * k * (0.85 + rnd() * 0.3));
     rep.tab1.staff = [...crew[i % 3]];
-    XN_ROWS.forEach(r => {
+    rep.tab4.rows.forEach(r => {
       const [hc, tt] = baseXN[r.id];
-      rep.tab4.xn[r.id] = wk ? { hc: 0, tt: 0, full: f(hc + tt, 0.62), note: '' } : { hc: f(hc), tt: f(tt), full: 0, note: '' };
+      Object.assign(r, wk ? { full: f(hc + tt, 0.62) } : { hc: f(hc), tt: f(tt) });
     });
-    const total = XN_ROWS.reduce((s, r) => s + xnRowTotal(rep, r.id), 0);
+    const total = rep.tab4.rows.reduce((s, r) => s + (r.count ? xnRowTotal(rep, r) : 0), 0);
     rep.tab2.tongNhan = Math.round(total * 0.72);
     const reasons = [Math.floor(rnd() * 4), Math.floor(rnd() * 3), Math.floor(rnd() * 2)];
     rep.tab2.reasons.forEach((r, k) => { r.n = reasons[k]; });
@@ -266,8 +310,9 @@ function seedInitialData(anchorDate) {
   };
   day.tab3.devices[0].loi = '';
   day.tab3.devices[3] = { ...day.tab3.devices[3], qc: 'Cảnh báo', loi: 'QC mức 2 PT lệch +2.1SD (1-2s) – đã hiệu chuẩn lại, chạy QC đạt' };
-  const XN = { hh1: [321, 62, 'Tại viện'], hs1: [395, 78, 'Tại viện'], hs2: [3, 0, ''], vs1: [35, 14, ''], vs2: [304, 136, 'Tại viện'], dt1: [15, 12, 'Tại viện: 26 | Gửi Labhouse PCR: 1'], gp1: [7, 3, 'Tại viện'] };
-  Object.entries(XN).forEach(([id, [hc, tt, note]]) => { day.tab4.xn[id] = { hc, tt, full: 0, note }; });
+  const XN = { hh_hh: [252, 49], hh_dm: [58, 11], hh_tm: [11, 2], hs_mau: [362, 70], hs_dich: [9, 2], hs_nt: [21, 5], hs_md: [6, 1], vs_nc: [35, 14], vs_ksd: [12, 4], vs_test: [292, 132], dt_poct: [9, 0], dt_10h: [6, 0], dt_8h: [0, 12], gp_ca: [7, 3], gp_lam: [24, 8] };
+  day.tab4.rows.forEach(r => { [r.hc, r.tt] = XN[r.id]; });
+  day.tab4.rows.find(r => r.id === 'dt_8h').note = 'Gửi Labhouse PCR: 1';
   day.tab4.mode24h = false;
   day.tab4.dich = [
     { name: 'Cúm A', duong: 9, am: 31 }, { name: 'Cúm B', duong: 2, am: 38 }, { name: 'RSV', duong: 7, am: 21 },
@@ -275,8 +320,9 @@ function seedInitialData(anchorDate) {
     { name: 'EV71 – Tay chân miệng', duong: 2, am: 6 }, { name: 'Sốt xuất huyết (NS1)', duong: 0, am: 4 }, { name: 'Mycoplasma pneumoniae', duong: 3, am: 9 }
   ];
   day.tab5 = [
-    { id: 'CASE-1', sid: '24120561', ten: 'Nguyễn Minh K.', khoa: 'Huyết học', hhtm: 'Truyền KHC 250 ml B+. Hgb trước truyền 62 g/L → sau truyền 89 g/L', hsmd: '', vs: '', shpt: '', gpb: '' },
-    { id: 'CASE-2', sid: '24120547', ten: 'Phạm Ngọc A.', khoa: 'Thần kinh', hhtm: '', hsmd: 'CK tăng cao > 3000 U/L → xử trí pha loãng bằng nước cất 1/10: 28.000 U/L', vs: 'Cấy DNT: âm tính sau 48h', shpt: 'PCR viêm màng não: Mumps DƯƠNG TÍNH', gpb: '' }
+    { id: 'CASE-1', sid: '24120561', ten: 'Nguyễn Minh K.', khoa: 'Huyết học', chanDoan: 'Lơ xê mi cấp dòng lympho – thiếu máu nặng', hhtm: 'Thiếu máu nặng, chỉ định truyền KHC', hsmd: '', vs: '', shpt: '', gpb: '',
+      truyenMau: true, tm: { duTru: `${shiftDate(endDate, -1)}T21:40`, phat: `${shiftDate(endDate, -1)}T22:15`, chePham: 'KHC 250 ml B+ (01 túi)', truoc: 'Hgb 62 g/L', sau: 'Hgb 89 g/L' } },
+    { id: 'CASE-2', sid: '24120547', ten: 'Phạm Ngọc A.', khoa: 'Thần kinh', chanDoan: 'Viêm màng não – theo dõi do virus quai bị', hhtm: '', hsmd: 'CK tăng cao > 3000 U/L → xử trí pha loãng bằng nước cất 1/10: 28.000 U/L', vs: 'Cấy DNT: âm tính sau 48h', shpt: 'PCR viêm màng não: Mumps DƯƠNG TÍNH', gpb: '', truyenMau: false, tm: emptyTM() }
   ];
   day.tab6 = {
     knChuyenMon: 'Đề nghị các khoa lâm sàng lắc nhẹ ống chống đông ngay sau lấy máu để giảm mẫu đông.',
@@ -314,7 +360,21 @@ function saveConfig() {
 
 function getReport(dateStr) {
   if (!reportsDB[dateStr]) reportsDB[dateStr] = createEmptyDayReport(dateStr);
+  syncXNRows(reportsDB[dateStr]);
   return reportsDB[dateStr];
+}
+
+/* Ngày chưa nhập số lượng XN và chưa tự sửa phân nhóm → dùng danh sách phân nhóm (tên, thứ tự)
+   của ngày gần nhất trước đó, để phân nhóm thêm / đổi tên được áp dụng cho các ngày sau */
+function syncXNRows(rep) {
+  const t4 = rep.tab4;
+  if (t4.rowsEdited) return;
+  if (t4.rows.some(r => num(r.hc) || num(r.tt) || num(r.full) || hasText(r.note))) return;
+  const prev = Object.keys(reportsDB).filter(k => k < rep.date && reportsDB[k].tab4?.rows?.length).sort().pop();
+  if (!prev) return;
+  const src = reportsDB[prev].tab4.rows;
+  const sig = rows => rows.map(r => `${r.id}|${r.team}|${r.label}|${r.count}`).join(';');
+  if (sig(src) !== sig(t4.rows)) t4.rows = src.map(r => newXNRow(r.team, r.label, r.count !== false, r.id));
 }
 
 function reportHasData(rep) {
@@ -329,8 +389,7 @@ const isNone = v => !hasText(v) || /^\s*không\s*\.?\s*$/i.test(v);
 
 function leaderName(rep) { return rep.tab1.staff[rep.tab1.leader] || rep.tab1.staff.find(hasText) || ''; }
 
-function xnRowTotal(rep, id) {
-  const r = rep.tab4.xn[id] || {};
+function xnRowTotal(rep, r) {
   return is24h(rep) ? num(r.full) : num(r.hc) + num(r.tt);
 }
 
@@ -347,9 +406,9 @@ function computeMetrics(rep) {
   const teamTotals = {};
   LAB_TEAMS.forEach(t => { teamTotals[t.id] = { hc: 0, tt: 0, total: 0, pct: 0 }; });
   let sumHC = 0, sumTT = 0, grandTotal = 0;
-  XN_ROWS.forEach(r => {
-    const x = rep.tab4.xn[r.id];
-    const tt = teamTotals[r.team];
+  rep.tab4.rows.forEach(x => {
+    if (!x.count || !teamTotals[x.team]) return;
+    const tt = teamTotals[x.team];
     if (full) { tt.total += num(x.full); grandTotal += num(x.full); }
     else {
       tt.hc += num(x.hc); tt.tt += num(x.tt); tt.total += num(x.hc) + num(x.tt);

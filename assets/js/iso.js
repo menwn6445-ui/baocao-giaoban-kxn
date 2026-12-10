@@ -10,7 +10,6 @@ function renderISOForm() {
   const v = (x, fallback = '') => e(hasText(x) ? x : fallback);
   const dots = '..............................';
   const issue = appConfig.formIssueDate ? formatDateVN(appConfig.formIssueDate) : '...../...../20.....';
-  const leader = leaderName(rep);
   const errOk = m.errRate === null || m.errRate <= appConfig.targetErr;
   const devOk = m.devIssues.length === 0;
   const bloodOk = m.lowBlood.length === 0;
@@ -44,22 +43,23 @@ function renderISOForm() {
   /* IV.2 số lượng XN */
   const full = m.full;
   const xnHtml = LAB_TEAMS.map((t, ti) => {
-    const rows = XN_ROWS.filter(r => r.team === t.id);
-    return rows.map((r, ri) => {
-      const x = rep.tab4.xn[r.id];
+    const rows = teamRows(rep, t.id);
+    if (!rows.length) return `<tr><td class="b">${ti + 1}. ${t.name}</td><td class="i">—</td>${full ? '<td></td>' : '<td></td><td></td><td></td>'}<td class="c b">0</td></tr>`;
+    return rows.map((x, ri) => {
       return `<tr>${ri === 0 ? `<td rowspan="${rows.length}" class="b">${ti + 1}. ${t.name}</td>` : ''}
-        <td>${e(r.label)}${hasText(x.note) ? ` <i>(${e(x.note)})</i>` : ''}</td>
-        ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${fmtNum(xnRowTotal(rep, r.id))}</td>`}
+        <td>${e(x.label)}${hasText(x.note) ? ` <i>(${e(x.note)})</i>` : ''}${x.count ? '' : ' <i>– không cộng tổng</i>'}</td>
+        ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${fmtNum(xnRowTotal(rep, x))}</td>`}
         ${ri === 0 ? `<td rowspan="${rows.length}" class="c b">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`;
     }).join('');
   }).join('');
 
   /* IV.3 ca bệnh */
   const casesHtml = !rep.tab5.length
-    ? `<tr><td colspan="4" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
+    ? `<tr><td colspan="5" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
     : rep.tab5.map((c, i) => {
-        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`).join('<br/>');
-        return `<tr><td class="c">${i + 1}</td><td>${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${info || '—'}</td></tr>`;
+        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`);
+        if (c.truyenMau) info.push(`<b>Truyền máu:</b> Dự trù ${v(fmtDateTime(c.tm.duTru), '—')}; Phát ${v(fmtDateTime(c.tm.phat), '—')}; Chế phẩm: ${v(c.tm.chePham, '—')}; XN trước truyền: ${v(c.tm.truoc, '—')}; XN sau truyền: ${v(c.tm.sau, '—')}`);
+        return `<tr><td class="c">${i + 1}</td><td>${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
       }).join('');
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
@@ -159,7 +159,7 @@ function renderISOForm() {
       </table>
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
       <table class="iso-table">
-        <thead><tr><th style="width:6%">STT</th><th style="width:20%">SID – Tên BN</th><th style="width:14%">Khoa / phòng</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
+        <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
         <tbody>${casesHtml}</tbody>
       </table>
     </div>
@@ -179,10 +179,8 @@ function renderISOForm() {
 
     <div class="iso-sign-wrap">
       <div class="iso-sign-date">Ngày ${dd} tháng ${mm} năm ${yyyy}</div>
-      <div class="iso-sign-row">
+      <div class="iso-sign-row single">
         <div class="iso-sign-col"><div class="role">Trưởng khoa</div><div class="sign-space"></div><div>........................................</div></div>
-        <div class="iso-sign-col"><div class="role">Kỹ thuật y trưởng khoa</div><div class="sign-space"></div><div>........................................</div></div>
-        <div class="iso-sign-col"><div class="role">Người lập</div><div class="sign-space"></div><div class="b">${leader ? e(leader) : '........................................'}</div></div>
       </div>
     </div>
 

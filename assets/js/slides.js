@@ -265,12 +265,12 @@ function renderSlide() {
       html = `${hnTitle(8, 'IV.2 Số lượng xét nghiệm', `Tổng: ${fmtNum(m.grandTotal)}`)}
         <div class="hn-body">
           <div class="hn-card flush">
-            <table class="hn-table compact">
+            <table class="hn-table compact xnt">
               <thead><tr><th>Tổ chuyên môn</th><th>Phân nhóm chi tiết</th>${m.full ? `<th class="c">${XN_24_LABEL}</th>` : `<th class="c">Hành chính<br/><small>06h–16h30</small></th><th class="c">Tua trực<br/><small>16h30–06h</small></th><th class="c">Cộng nhóm</th>`}<th class="c hl">Cộng tổ</th></tr></thead>
-              <tbody>${LAB_TEAMS.map(t => { const rows = XN_ROWS.filter(r => r.team === t.id); return rows.map((r, ri) => { const x = rep.tab4.xn[r.id]; return `<tr class="${ri === 0 ? 'grp' : ''}">
+              <tbody>${LAB_TEAMS.map(t => { const rows = teamRows(rep, t.id); return rows.map((x, ri) => { const r = x; return `<tr class="${ri === 0 ? 'grp' : ''}">
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="b"><i class="dot" style="background:${t.color}"></i>${t.name}</td>` : ''}
-                <td class="sm">${e(r.label)}${hasText(x.note) ? `<br/><em>${e(x.note)}</em>` : ''}</td>
-                ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${fmtNum(xnRowTotal(rep, r.id))}</td>`}
+                <td class="sm">${e(r.label)}${hasText(x.note) ? ` <em>· ${e(x.note)}</em>` : ''}${x.count ? '' : ' <em>(không cộng tổng)</em>'}</td>
+                ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${fmtNum(xnRowTotal(rep, x))}</td>`}
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="c hl xl">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`; }).join(''); }).join('')}</tbody>
               <tfoot><tr><td colspan="2">TỔNG SẢN LƯỢNG TOÀN KHOA</td>${m.full ? '' : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td>${m.full ? '' : ''}<td class="c">${fmtNum(m.grandTotal)}</td></tr></tfoot>
             </table>
@@ -287,8 +287,10 @@ function renderSlide() {
             ${cs.slice(0, 4).map(c => `
               <div class="hn-card accent">
                 <div class="hn-card-top"><h3>${e(c.ten || '—')}</h3><span class="hn-chip">SID ${e(c.sid || '—')}</span></div>
-                <span class="hn-muted">Khoa / phòng: <b>${e(c.khoa || '—')}</b></span>
-                ${LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<div class="hn-team" style="--team:${t.color}"><b>${t.short}</b><p>${e(c[t.id])}</p></div>`).join('') || '<p class="hn-muted">Chưa có thông tin các tổ</p>'}
+                <span class="hn-muted">Khoa / phòng: <b>${e(c.khoa || '—')}</b>${hasText(c.chanDoan) ? ` · Chẩn đoán: <b>${e(c.chanDoan)}</b>` : ''}</span>
+                ${LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<div class="hn-team" style="--team:${t.color}"><b>${t.short}</b><p>${e(c[t.id])}</p></div>`).join('')}
+                ${c.truyenMau ? `<div class="hn-team" style="--team:#be123c"><b>🩸 Truyền máu</b><p>Dự trù ${e(fmtDateTime(c.tm.duTru) || '—')} · Phát ${e(fmtDateTime(c.tm.phat) || '—')}<br/>${e(c.tm.chePham || '—')} · Trước: <b>${e(c.tm.truoc || '—')}</b> → Sau: <b>${e(c.tm.sau || '—')}</b></p></div>` : ''}
+                ${!c.truyenMau && !LAB_TEAMS.some(t => hasText(c[t.id])) ? '<p class="hn-muted">Chưa có thông tin các tổ</p>' : ''}
               </div>`).join('')}
           </div>
           ${cs.length > 4 ? `<p class="hn-muted">… và ${cs.length - 4} ca khác (xem biểu mẫu in).</p>` : ''}`}

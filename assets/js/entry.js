@@ -163,12 +163,43 @@ function initEntry() {
   });
 
   /* ---- IV.2 Số lượng XN ---- */
-  document.getElementById('xn-body').addEventListener('input', e => {
+  const xb = document.getElementById('xn-body');
+  xb.addEventListener('input', e => {
     const el = e.target;
-    if (!el.dataset.xn) return;
-    getCurrentReport().tab4.xn[el.dataset.xn][el.dataset.key] = el.dataset.key === 'note' ? el.value : num(el.value);
+    if (el.dataset.xn === undefined || el.type === 'checkbox') return;
+    const r = getCurrentReport().tab4.rows[Number(el.dataset.xn)];
+    r[el.dataset.key] = ['note', 'label'].includes(el.dataset.key) ? el.value : num(el.value);
+    if (el.dataset.key === 'label') getCurrentReport().tab4.rowsEdited = true;
     recalcXN();
     persistDB('tab4');
+  });
+  xb.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.xn === undefined || el.type !== 'checkbox') return;
+    getCurrentReport().tab4.rows[Number(el.dataset.xn)].count = el.checked;
+    getCurrentReport().tab4.rowsEdited = true;
+    renderXN();
+    persistDB('tab4');
+  });
+  xb.addEventListener('click', e => {
+    const add = e.target.closest('[data-xn-add]');
+    const del = e.target.closest('[data-xn-del]');
+    const rows = getCurrentReport().tab4.rows;
+    if (add || del) getCurrentReport().tab4.rowsEdited = true;
+    if (add) {
+      const team = add.dataset.xnAdd;
+      const last = rows.map(r => r.team).lastIndexOf(team);
+      rows.splice(last + 1, 0, newXNRow(team, ''));
+      renderXN();
+      persistDB('tab4');
+      xb.querySelector(`input[data-xn="${last + 1}"][data-key="label"]`)?.focus();
+    } else if (del) {
+      const r = rows[Number(del.dataset.xnDel)];
+      if (!confirm(`Xóa phân nhóm "${r.label || 'chưa đặt tên'}"? (Các ngày sau sẽ không còn phân nhóm này)`)) return;
+      rows.splice(Number(del.dataset.xnDel), 1);
+      renderXN();
+      persistDB('tab4');
+    }
   });
   document.getElementById('xn-24h').addEventListener('change', e => {
     getCurrentReport().tab4.mode24h = e.target.checked;
@@ -181,8 +212,17 @@ function initEntry() {
   const cc = document.getElementById('cases-container');
   cc.addEventListener('input', e => {
     const el = e.target;
-    if (el.dataset.caseIdx === undefined) return;
-    getCurrentReport().tab5[Number(el.dataset.caseIdx)][el.dataset.key] = el.value;
+    if (el.dataset.caseIdx === undefined || el.type === 'checkbox') return;
+    const c = getCurrentReport().tab5[Number(el.dataset.caseIdx)];
+    if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
+    else c[el.dataset.key] = el.value;
+    persistDB('tab5');
+  });
+  cc.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.caseIdx === undefined || el.type !== 'checkbox') return;
+    getCurrentReport().tab5[Number(el.dataset.caseIdx)].truyenMau = el.checked;
+    renderCasesList();
     persistDB('tab5');
   });
   cc.addEventListener('click', e => {
@@ -425,33 +465,44 @@ function recalcDich() {
 function renderXN() {
   const rep = getCurrentReport();
   const full = is24h(rep);
-  const cb = document.getElementById('xn-24h');
-  cb.checked = full;
+  document.getElementById('xn-24h').checked = full;
   document.getElementById('xn-24h-hint').textContent = rep.tab4.mode24h === null && isWeekendPeriod(rep.date)
     ? `Kỳ thống kê bắt đầu ${weekdayVN(shiftDate(rep.date, -1))} → tự động chọn trực 24h. Bỏ tích nếu cần chia ca.` : '';
-  document.getElementById('xn-head').innerHTML = `<tr><th class="tl">Tổ chuyên môn</th><th class="tl">Phân nhóm chi tiết &amp; Nơi thực hiện</th>
+  document.getElementById('xn-head').innerHTML = `<tr><th class="tl">Tổ chuyên môn</th><th class="tl">Phân nhóm (sửa tên được) &amp; Nơi thực hiện</th>
     ${full ? `<th class="hl">${XN_24_LABEL}</th>` : `<th>${XN_HC_LABEL}</th><th>${XN_TT_LABEL}</th><th class="hl">Cộng nhóm</th>`}<th class="hl">Cộng tổ</th></tr>`;
-  document.getElementById('xn-body').innerHTML = LAB_TEAMS.map(t => {
-    const rows = XN_ROWS.filter(r => r.team === t.id);
-    return rows.map((r, ri) => {
-      const x = rep.tab4.xn[r.id];
-      return `<tr class="${ri === 0 ? 'grp-start' : ''}">
-        ${ri === 0 ? `<td rowspan="${rows.length}" class="strong"><span class="dept-dot" style="background:${t.color}"></span>${LAB_TEAMS.indexOf(t) + 1}. ${t.name}</td>` : ''}
-        <td><div class="xn-label">${escapeHtml(r.label)}</div><input class="cell-input wide note" value="${escapeHtml(x.note)}" data-xn="${r.id}" data-key="note" placeholder="Nơi thực hiện / ghi chú (VD: Tại viện, Gửi Labhouse...)" /></td>
-        ${full ? `<td class="tc">${numInput(x.full, `data-xn="${r.id}" data-key="full"`)}</td>`
-          : `<td class="tc">${numInput(x.hc, `data-xn="${r.id}" data-key="hc"`)}</td><td class="tc">${numInput(x.tt, `data-xn="${r.id}" data-key="tt"`)}</td><td class="tc hl strong" id="xn-row-${r.id}">0</td>`}
-        ${ri === 0 ? `<td rowspan="${rows.length}" class="tc hl strong xl" id="xn-team-${t.id}">0</td>` : ''}
+  const rows = rep.tab4.rows;
+  const cols = full ? 4 : 6;
+  document.getElementById('xn-body').innerHTML = LAB_TEAMS.map((t, ti) => {
+    const idx = rows.map((r, i) => i).filter(i => rows[i].team === t.id);
+    const span = idx.length + 1;
+    const teamCell = `<td rowspan="${span}" class="team-cell"><div class="strong"><span class="dept-dot" style="background:${t.color}"></span>${ti + 1}. ${t.name}</div>
+      <details class="lis-guide"><summary>ⓘ Hướng dẫn xuất số liệu LIS</summary>${LIS_GUIDE[t.id].map(escapeHtml).join('<br/>')}</details></td>`;
+    const body = idx.map((i, k) => {
+      const x = rows[i];
+      return `<tr class="${k === 0 ? 'grp-start' : ''} ${x.count ? '' : 'nocount'}">
+        ${k === 0 ? teamCell : ''}
+        <td><div class="xn-edit">
+            <input class="cell-input wide strong" value="${escapeHtml(x.label)}" data-xn="${i}" data-key="label" placeholder="Tên phân nhóm" />
+            <label class="mini-check" title="Bỏ tích nếu chỉ theo dõi, không cộng vào tổng XN"><input type="checkbox" data-xn="${i}" ${x.count ? 'checked' : ''} />Cộng tổng</label>
+            <button class="icon-btn danger sm" data-xn-del="${i}" title="Xóa phân nhóm">✕</button>
+          </div>
+          <input class="cell-input wide note" value="${escapeHtml(x.note)}" data-xn="${i}" data-key="note" placeholder="Nơi thực hiện / ghi chú (VD: Tại viện, Gửi Labhouse...)" /></td>
+        ${full ? `<td class="tc">${numInput(x.full, `data-xn="${i}" data-key="full"`)}</td>`
+          : `<td class="tc">${numInput(x.hc, `data-xn="${i}" data-key="hc"`)}</td><td class="tc">${numInput(x.tt, `data-xn="${i}" data-key="tt"`)}</td><td class="tc hl strong" id="xn-row-${i}">0</td>`}
+        ${k === 0 ? `<td rowspan="${span}" class="tc hl strong xl" id="xn-team-${t.id}">0</td>` : ''}
       </tr>`;
     }).join('');
+    const addRow = `<tr class="${idx.length ? '' : 'grp-start'}">${idx.length ? '' : teamCell}<td colspan="${cols - 2}"><button class="btn btn-ghost btn-xs" data-xn-add="${t.id}">+ Thêm phân nhóm ${escapeHtml(t.short)}</button></td>${idx.length ? '' : `<td rowspan="1" class="tc hl strong xl" id="xn-team-${t.id}">0</td>`}</tr>`;
+    return body + addRow;
   }).join('');
   recalcXN();
 }
 function recalcXN() {
   const rep = getCurrentReport();
   const m = computeMetrics(rep);
-  XN_ROWS.forEach(r => {
-    const el = document.getElementById(`xn-row-${r.id}`);
-    if (el) el.textContent = fmtNum(xnRowTotal(rep, r.id));
+  rep.tab4.rows.forEach((r, i) => {
+    const el = document.getElementById(`xn-row-${i}`);
+    if (el) el.textContent = fmtNum(xnRowTotal(rep, r));
   });
   LAB_TEAMS.forEach(t => {
     const el = document.getElementById(`xn-team-${t.id}`);
@@ -471,7 +522,7 @@ function renderCasesList() {
     return;
   }
   const ph = {
-    hhtm: 'VD: Truyền KHC 250 ml B+, Hgb trước – sau truyền...',
+    hhtm: 'Nhận xét HH – TM (tích Truyền máu để điền chi tiết truyền)',
     hsmd: 'VD: CK tăng cao > 3000 → pha loãng nước cất 1/10: 28000',
     vs: 'VD: Cấy máu dương tính, định danh...',
     shpt: 'VD: PCR viêm màng não: Mumps dương tính',
@@ -486,10 +537,17 @@ function renderCasesList() {
         <input class="input" style="max-width:220px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa / phòng" />
         <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
       </div>
+      <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>
       <div class="case-teams">
-        ${LAB_TEAMS.map(t => `<label class="field sm team-field" style="--team:${t.color}"><span>${t.name}</span>
-          <textarea rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea></label>`).join('')}
+        ${LAB_TEAMS.map(t => `<div class="field sm team-field" style="--team:${t.color}"><span>${t.name}</span>
+          <textarea rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea>
+          ${t.id === 'hhtm' ? `<label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label>` : ''}</div>`).join('')}
       </div>
+      ${c.truyenMau ? `<div class="case-sub tone-red tm-box">
+        <b>🩸 Truyền máu</b>
+        <div class="tm-grid">
+          ${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}
+        </div></div>` : ''}
     </div>`).join('');
 }
 
