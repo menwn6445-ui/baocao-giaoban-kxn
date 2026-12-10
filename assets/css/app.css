@@ -725,3 +725,8 @@ body.slides-on { overflow: hidden; }
 .table-ext .cell-input.sm { width: 88px; text-align: left; }
 .table-ext .select { padding-left: 6px; padding-right: 22px; }
 .table-ext .select { max-width: 112px; }
+
+/* Form in: chữ dài liền nhau không làm vỡ bảng */
+.iso-table { table-layout: fixed; }
+.iso-table th, .iso-table td { overflow-wrap: anywhere; word-break: break-word; hyphens: auto; }
+.iso-sheet p, .iso-sheet li { overflow-wrap: anywhere; word-break: break-word; }

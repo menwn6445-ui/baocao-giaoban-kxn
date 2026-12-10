@@ -106,7 +106,7 @@ function renderISOForm() {
       <p class="iso-sub">1. Tình hình nội kiểm</p>
       <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `Tổng ${fmtNum(m.qcLuot)} lượt QC – ${m.qcViPham} lượt vi phạm; ${m.devIssues.length} thiết bị cần lưu ý`}${devOk ? ` (${fmtNum(m.qcLuot)} lượt QC)` : ''}.</li></ul>
       <table class="iso-table sm">
-        <thead><tr><th style="width:16%">Tổ</th><th style="width:21%">Thiết bị / Hệ thống</th><th style="width:12%">Tình trạng TTB</th><th style="width:8%">Số lượt QC</th><th style="width:8%">Lượt vi phạm</th><th>Mô tả vi phạm</th><th style="width:13%">Nhận định</th></tr></thead>
+        <thead><tr><th style="width:13%">Tổ</th><th style="width:25%">Thiết bị / Hệ thống</th><th style="width:12%">Tình trạng TTB</th><th style="width:8%">Số lượt QC</th><th style="width:8%">Lượt vi phạm</th><th>Mô tả vi phạm</th><th style="width:13%">Nhận định</th></tr></thead>
         <tbody>${devHtml || '<tr><td colspan="7" class="c i">Không có dữ liệu thiết bị.</td></tr>'}
           <tr class="shade"><td colspan="3">Tổng</td><td class="c">${fmtNum(m.qcLuot)}</td><td class="c">${m.qcViPham}</td><td colspan="2"></td></tr></tbody>
       </table>

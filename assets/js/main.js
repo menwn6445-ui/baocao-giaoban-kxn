@@ -7,7 +7,7 @@ let currentTab = 1;
 
 const VIEW_META = {
   dashboard: { title: 'Tổng quan', sub: 'Chỉ số chính trong ngày và xu hướng 14 ngày' },
-  entry: { title: 'Nhập báo cáo giao ban', sub: 'Biểu mẫu BM02.QTQL.KXN.01 – tự lưu nháp, bấm Lưu để ghi CSDL chung' },
+  entry: { title: 'Nhập báo cáo giao ban', sub: 'Biểu mẫu BM02.QTQL.KXN.01 – tự động lưu lên CSDL chung khi nhập' },
   iso: { title: 'Biểu mẫu in lưu hồ sơ ISO', sub: 'Khổ A4 – in hoặc xuất PDF' },
   history: { title: 'Xem lại dữ liệu các ngày', sub: 'Lịch tháng, danh sách báo cáo đã lưu' },
   settings: { title: 'Cài đặt cơ sở dữ liệu', sub: 'CSDL dùng chung nhiều máy, sao lưu' }
@@ -150,10 +150,10 @@ window.addEventListener('DOMContentLoaded', () => {
   syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
 });
 
-/* Đang mở form: 60 giây kiểm tra 1 lần (ngày vừa bị khóa, số liệu máy khác vừa lưu) */
+/* Đang mở form: 30 giây kiểm tra 1 lần (ngày vừa bị khóa, số liệu máy khác vừa lưu) */
 setInterval(() => {
   if (dbUrl() && document.visibilityState === 'visible' && currentView === 'entry') syncAround(currentDate, { force: true });
-}, 60000);
+}, 30000);
 
 /* Quay lại cửa sổ → cập nhật dữ liệu mới các máy khác đã lưu */
 document.addEventListener('visibilitychange', () => {

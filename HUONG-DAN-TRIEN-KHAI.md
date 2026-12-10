@@ -67,8 +67,11 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
   - **I–II.** Hành chính – Mẫu ngoại viện
   - **III–IV.** Kỹ thuật – Số liệu XN
   - **IV.3** Ca bệnh đặc biệt
-- Website **tự lưu nháp trên máy** khi gõ. Ô trạng thái hiện màu cam “Có thay đổi chưa lưu”.
-- Bấm **💾 Lưu** (hoặc **Ctrl + S**) để ghi lên CSDL chung. Ô trạng thái chuyển xanh “Đã lưu CSDL chung ✓”.
+- Website **tự động lưu lên CSDL chung** khoảng 2 giây sau khi ngừng gõ, không cần bấm Lưu. Ô trạng thái:
+  - màu cam “Đang chờ tự lưu…” khi đang có thay đổi;
+  - màu xanh “Đã tự lưu CSDL chung ✓ hh:mm” khi đã lưu xong.
+  - Nút **💾 Lưu** / Ctrl+S vẫn dùng được để lưu ngay.
+- Mất mạng: thay đổi giữ trên máy, cứ 15 giây tự thử lưu lại. Đang mở form thì cứ 30 giây tự tải số liệu máy khác vừa nhập.
 - Nhiều máy có thể nhập **các bước khác nhau trong cùng ngày**. Mỗi mục lưu riêng nên không ghi đè lên nhau. Khi bấm Lưu, website lấy bản mới nhất trên CSDL trước rồi chỉ gửi các mục máy đó đã sửa.
 - **Xem lại các ngày:** lịch tháng và danh sách báo cáo. Mỗi ngày có nút 📄 Xem (bản in), ✏️ Sửa, ▶ Trình chiếu. Ngày chưa lưu có nút “● Chưa lưu – Lưu”.
 - Khi quay lại cửa sổ trình duyệt, website tự tải số liệu mới các máy khác vừa lưu. Có thể bấm **↻ Tải lại dữ liệu từ CSDL** trong Cài đặt CSDL.

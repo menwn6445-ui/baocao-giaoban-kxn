@@ -51,6 +51,8 @@ function markDirty(date, tab) {
   const l = dirtyTabs[date] || (dirtyTabs[date] = []);
   if (!l.includes(tab)) l.push(tab);
   persistDirty();
+  if (dbUrl()) scheduleAutoSave(date);
+  else { delete dirtyTabs[date]; persistDirty(); }   // chưa có CSDL: lưu trên máy là xong
 }
 const isDirty = date => (dirtyTabs[date] || []).length > 0;
 const anyDirty = () => Object.keys(dirtyTabs).some(isDirty);
@@ -95,14 +97,44 @@ async function setDayLock(date, lock) {
 }
 
 /* ---------- Lưu ---------- */
-async function saveReport(date = currentDate) {
+/* ---------- Tự động lưu: 2 giây sau lần gõ cuối → ghi lên CSDL chung ---------- */
+let autoSaveTimer = null, autoSaveDates = new Set();
+function scheduleAutoSave(date) {
+  autoSaveDates.add(date);
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(runAutoSave, 2000);
+}
+async function runAutoSave() {
+  if (dbBusy) { autoSaveTimer = setTimeout(runAutoSave, 1500); return; }
+  for (const d of [...autoSaveDates]) {
+    autoSaveDates.delete(d);
+    if (isDirty(d) || isLocalOnly(d)) {
+      const ok = await saveReport(d, { silent: true });
+      if (!ok && !isLocked(d)) { autoSaveDates.add(d); autoSaveTimer = setTimeout(runAutoSave, 15000); return; }  // mất mạng → thử lại sau 15 giây
+    }
+  }
+}
+/* Đóng / tải lại trang khi còn thay đổi chưa kịp gửi → gửi ngay (sendBeacon) */
+window.addEventListener('pagehide', () => {
+  if (!dbUrl() || !navigator.sendBeacon) return;
+  Object.keys(dirtyTabs).filter(d => isDirty(d) && !isLocked(d)).forEach(d => {
+    const rep = reportsDB[d];
+    if (!rep) return;
+    const tabs = {};
+    dirtyTabs[d].forEach(t => { tabs[t] = rep[t]; });
+    navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: appConfig.dbKey || '', ngay: d, tabs, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
+  });
+});
+
+async function saveReport(date = currentDate, { silent = false } = {}) {
+  const toast = msg => { if (!silent) showToast(msg); };
   if (!dbUrl()) {
     delete dirtyTabs[date]; persistDirty();
     updateSaveState();
-    showToast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} trên máy này. Chưa kết nối CSDL dùng chung (Cài đặt CSDL).`);
+    toast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} trên máy này. Chưa kết nối CSDL dùng chung (Cài đặt CSDL).`);
     return true;
   }
-  if (isLocked(date)) { showToast(`🔒 Ngày ${formatDateVN(date)} đã khóa – không thể lưu thay đổi`); return false; }
+  if (isLocked(date)) { toast(`🔒 Ngày ${formatDateVN(date)} đã khóa – không thể lưu thay đổi`); return false; }
   if (dbBusy) return false;
   dbBusy = true;
   setSaveStatus('Đang lưu lên CSDL…');
@@ -118,7 +150,7 @@ async function saveReport(date = currentDate) {
     if (merged) localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
     const rep = getReport(date);
     const tabs = [...new Set([...(dirtyTabs[date] || []), ...(!wasSynced && reportHasData(rep) ? TAB_KEYS.filter(t => !srv[t]) : [])])];
-    if (!tabs.length) { updateSaveState(); showToast(`ℹ️ Báo cáo ngày ${formatDateVN(date)} không có thay đổi mới`); return true; }
+    if (!tabs.length) { updateSaveState(); toast(`ℹ️ Báo cáo ngày ${formatDateVN(date)} không có thay đổi mới`); return true; }
     const payload = {}, snap = {};
     tabs.forEach(t => { payload[t] = rep[t]; snap[t] = JSON.stringify(rep[t]); });
     await dbPost({ ngay: date, tabs: payload, nguoiLap: leaderName(rep) });
@@ -130,13 +162,15 @@ async function saveReport(date = currentDate) {
     syncedDates.add(date); persistSynced();
     updateSaveState();
     if (merged && date === currentDate) renderCurrentView();
-    showToast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} lên CSDL dùng chung`);
+    toast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} lên CSDL dùng chung`);
+    if (silent && date === currentDate && !isDirty(date)) setSaveStatus(`Đã tự lưu CSDL chung ✓ ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
     return true;
   } catch (err) {
     console.warn(err);
     if (err.locked) { dbBusy = false; await handleLockedDay(date, err.lock); return false; }
     updateSaveState(true);
-    showToast(`❌ Chưa lưu được lên CSDL: ${err.message}. Dữ liệu vẫn giữ trên máy, bấm Lưu lại khi có mạng.`);
+    toast(`❌ Chưa lưu được lên CSDL: ${err.message}. Dữ liệu vẫn giữ trên máy, bấm Lưu lại khi có mạng.`);
+    if (silent) updateSaveState(true, `⚠ Chưa tự lưu được (${dbErrorText(err).replace(/^⚠\s*/, '')}) – sẽ thử lại`);
     return false;
   } finally {
     dbBusy = false;
@@ -265,6 +299,6 @@ function updateSaveState(isError = false, msg = '') {
   if (typeof applyLockState === 'function') applyLockState();
   if (locked && !isError) { setSaveStatus('🔒 Ngày đã khóa – chỉ xem', 'warn'); return; }
   if (isError) { setSaveStatus(msg || 'Chưa lưu lên CSDL!', true); return; }
-  if (dirty) setSaveStatus(dbUrl() ? 'Có thay đổi chưa lưu' : 'Nháp trên máy – bấm Lưu', 'warn');
+  if (dirty) setSaveStatus(dbUrl() ? 'Đang chờ tự lưu…' : 'Đã lưu trên máy', dbUrl() ? 'warn' : false);
   else setSaveStatus(dbUrl() ? 'Đã lưu CSDL chung ✓' : 'Đã lưu trên máy');
 }
