@@ -5,60 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.2)</title>
   <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu 7 mục, in biểu mẫu ISO 15189:2022, trình chiếu và xuất CSV Power BI." />
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
   <div class="app">
-    <!-- ============================ SIDEBAR ============================ -->
-    <aside class="sidebar no-print" id="sidebar">
-      <div class="brand">
-        <div class="brand-logo">KXN</div>
-        <div>
-          <div class="brand-title">Khoa Xét nghiệm</div>
-          <div class="brand-sub">Bệnh viện Nhi Hà Nội</div>
+    <header class="site-header no-print" id="main-header">
+      <div class="header-inner">
+        <div class="brand">
+          <img class="brand-logo" src="assets/img/logo-icon.png" alt="Logo Bệnh viện Nhi Hà Nội" />
+          <div>
+            <div class="brand-row">
+              <h1>BỆNH VIỆN NHI HÀ NỘI – KHOA XÉT NGHIỆM</h1>
+              <span class="form-badge">BM02.QTQL.KXN.01 (v2.2)</span>
+            </div>
+            <p class="brand-sub">Hệ thống Báo cáo Giao ban • Lưu hồ sơ ISO 15189:2022 • Trình chiếu &amp; Power BI</p>
+          </div>
         </div>
-      </div>
-
-      <nav class="nav" aria-label="Điều hướng chính">
-        <button class="nav-item" data-view="dashboard"><span class="nav-ico">◧</span><span>Tổng quan</span></button>
-        <button class="nav-item" data-view="entry"><span class="nav-ico">✎</span><span>Nhập báo cáo</span><span class="nav-badge" id="nav-progress">0/7</span></button>
-        <button class="nav-item" data-view="iso"><span class="nav-ico">⎙</span><span>Biểu mẫu in ISO</span></button>
-        <button class="nav-item" data-view="slides"><span class="nav-ico">▶</span><span>Trình chiếu giao ban</span></button>
-        <button class="nav-item" data-view="history"><span class="nav-ico">☰</span><span>Lịch sử báo cáo</span></button>
-        <button class="nav-item" data-view="settings"><span class="nav-ico">⚙</span><span>Cài đặt &amp; Xuất dữ liệu</span></button>
-      </nav>
-
-      <div class="sidebar-foot">
-        <div class="form-code">BM02.QTQL.KXN.01 · v2.2</div>
-        <div>Hồ sơ chất lượng ISO 15189:2022</div>
-      </div>
-    </aside>
-
-    <!-- ============================ MAIN ============================ -->
-    <div class="main">
-      <header class="topbar no-print">
-        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Mở menu">☰</button>
-        <div class="topbar-title">
-          <h1 id="page-title">Tổng quan</h1>
-          <p id="page-sub">Báo cáo giao ban hàng ngày</p>
-        </div>
-        <div class="date-nav">
+        <div class="date-panel">
           <button class="icon-btn" id="date-prev" title="Ngày trước">‹</button>
-          <label class="date-box">
-            <span id="date-weekday">Thứ</span>
-            <input type="date" id="report-date" aria-label="Ngày báo cáo" />
-          </label>
+          <label class="date-label" for="report-date">Ngày báo cáo:</label>
+          <input type="date" id="report-date" class="date-input" aria-label="Ngày báo cáo" />
           <button class="icon-btn" id="date-next" title="Ngày sau">›</button>
-          <button class="btn btn-ghost btn-sm" id="date-today">Hôm nay</button>
+          <button class="btn btn-ghost btn-xs" id="date-today"><span id="date-weekday">Hôm nay</span></button>
+          <div class="save-status" id="save-status"><span class="pulse"></span><span id="save-status-text">Tự động lưu</span></div>
         </div>
-        <div class="save-status" id="save-status"><span class="pulse"></span><span id="save-status-text">Tự động lưu</span></div>
-      </header>
+      </div>
+      <div class="header-inner">
+        <nav class="mode-nav" aria-label="Chế độ">
+          <button class="mode-btn" data-view="entry"><span>📝</span><span>Nhập liệu (7 Tab)</span><span class="nav-badge" id="nav-progress">0/7</span></button>
+          <button class="mode-btn" data-view="iso"><span>🖨️</span><span>Form In lưu ISO</span></button>
+          <button class="mode-btn mode-slides" data-view="slides"><span>▶</span><span>Trình chiếu ngày này</span></button>
+          <button class="mode-btn" data-view="dashboard"><span>📊</span><span>Tổng quan</span></button>
+          <button class="mode-btn" data-view="history"><span>📅</span><span>Lịch sử</span></button>
+          <button class="mode-btn" data-view="settings"><span>⚙️</span><span>Cài đặt / Xuất CSV</span></button>
+        </nav>
+      </div>
+    </header>
 
       <!-- ===================== VIEW: DASHBOARD ===================== -->
       <section class="view" id="view-dashboard">
@@ -105,13 +93,13 @@
       <!-- ===================== VIEW: ENTRY (7 TAB) ===================== -->
       <section class="view" id="view-entry">
         <div class="stepper" id="tab-bar">
-          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span class="step-no">I</span><span>Ca trực</span></button>
-          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span class="step-no">II</span><span>Sản lượng</span></button>
-          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span class="step-no">III</span><span>Mẫu lỗi – TAT</span></button>
-          <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span class="step-no">IV</span><span>TTB – IQC</span></button>
-          <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span class="step-no">V</span><span>Ca bệnh</span></button>
-          <button class="step" data-tab="6"><span class="step-dot" id="dot-tab-6"></span><span class="step-no">VI</span><span>Kho máu</span></button>
-          <button class="step" data-tab="7"><span class="step-dot" id="dot-tab-7"></span><span class="step-no">VII</span><span>Kiến nghị</span></button>
+          <button class="step" data-tab="1"><span class="step-dot" id="dot-tab-1"></span><span>I. Ca trực</span></button>
+          <button class="step" data-tab="2"><span class="step-dot" id="dot-tab-2"></span><span>II. Sản lượng theo ca</span></button>
+          <button class="step" data-tab="3"><span class="step-dot" id="dot-tab-3"></span><span>III. Mẫu lỗi – TAT – Ngoại viện</span></button>
+          <button class="step" data-tab="4"><span class="step-dot" id="dot-tab-4"></span><span>IV. TTB – IQC (Hóa chất)</span></button>
+          <button class="step" data-tab="5"><span class="step-dot" id="dot-tab-5"></span><span>V. Ca bệnh (Truyền máu)</span></button>
+          <button class="step" data-tab="6"><span class="step-dot" id="dot-tab-6"></span><span>VI. Kho máu – Dịch</span></button>
+          <button class="step" data-tab="7"><span class="step-dot" id="dot-tab-7"></span><span>VII. Kiến nghị</span></button>
         </div>
 
         <!-- TAB I -->
@@ -296,6 +284,7 @@
             <label class="field"><span>Mục tiêu TAT đạt tối thiểu (%)</span><input type="number" step="0.1" id="cfg-target-tat" /></label>
             <label class="field"><span>Tỉ lệ mẫu lỗi tối đa (%)</span><input type="number" step="0.01" id="cfg-target-err" /></label>
             <label class="field"><span>Cảnh báo tồn kho máu khi ≤ (túi)</span><input type="number" step="1" id="cfg-low-blood" /></label>
+            <label class="field"><span>Ngày ban hành biểu mẫu BM02 (in trên khung tên)</span><input type="date" id="cfg-issue-date" /></label>
           </div>
           <div class="btn-row end"><button class="btn btn-primary" id="btn-save-cfg">Lưu cấu hình</button></div>
         </div>
@@ -340,18 +329,18 @@
   <!-- ===================== SLIDES (fullscreen overlay) ===================== -->
   <section id="view-slides" class="slides no-print" hidden>
     <div class="slides-top">
-      <div class="slides-brand"><span class="badge badge-teal">BM02.QTQL.KXN.01</span><b id="slide-header-date">Giao ban</b></div>
+      <div class="slides-brand"><span class="badge badge-hn">BM02.QTQL.KXN.01</span><b id="slide-header-date">Giao ban</b></div>
       <div class="slide-dots" id="slide-indicators"></div>
       <div class="btn-row">
         <button class="btn btn-slide btn-sm" id="btn-fullscreen">⛶ Toàn màn hình</button>
         <button class="btn btn-rose btn-sm" id="btn-exit-slides">✕ Thoát</button>
       </div>
     </div>
-    <div class="slide-stage" id="slide-stage"></div>
+    <div class="slide-stage" id="slide-stage"><div class="slide-canvas" id="slide-canvas"></div></div>
     <div class="slides-bottom">
-      <div class="muted small">Phím <kbd>←</kbd> <kbd>→</kbd> chuyển slide · <kbd>Esc</kbd> thoát · Link: <span class="mono teal" id="slide-hash-display"></span></div>
+      <div class="muted small">Phím <kbd>←</kbd> <kbd>→</kbd> chuyển slide · <kbd>F</kbd> toàn màn hình · <kbd>Esc</kbd> thoát · Link: <span class="mono teal" id="slide-hash-display"></span></div>
       <div class="btn-row">
-        <span id="slide-counter" class="slide-counter">1 / 9</span>
+        <span id="slide-counter" class="slide-counter">1 / 10</span>
         <button class="btn btn-slide" id="slide-prev">← Trước</button>
         <button class="btn btn-teal" id="slide-next">Tiếp →</button>
       </div>

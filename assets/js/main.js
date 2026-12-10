@@ -2,7 +2,7 @@
    APP SHELL: STATE, NAVIGATION, PERSISTENCE, GOOGLE SHEETS SYNC
    ========================================================================= */
 let currentDate = todayISO();
-let currentView = 'dashboard';
+let currentView = 'entry';
 let currentTab = 1;
 let gsheetDebounceTimers = {};
 
@@ -86,11 +86,8 @@ function switchView(view, { updateHash = true } = {}) {
   if (view === 'slides') { openSlides(); return; }
   currentView = view;
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${view}`));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === view));
-  const meta = VIEW_META[view];
-  document.getElementById('page-title').textContent = meta.title;
-  document.getElementById('page-sub').textContent = meta.sub;
-  document.body.classList.remove('nav-open');
+  document.querySelectorAll('.mode-btn').forEach(n => n.classList.toggle('active', n.dataset.view === view));
+  document.title = `${VIEW_META[view].title} – Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội`;
   if (updateHash) history.replaceState(null, '', `#${view}`);
   renderCurrentView();
   window.scrollTo({ top: 0 });
@@ -127,12 +124,12 @@ function routeFromHash() {
   const m = hash.match(/^#chieu-(\d{4})(\d{2})(\d{2})$/);
   if (m) {
     currentDate = `${m[1]}-${m[2]}-${m[3]}`;
-    switchView('dashboard', { updateHash: false });
+    switchView('entry', { updateHash: false });
     openSlides();
     return;
   }
   const v = hash.replace('#', '');
-  switchView(VIEW_META[v] ? v : 'dashboard', { updateHash: false });
+  switchView(VIEW_META[v] ? v : 'entry', { updateHash: false });
 }
 
 /* ---------- Toast ---------- */
@@ -148,7 +145,7 @@ function showToast(msg) {
 window.addEventListener('DOMContentLoaded', () => {
   loadAppState();
 
-  document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+  document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-goto]');
     if (g) {
@@ -158,7 +155,6 @@ window.addEventListener('DOMContentLoaded', () => {
       switchView(g.dataset.goto);
     }
   });
-  document.getElementById('menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
 
   const dateInput = document.getElementById('report-date');
   dateInput.addEventListener('change', e => setDate(e.target.value));

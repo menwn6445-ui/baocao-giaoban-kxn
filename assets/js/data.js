@@ -46,7 +46,8 @@ const DEFAULT_CONFIG = {
   gsheetUrl: '',
   targetTat: 95,       // % đạt TAT tối thiểu
   targetErr: 0.5,      // % mẫu lỗi tối đa
-  lowBlood: 2          // Tồn cuối ≤ ngưỡng → cảnh báo
+  lowBlood: 2,         // Tồn cuối ≤ ngưỡng → cảnh báo
+  formIssueDate: ''    // Ngày ban hành biểu mẫu (in trên khung tên)
 };
 
 let appConfig = { ...DEFAULT_CONFIG };

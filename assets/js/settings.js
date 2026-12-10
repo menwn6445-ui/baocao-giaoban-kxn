@@ -34,6 +34,7 @@ function renderSettingsView() {
   document.getElementById('cfg-target-tat').value = appConfig.targetTat;
   document.getElementById('cfg-target-err').value = appConfig.targetErr;
   document.getElementById('cfg-low-blood').value = appConfig.lowBlood;
+  document.getElementById('cfg-issue-date').value = appConfig.formIssueDate || '';
   document.getElementById('cfg-gsheet-url').value = appConfig.gsheetUrl || '';
 
   const badge = document.getElementById('gsheet-status-badge');
@@ -56,6 +57,7 @@ function saveSettings() {
   appConfig.targetErr = Number(document.getElementById('cfg-target-err').value) || DEFAULT_CONFIG.targetErr;
   const lb = document.getElementById('cfg-low-blood').value;
   appConfig.lowBlood = lb === '' ? DEFAULT_CONFIG.lowBlood : Number(lb);
+  appConfig.formIssueDate = document.getElementById('cfg-issue-date').value;
   const url = document.getElementById('cfg-gsheet-url').value.trim();
   if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) {
     showToast('⚠️ URL Web App không đúng dạng https://script.google.com/macros/s/.../exec');
