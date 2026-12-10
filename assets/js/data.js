@@ -273,7 +273,7 @@ function normalizeReport(rep, dateStr) {
   if (rep.sample) out.sample = true;
 
   const t1 = obj(rep.tab1);
-  out.tab1 = { ...base.tab1, ...t1, staff: arr(t1.staff, base.tab1.staff).map(s => String(s ?? '')) };
+  out.tab1 = { ...base.tab1, ...t1, staff: arr(t1.staff, base.tab1.staff).map(s => cleanAutofill(String(s ?? ''))) };
   while (out.tab1.staff.length < 4) out.tab1.staff.push('');
   out.tab1.leader = Math.min(Math.max(0, num(out.tab1.leader)), out.tab1.staff.length - 1);
 
@@ -507,6 +507,8 @@ function reportHasData(rep) {
 /* ---------- Metrics ---------- */
 function num(v) { return Number(v) || 0; }
 const hasText = v => String(v || '').trim().length > 0;
+/* Trình duyệt tự điền nhầm đường link (URL Web App…) vào ô chữ → bỏ */
+const cleanAutofill = v => (/^\s*https?:\/\/\S+\s*$/i.test(v) ? '' : v);
 const isNone = v => !hasText(v) || /^\s*không\s*\.?\s*$/i.test(v);
 
 function leaderName(rep) { return rep.tab1.staff[rep.tab1.leader] || rep.tab1.staff.find(hasText) || ''; }

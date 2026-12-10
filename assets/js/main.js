@@ -108,6 +108,12 @@ function showToast(msg) {
 }
 
 /* ---------- Init ---------- */
+/* Tắt gợi ý tự điền của trình duyệt ở mọi ô nhập liệu (tránh điền nhầm URL, mã…) */
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (el.matches && el.matches('input:not([type=password]), textarea') && !el.closest('#view-settings') && el.getAttribute('autocomplete') !== 'off') el.setAttribute('autocomplete', 'off');
+}, true);
+
 window.addEventListener('DOMContentLoaded', () => {
   loadAppState();
   loadDirty();

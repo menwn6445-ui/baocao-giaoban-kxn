@@ -17,6 +17,7 @@ function initEntry() {
   staff.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.staff === undefined) return;
+    if (cleanAutofill(el.value) !== el.value) { el.value = ''; showToast('⚠ Ô nhân sự trực không nhận đường link – vui lòng gõ họ tên'); }
     getCurrentReport().tab1.staff[Number(el.dataset.staff)] = el.value;
     persistDB('tab1');
   });
@@ -324,7 +325,7 @@ function renderStaffList() {
   document.getElementById('staff-list').innerHTML = t1.staff.map((s, i) => `
     <div class="staff-row ${i === t1.leader ? 'leader' : ''}">
       <span class="staff-no">${i + 1}</span>
-      <input type="text" class="input" value="${escapeHtml(s)}" data-staff="${i}" placeholder="Họ tên / chức danh nhân sự trực" />
+      <input type="text" class="input" value="${escapeHtml(s)}" data-staff="${i}" name="nv-truc-${i}" autocomplete="off" placeholder="Họ tên / chức danh nhân sự trực" />
       <label class="leader-pick" title="Chọn làm Trưởng tua / Trưởng kíp">
         <input type="radio" name="leader" value="${i}" ${i === t1.leader ? 'checked' : ''} />
         <span>${i === t1.leader ? '★ Trưởng tua · Người lập' : 'Trưởng tua'}</span>
