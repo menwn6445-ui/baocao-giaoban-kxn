@@ -13,6 +13,14 @@ let slidesOpen = false;
 let slideCaseSrc = 'all';  // lọc ca bệnh đặc biệt theo nhãn nguồn
 
 function initSlides() {
+  /* Font slide tải xong mới đo chia trang chính xác → đo lại */
+  if (document.fonts) {
+    Promise.all(['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 28px Montserrat`))).catch(() => {}).then(() => {
+      slideListCache.sig = '';
+      if (slidesOpen) renderSlide();
+    });
+    document.fonts.addEventListener?.('loadingdone', () => { slideListCache.sig = ''; if (slidesOpen) renderSlide(); });
+  }
   document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
   document.getElementById('btn-exit-slides').addEventListener('click', exitSlides);
   document.getElementById('slide-prev').addEventListener('click', prevSlide);
@@ -23,7 +31,7 @@ function initSlides() {
   });
   document.getElementById('slide-stage').addEventListener('click', e => {
     const f = e.target.closest('[data-slide-src]');
-    if (f) { slideCaseSrc = f.dataset.slideSrc; currentSlideIndex = SLIDE_TITLES.indexOf('Ca bệnh đặc biệt'); renderSlide(); return; }
+    if (f) { slideCaseSrc = f.dataset.slideSrc; currentSlideIndex = Math.max(0, buildSlideList(getCurrentReport()).findIndex(x => x.key === 8)); renderSlide(); return; }
     if (e.target.closest('button, a')) return;
     const r = e.currentTarget.getBoundingClientRect();
     (e.clientX - r.left > r.width / 3 ? nextSlide : prevSlide)();
@@ -105,7 +113,6 @@ function chipTone(val, okVal, badVal) {
 
 function renderSlide() {
   const rep = getCurrentReport();
-  const m = computeMetrics(rep);
   const dateVN = formatDateVN(currentDate);
   const e = escapeHtml;
   const canvas = document.getElementById('slide-canvas');
@@ -120,6 +127,17 @@ function renderSlide() {
   document.getElementById('slide-prev').disabled = currentSlideIndex === 0;
   document.getElementById('slide-next').disabled = currentSlideIndex === slideList.length - 1;
 
+  const { bg, html } = cur.html ? { bg: 'bg-content', html: cur.html } : slideContent(cur);
+  canvas.className = `slide-canvas ${bg}`;
+  canvas.innerHTML = `<div class="slide-anim">${html}</div>`;
+}
+
+/* Nội dung 1 slide (chưa chia trang) */
+function slideContent(cur) {
+  const rep = getCurrentReport();
+  const m = computeMetrics(rep);
+  const dateVN = formatDateVN(currentDate);
+  const e = escapeHtml;
   const leader = leaderName(rep);
   const others = rep.tab1.staff.filter((s, i) => hasText(s) && i !== rep.tab1.leader);
   const txt = (x, fb) => e(hasText(x) ? x : fb);
@@ -144,7 +162,7 @@ function renderSlide() {
         <div class="hn-body">
           <div class="hn-grid hn-4">
             <div class="hn-kpi"><span>Tổng số xét nghiệm</span><b>${fmtNum(m.grandTotal)}</b><small>${m.full ? 'Trực 24h (06h – 06h)' : `Hành chính ${fmtNum(m.sumHC)} · Tua trực ${fmtNum(m.sumTT)}`}</small></div>
-            <div class="hn-kpi ${m.qcViPham ? 'bad' : 'teal'}"><span>Tình hình nội kiểm</span><b>${m.qcViPham}<i>máy vi phạm</i></b><small>${m.devIssues.length ? m.devIssues.length + ' thiết bị cần lưu ý' : 'Thiết bị hoạt động tốt'}</small></div>
+            <div class="hn-kpi ${m.qcViPham ? 'bad' : 'teal'}"><span>Tình hình nội kiểm</span><b>${m.qcViPham}<i>vi phạm</i></b><small>${m.devIssues.length ? m.devIssues.length + ' thiết bị cần lưu ý' : 'Thiết bị hoạt động tốt'}</small></div>
             <div class="hn-kpi ${m.extPending.length ? 'warn' : ''}"><span>Mẫu ngoại viện</span><b>${m.extIn}<i>/</i>${m.extOut}</b><small>Nhận / Gửi (mẫu)<br/>Chưa trả KQ: ${m.extPending.length}</small></div>
             <div class="hn-kpi ${m.lowBlood.length ? 'bad' : 'teal'}"><span>Tổng kho máu</span><b>${m.totalTui}<i>túi</i></b><small>${fmtNum(m.totalMl)} ml<br/>${m.lowBlood.length ? 'KHC thấp: ' + m.lowBlood.join(', ') : 'Đảm bảo cơ số KHC'}</small></div>
           </div>
@@ -176,7 +194,7 @@ function renderSlide() {
         <div class="hn-card flush">
           <table class="hn-table compact">
             <thead><tr><th colspan="5">${title} · ${rows.length} mẫu · ${extPatients(rows)} BN</th></tr></thead>
-            <tbody>${rows.length ? rows.slice(0, 4).map(r => `<tr>
+            <tbody>${rows.length ? rows.map(r => `<tr>
               <td class="b">${e(r.donVi)}<div class="sm">${num(r.soMau)} mẫu · ${e(r.khoa)}</div></td>
               <td>${e(r.sid)}${hasText(r.ten) ? '<br/>' + e(r.ten) : ''}${hasText(r.chanDoan) ? `<div class="sm">${e(r.chanDoan)}</div>` : ''}</td><td>${e(r.chiDinh)}</td>
               <td class="c"><span class="hn-chip ${r.traKQ === 'Đã trả' ? 'ok' : 'warn'}">${e(r.traKQ)}</span></td>
@@ -198,7 +216,7 @@ function renderSlide() {
           <div class="hn-card flush">
             <table class="hn-table compact qct">
               <thead><tr><th>Tổ</th><th>Thiết bị / Hệ thống</th><th class="c">Tình trạng TTB</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead>
-              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d))).flat().slice(0, 12).map(d => `<tr class="${devHasVP(d) ? 'vp' : ''}">
+              <tbody>${LAB_TEAMS.map(t => rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d))).flat().map(d => `<tr class="${devHasVP(d) ? 'vp' : ''}">
                 <td class="sm b">${e(TEAM_BY_ID[d.team]?.short || '')}</td><td><b>${e(d.name)}</b></td>
                 <td class="c"><span class="hn-chip ${chipTone(d.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(d.ttb)}</span></td>
                 <td class="sm ${devHasVP(d) ? 'b low' : ''}">${isNone(d.moTa) ? 'Không' : e(d.moTa)}</td><td class="sm">${e(d.nhanDinh || '')}</td></tr>`).join('')}</tbody>
@@ -290,8 +308,7 @@ function renderSlide() {
       html = `<div class="hn-end-date">Giao ban Khoa Xét nghiệm · ${weekdayVN(currentDate)}, ${dateVN}</div>`;
       break;
   }
-  canvas.className = `slide-canvas ${bg}`;
-  canvas.innerHTML = `<div class="slide-anim">${html}</div>`;
+  return { bg, html };
 }
 
 
@@ -382,10 +399,18 @@ function paginateCase(c) {
   for (let i = 0; i < cols.length; i += 2) pages.push(cols.slice(i, i + 2));
   return pages.length ? pages : [['']];
 }
+let slideListCache = { sig: '', list: [] };
 function buildSlideList(rep) {
+  const sig = JSON.stringify([currentDate, slideCaseSrc, rep]);
+  if (slideListCache.sig === sig) return slideListCache.list;
   const list = [];
   SLIDE_TITLES.forEach((label, key) => {
-    if (key !== 8) { list.push({ key, label }); return; }
+    if (key === 0 || key === SLIDE_TITLES.length - 1) { list.push({ key, label }); return; }
+    if (key !== 8) {
+      const pages = paginateSlide(slideContent({ key }).html);
+      pages.forEach((html, p) => list.push({ key, label: label + (pages.length > 1 ? ` – trang ${p + 1}` : ''), html }));
+      return;
+    }
     const cs = slideCaseSrc === 'all' ? rep.tab5 : rep.tab5.filter(c => c.nguon === slideCaseSrc);
     if (!cs.length) { list.push({ key, label }); return; }
     cs.forEach((c, i) => {
@@ -394,5 +419,134 @@ function buildSlideList(rep) {
         page: { c, cols, n: i + 1, total: cs.length, p: p + 1, pages: pages.length } }));
     });
   });
+  slideListCache = { sig, list };
   return list;
+}
+
+/* =========================================================================
+   TỰ CHIA TRANG CHO MỌI SLIDE: nội dung tràn khung → tách sang slide tiếp
+   - Bảng: tách theo dòng (giữ tiêu đề cột, không cắt ngang nhóm có rowspan)
+   - Lưới thẻ: tách theo thẻ; thẻ chữ dài: tách theo dòng / cụm từ
+   ========================================================================= */
+function slideMeasureCanvas() {
+  let c = document.getElementById('slide-measure');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'slide-measure';
+    c.className = 'slide-canvas bg-content';
+    c.style.cssText = 'left:-30000px;top:0;transform:none;visibility:hidden;position:fixed;background-image:none;box-shadow:none';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+function slideOverflows(body) {
+  if (body.scrollHeight > body.clientHeight + 2) return true;
+  const bottom = body.getBoundingClientRect().bottom + 2;
+  for (const el of body.querySelectorAll('*')) {
+    if (el.getBoundingClientRect().bottom > bottom) return true;
+    if (el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== 'visible' && el.clientHeight > 0) return true;
+  }
+  return false;
+}
+/* Chữ dài trong thẻ → các đoạn nhỏ để tách trang */
+function segmentTexts(root) {
+  root.querySelectorAll('.hn-text').forEach(p => {
+    if (p.querySelector('.hn-seg, .hn-word')) return;
+    const parts = p.innerHTML.split(/<br\s*\/?>|\n/i);
+    if (parts.length > 1) { p.innerHTML = parts.map(x => `<span class="hn-seg">${x || '&nbsp;'}</span>`).join(''); return; }
+    if (p.textContent.length > 120 && !p.children.length) {
+      const w = p.textContent.split(/\s+/), out = [];
+      for (let i = 0; i < w.length; i += 10) out.push(`<span class="hn-word">${escapeHtml(w.slice(i, i + 10).join(' '))} </span>`);
+      p.innerHTML = out.join('');
+    }
+  });
+}
+/* Các đơn vị có thể tách của 1 khối: mảng các nhóm node */
+function splitUnits(node) {
+  if (node.matches('.hn-grid, .hn-col')) return node.children.length > 1 ? [...node.children].map(x => [x]) : null;
+  const tb = node.querySelector('tbody');
+  if (tb && tb.rows.length > 1) {
+    const rows = [...tb.rows], groups = [];
+    for (let i = 0; i < rows.length;) {
+      const span = Math.max(1, ...[...rows[i].cells].map(c => c.rowSpan || 1));
+      groups.push(rows.slice(i, i + span)); i += span;
+    }
+    return groups.length > 1 ? groups : null;
+  }
+  const ul = node.querySelector('ul, ol');
+  if (ul && ul.children.length > 1) return [...ul.children].map(x => [x]);
+  const ps = node.querySelectorAll('.hn-text');
+  if (ps.length > 1) return [...ps].map(x => [x]);
+  const segs = node.querySelectorAll('.hn-seg, .hn-word');
+  if (segs.length > 1) return [...segs].map(x => [x]);
+  return null;
+}
+/* Tách khối thành [k đơn vị đầu, phần còn lại] */
+function splitBlock(node, units, k) {
+  units.forEach((g, i) => g.forEach(n => n.setAttribute('data-u', i)));
+  const head = node.cloneNode(true), rest = node.cloneNode(true);
+  units.forEach(g => g.forEach(n => n.removeAttribute('data-u')));
+  head.querySelectorAll('[data-u]').forEach(n => { if (Number(n.dataset.u) >= k) n.remove(); else n.removeAttribute('data-u'); });
+  rest.querySelectorAll('[data-u]').forEach(n => { if (Number(n.dataset.u) < k) n.remove(); else n.removeAttribute('data-u'); });
+  head.querySelectorAll('tfoot').forEach(t => t.remove());   // dòng tổng chỉ ở phần cuối
+  rest.classList.add('hn-cont');
+  return [head, rest];
+}
+function paginateSlide(html) {
+  const M = slideMeasureCanvas();
+  M.innerHTML = html;
+  let body = M.querySelector('.hn-body');
+  if (!body || !slideOverflows(body)) { M.innerHTML = ''; return [html]; }
+  /* Tràn ít: thu nhỏ nhẹ (≥ 85%) để giữ nguyên bố cục 1 slide */
+  for (const sc of [0.94, 0.88, 0.85]) {
+    M.innerHTML = html;
+    const bd = M.querySelector('.hn-body');
+    const wrap = document.createElement('div');
+    wrap.className = 'hn-fit';
+    wrap.style.cssText = `width:${100 / sc}%;height:${100 / sc}%;transform:scale(${sc})`;
+    while (bd.firstChild) wrap.appendChild(bd.firstChild);
+    bd.appendChild(wrap);
+    bd.classList.add('hn-fitted');
+    if (!slideOverflows(wrap)) { const out = M.innerHTML; M.innerHTML = ''; return [out]; }
+  }
+  M.innerHTML = html;
+  body = M.querySelector('.hn-body');
+  const titleHtml = M.querySelector('.hn-title')?.outerHTML || '';
+  segmentTexts(body);
+  const queue = [...body.children];
+  M.innerHTML = `${titleHtml}<div class="hn-body hn-flow"></div>`;
+  const flow = M.querySelector('.hn-flow');
+  const fits = () => flow.scrollHeight <= flow.clientHeight + 1;
+  const pages = [];
+  const flush = () => { if (flow.children.length) pages.push(flow.innerHTML); flow.innerHTML = ''; };
+  let guard = 0;
+  while (queue.length && guard++ < 500) {
+    const b = queue.shift();
+    flow.appendChild(b);
+    if (fits()) continue;
+    b.remove();
+    const units = splitUnits(b);
+    if (units) {
+      let best = null;
+      for (let k = 1; k < units.length; k++) {
+        const [head, rest] = splitBlock(b, units, k);
+        flow.appendChild(head);
+        const ok = fits();
+        head.remove();
+        if (!ok) break;
+        best = [head, rest];
+      }
+      if (best) { flow.appendChild(best[0]); queue.unshift(best[1]); flush(); continue; }
+      if (b.matches('.hn-grid, .hn-col')) { queue.unshift(...[...b.children]); continue; }   // từng thẻ riêng, tận dụng chỗ trống
+      if (flow.children.length) { flush(); queue.unshift(b); continue; }
+      const [head, rest] = splitBlock(b, units, 1);                                         // 1 đơn vị quá lớn
+      flow.appendChild(head); queue.unshift(rest); flush(); continue;
+    }
+    if (flow.children.length) { flush(); queue.unshift(b); continue; }
+    flow.appendChild(b); flush();   // không tách được: đặt nguyên
+  }
+  flush();
+  M.innerHTML = '';
+  if (pages.length <= 1) return [html];
+  return pages.map((body, i) => titleHtml.replace(/(<\/small>)/, ` · TRANG ${i + 1}/${pages.length}$1`) + `<div class="hn-body hn-flow">${body}</div>`);
 }

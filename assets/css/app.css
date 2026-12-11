@@ -792,3 +792,12 @@ button.src-tag:disabled{cursor:not-allowed}
 .cs-time{color:var(--hn-blue);font-weight:800}
 .cs-col li b{font-weight:700}
 .cs-muted{color:#64748b;font-style:italic}
+/* Slide tự chia trang */
+.hn-body.hn-flow{display:flex;flex-direction:column;gap:26px;overflow:hidden}
+.hn-flow > *{flex:0 0 auto!important;min-height:0}
+.hn-flow .hn-card{overflow:visible}
+.hn-seg{display:block}
+.slide-canvas td,.slide-canvas th,.slide-canvas p,.slide-canvas li,.slide-canvas b{overflow-wrap:anywhere}
+.hn-body.hn-fitted{overflow:visible}
+.hn-fit{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;gap:26px}
+.slide-canvas .hn-text{white-space:pre-line}.slide-canvas .hn-seg{white-space:normal}
