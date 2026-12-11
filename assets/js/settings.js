@@ -1,9 +1,9 @@
 /* =========================================================================
    VIEW: CÀI ĐẶT CSDL DÙNG CHUNG, SAO LƯU / KHÔI PHỤC
    ========================================================================= */
-/* Khóa trang Cài đặt bằng mật khẩu quản trị (chỉ lưu mã băm SHA-256, mở khóa đến khi đóng trình duyệt) */
-const SETTINGS_PASS_SHA256 = 'd8644245b8594901a02cd6b723a1a343997386bb3c98ab3c2f33c464f2f372d9';
-const settingsUnlocked = () => true;  // Cài đặt mở cho mọi máy; chỉ thao tác xóa cần mật khẩu Admin
+/* Trang Cài đặt CSDL: phải nhập mật khẩu Admin CSDL (máy chủ kiểm tra MA_ADMIN), mở đến khi đóng trình duyệt */
+const SETTINGS_SESSION_KEY = 'kxn_settings_admin';
+const settingsUnlocked = () => sessionStorage.getItem(SETTINGS_SESSION_KEY) === '1';
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -14,18 +14,23 @@ function initSettings() {
   document.getElementById('settings-lock-form').addEventListener('submit', async e => {
     e.preventDefault();
     const inp = document.getElementById('settings-pass');
-    if (await sha256Hex(inp.value.trim()) === SETTINGS_PASS_SHA256) {
-      sessionStorage.setItem('kxn_settings_unlocked', SETTINGS_PASS_SHA256);
+    const msg = document.getElementById('settings-lock-msg');
+    msg.textContent = 'Đang kiểm tra…';
+    let ok = false;
+    try { ok = await verifyAdminPass(inp.value.trim()); }
+    catch (err) { msg.textContent = '❌ ' + dbErrorText(err).replace(/ – bấm.*$/, ''); return; }
+    if (ok) {
+      sessionStorage.setItem(SETTINGS_SESSION_KEY, '1');
       inp.value = '';
-      document.getElementById('settings-lock-msg').textContent = '';
+      msg.textContent = '';
       renderSettingsView();
     } else {
-      document.getElementById('settings-lock-msg').textContent = 'Sai mật khẩu';
+      msg.textContent = dbUrl() ? 'Sai mật khẩu Admin' : 'Chưa kết nối CSDL – không kiểm tra được mật khẩu Admin';
       inp.select();
     }
   });
   document.getElementById('btn-settings-lock').addEventListener('click', () => {
-    sessionStorage.removeItem('kxn_settings_unlocked');
+    sessionStorage.removeItem(SETTINGS_SESSION_KEY);
     renderSettingsView();
   });
   document.getElementById('btn-save-url').addEventListener('click', saveSettings);
