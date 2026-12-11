@@ -767,3 +767,28 @@ button.src-tag:disabled{cursor:not-allowed}
 .chip-agent{display:inline-flex;align-items:center;gap:4px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;border-radius:999px;padding:2px 4px 2px 10px;font-size:13px;font-weight:600}
 .chip-agent button{border:0;background:none;color:#be123c;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
 #dich-period-table input[type=month]{max-width:160px}
+
+/* ===== Slide ca bệnh đặc biệt: đầy đủ, 2 màu, chữ 32px (= 16pt PowerPoint) ===== */
+.cs-filter{display:flex;gap:10px}
+.cs-filter button{font:600 22px 'Montserrat','Inter',sans-serif;padding:6px 18px;border-radius:999px;border:2px solid var(--hn-blue);background:#fff;color:var(--hn-blue);cursor:pointer}
+.cs-filter button.on{background:var(--hn-blue);color:#fff}
+.cs-body{position:absolute;left:90px;right:90px;top:282px;bottom:112px;display:flex;flex-direction:column;gap:14px;color:#0f172a}
+.cs-head{border-bottom:2px solid #cbd5e1;padding-bottom:10px}
+.cs-name{display:flex;align-items:baseline;gap:22px;font-size:40px;font-weight:800;color:#0f172a;line-height:1.15}
+.cs-src{font-size:24px;font-weight:700;color:var(--hn-blue);border:2px solid var(--hn-blue);border-radius:8px;padding:2px 10px;align-self:center}
+.cs-sid{font-size:30px;font-weight:700;color:var(--hn-blue)}
+.cs-no{margin-left:auto;font-size:24px;font-weight:600;color:#475569;white-space:nowrap}
+.cs-meta{font-size:30px;margin-top:6px;color:#0f172a}
+.cs-meta b{font-weight:700}
+.cs-cols{display:grid;grid-template-columns:850px 850px;gap:40px;height:560px}
+.cs-col{font-family:'Montserrat','Inter',sans-serif;font-size:32px;line-height:1.38;color:#0f172a;overflow:hidden}
+.cs-measure{position:absolute;left:-99999px;top:0;visibility:hidden;height:auto!important;overflow:visible}
+.cs-sec{margin-bottom:16px}
+.cs-team{font-size:28px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:var(--hn-blue);margin:0 0 4px;padding-bottom:2px;border-bottom:2px solid var(--hn-blue)}
+.cs-team small{font-size:20px;font-weight:600;text-transform:none}
+.cs-col ul{margin:0;padding-left:34px;list-style:disc}
+.cs-col li{margin:2px 0;overflow-wrap:anywhere}
+.cs-col li::marker{color:var(--hn-blue)}
+.cs-time{color:var(--hn-blue);font-weight:800}
+.cs-col li b{font-weight:700}
+.cs-muted{color:#64748b;font-style:italic}

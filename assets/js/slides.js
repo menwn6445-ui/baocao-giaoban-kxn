@@ -6,7 +6,8 @@
    Slide kết  → nền slide-end.jpg ("XIN TRÂN TRỌNG CẢM ƠN")
    ========================================================================= */
 const SLIDE_TITLES = ['Trang bìa', 'Tổng quan', 'Hành chính', 'Mẫu ngoại viện', 'Nội kiểm – Hạ tầng', 'Kho máu', 'Mùa dịch', 'Số lượng XN', 'Ca bệnh đặc biệt', 'Cảm ơn'];
-const SLIDE_COUNT = SLIDE_TITLES.length;
+let slideList = [];   // danh sách slide thực tế (ca bệnh đặc biệt: mỗi ca 1 hoặc nhiều slide)
+const slideCount = () => slideList.length || SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
 let slideCaseSrc = 'all';  // lọc ca bệnh đặc biệt theo nhãn nguồn
@@ -22,7 +23,7 @@ function initSlides() {
   });
   document.getElementById('slide-stage').addEventListener('click', e => {
     const f = e.target.closest('[data-slide-src]');
-    if (f) { slideCaseSrc = f.dataset.slideSrc; renderSlide(); return; }
+    if (f) { slideCaseSrc = f.dataset.slideSrc; currentSlideIndex = SLIDE_TITLES.indexOf('Ca bệnh đặc biệt'); renderSlide(); return; }
     if (e.target.closest('button, a')) return;
     const r = e.currentTarget.getBoundingClientRect();
     (e.clientX - r.left > r.width / 3 ? nextSlide : prevSlide)();
@@ -32,7 +33,7 @@ function initSlides() {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); nextSlide(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prevSlide(); }
     else if (e.key === 'Home') goToSlide(0);
-    else if (e.key === 'End') goToSlide(SLIDE_COUNT - 1);
+    else if (e.key === 'End') goToSlide(slideCount() - 1);
     else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     else if (e.key === 'Escape' && !document.fullscreenElement) exitSlides();
   });
@@ -86,7 +87,7 @@ function updateSlideHash() {
   document.getElementById('slide-hash-display').textContent = hash;
 }
 
-function nextSlide() { if (currentSlideIndex < SLIDE_COUNT - 1) { currentSlideIndex++; renderSlide(); } }
+function nextSlide() { if (currentSlideIndex < slideCount() - 1) { currentSlideIndex++; renderSlide(); } }
 function prevSlide() { if (currentSlideIndex > 0) { currentSlideIndex--; renderSlide(); } }
 function goToSlide(i) { currentSlideIndex = i; renderSlide(); }
 function toggleFullscreen() {
@@ -109,12 +110,15 @@ function renderSlide() {
   const e = escapeHtml;
   const canvas = document.getElementById('slide-canvas');
 
+  slideList = buildSlideList(rep);
+  currentSlideIndex = Math.max(0, Math.min(currentSlideIndex, slideList.length - 1));
+  const cur = slideList[currentSlideIndex];
   document.getElementById('slide-header-date').textContent = `Giao ban ${weekdayVN(currentDate)}, ${dateVN}`;
-  document.getElementById('slide-counter').textContent = `${currentSlideIndex + 1} / ${SLIDE_COUNT}`;
-  document.getElementById('slide-indicators').innerHTML = SLIDE_TITLES.map((t, i) =>
-    `<button class="sdot ${i === currentSlideIndex ? 'on' : ''}" data-slide="${i}" title="${i + 1}. ${t}"></button>`).join('');
+  document.getElementById('slide-counter').textContent = `${currentSlideIndex + 1} / ${slideList.length}`;
+  document.getElementById('slide-indicators').innerHTML = slideList.map((t, i) =>
+    `<button class="sdot ${i === currentSlideIndex ? 'on' : ''}" data-slide="${i}" title="${i + 1}. ${e(t.label)}"></button>`).join('');
   document.getElementById('slide-prev').disabled = currentSlideIndex === 0;
-  document.getElementById('slide-next').disabled = currentSlideIndex === SLIDE_COUNT - 1;
+  document.getElementById('slide-next').disabled = currentSlideIndex === slideList.length - 1;
 
   const leader = leaderName(rep);
   const others = rep.tab1.staff.filter((s, i) => hasText(s) && i !== rep.tab1.leader);
@@ -122,7 +126,7 @@ function renderSlide() {
   let bg = 'bg-content';
   let html = '';
 
-  switch (currentSlideIndex) {
+  switch (cur.key) {
     case 0:
       bg = 'bg-cover';
       html = `
@@ -263,27 +267,20 @@ function renderSlide() {
     case 8: {
       const all = rep.tab5;
       const cnt = id => all.filter(c => c.nguon === id).length;
-      if (slideCaseSrc !== 'all' && !CASE_SOURCES.some(x => x.id === slideCaseSrc)) slideCaseSrc = 'all';
-      const cs = slideCaseSrc === 'all' ? all : all.filter(c => c.nguon === slideCaseSrc);
-      const srcChip = c => c.nguon ? `<span class="src-tag ${c.nguon === 'CC-HSTC' ? 'src-cc' : 'src-ps'}">${e(caseSourceLabel(c.nguon))}</span> ` : '';
-      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', `<span class="hn-chip solid">${all.length} ca</span>`)}
-        ${all.length ? `<div class="src-filter">
+      const filter = all.length ? `<div class="cs-filter">
           <button data-slide-src="all" class="${slideCaseSrc === 'all' ? 'on' : ''}">Tất cả (${all.length})</button>
           ${CASE_SOURCES.map(x => `<button data-slide-src="${e(x.id)}" class="${slideCaseSrc === x.id ? 'on' : ''}" title="${e(x.desc)}">${e(x.label)} (${cnt(x.id)})</button>`).join('')}
-        </div>` : ''}
-        <div class="hn-body">
-          ${!cs.length ? `<div class="hn-card hn-empty">${all.length ? 'Không có ca thuộc nhãn này.' : 'Không có ca bệnh đặc biệt trong ngày.'}</div>` : `
-          <div class="hn-grid ${cs.length > 1 ? 'hn-2' : ''}">
-            ${cs.slice(0, 4).map(c => `
-              <div class="hn-card accent">
-                <div class="hn-card-top"><h3>${srcChip(c)}${e(c.ten || '—')}</h3><span class="hn-chip">SID ${e(c.sid || '—')}</span></div>
-                <span class="hn-muted">Khoa / phòng: <b>${e(c.khoa || '—')}</b>${hasText(c.chanDoan) ? ` · Chẩn đoán: <b>${e(c.chanDoan)}</b>` : ''}</span>
-                ${LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<div class="hn-team" style="--team:${t.color}"><b>${t.short}</b><p>${e(c[t.id])}</p></div>`).join('')}
-                ${c.truyenMau ? `<div class="hn-team" style="--team:#be123c"><b>🩸 Truyền máu</b><p>Dự trù ${e(fmtDateTime(c.tm.duTru) || '—')} · Phát ${e(fmtDateTime(c.tm.phat) || '—')}<br/>${e(c.tm.chePham || '—')} · Trước: <b>${e(c.tm.truoc || '—')}</b> → Sau: <b>${e(c.tm.sau || '—')}</b></p></div>` : ''}
-                ${!c.truyenMau && !LAB_TEAMS.some(t => hasText(c[t.id])) ? '<p class="hn-muted">Chưa có thông tin các tổ</p>' : ''}
-              </div>`).join('')}
-          </div>
-          ${cs.length > 4 ? `<p class="hn-muted">… và ${cs.length - 4} ca khác (xem biểu mẫu in).</p>` : ''}`}
+        </div>` : '';
+      if (!cur.page) {
+        html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter || `<span class="hn-chip solid">0 ca</span>`)}
+          <div class="hn-body"><div class="hn-card hn-empty">${all.length ? 'Không có ca thuộc nhãn này.' : 'Không có ca bệnh đặc biệt trong ngày.'}</div></div>`;
+        break;
+      }
+      const pg = cur.page;
+      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter)}
+        <div class="cs-body">
+          ${caseHeadHtml(pg.c, pg)}
+          <div class="cs-cols">${pg.cols.map(col => `<div class="cs-col">${col}</div>`).join('')}</div>
         </div>`;
       break;
     }
@@ -295,4 +292,107 @@ function renderSlide() {
   }
   canvas.className = `slide-canvas ${bg}`;
   canvas.innerHTML = `<div class="slide-anim">${html}</div>`;
+}
+
+
+/* =========================================================================
+   SLIDE CA BỆNH ĐẶC BIỆT – mỗi ca hiển thị đầy đủ, ca dài tự sang slide sau
+   - Thông tin các tổ: gạch đầu dòng, mỗi dòng nhập = 1 ý, sắp theo mốc giờ
+     (giờ 00h–05h59 tính sau 23h59 vì khung thống kê 06h–06h)
+   - Truyền máu: đầy đủ dự trù / phát / chế phẩm / XN trước – sau truyền
+   ========================================================================= */
+const CS_COL_W = 850, CS_COL_H = 560;   // kích thước 1 cột nội dung (khung 1920×1080)
+
+function caseTimeKey(line) {
+  const m = line.match(/^(?:(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[-–,]?\s*)?(\d{1,2})\s*[hH:gG]\s*(\d{2})?(?![\d\/])/);
+  if (!m) return null;
+  const h = Number(m[2]), mi = Number(m[3] || 0);
+  if (h > 23 || mi > 59) return null;
+  return { key: (h < 6 ? h + 24 : h) * 60 + mi, label: m[0].trim(), rest: line.slice(m[0].length).replace(/^\s*[:\-–.,]\s*/, '') };
+}
+function caseItems(text) {
+  const lines = String(text || '').split(/\r?\n+/).map(x => x.trim().replace(/^(?:[-•*+–]|\d{1,2}[.)])\s+/, '')).filter(Boolean);
+  const items = lines.map((l, i) => ({ l, i, t: caseTimeKey(l) }));
+  const timed = items.filter(x => x.t).sort((a, b) => a.t.key - b.t.key || a.i - b.i);
+  const plain = items.filter(x => !x.t);
+  return [...timed, ...plain].map(x => x.t
+    ? `<li><b class="cs-time">${escapeHtml(x.t.label)}</b> ${escapeHtml(x.t.rest)}</li>`
+    : `<li>${escapeHtml(x.l)}</li>`);
+}
+/* Các khối nội dung của 1 ca: [{ head, items: [...] }] */
+function caseSections(c) {
+  const out = [];
+  LAB_TEAMS.forEach(t => {
+    const items = caseItems(c[t.id]);
+    if (items.length) out.push({ head: t.name, items });
+    if (t.id === 'hhtm' && c.truyenMau) {
+      const tm = c.tm || {};
+      const it = [['Dự trù máu', fmtDateTime(tm.duTru)], ['Phát máu', fmtDateTime(tm.phat)], ['Chế phẩm truyền', tm.chePham], ['XN trước truyền', tm.truoc], ['XN sau truyền', tm.sau]]
+        .map(([k, v]) => `<li><b>${k}:</b> ${escapeHtml(hasText(v) ? v : '—')}</li>`);
+      out.push({ head: '🩸 Truyền máu', items: it });
+    }
+  });
+  if (!out.length) out.push({ head: 'Thông tin chuyên môn', items: ['<li class="cs-muted">Chưa có thông tin các tổ</li>'] });
+  return out;
+}
+function caseHeadHtml(c, pg) {
+  const e = escapeHtml;
+  return `<div class="cs-head">
+    <div class="cs-name">${c.nguon ? `<span class="cs-src">${e(caseSourceLabel(c.nguon))}</span>` : ''}${e(c.ten || 'Chưa ghi tên')}<span class="cs-sid">SID: ${e(c.sid || '—')}</span>
+      <span class="cs-no">Ca ${pg.n}/${pg.total}${pg.pages > 1 ? ` · trang ${pg.p}/${pg.pages}${pg.p > 1 ? ' (tiếp)' : ''}` : ''}</span></div>
+    <div class="cs-meta">Khoa / phòng: <b>${e(c.khoa || '—')}</b> &nbsp;·&nbsp; Chẩn đoán: <b>${e(c.chanDoan || '—')}</b></div>
+  </div>`;
+}
+/* Chia nội dung 1 ca thành các cột (đo thực tế), 2 cột / slide */
+function paginateCase(c) {
+  let box = document.getElementById('cs-measure');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'cs-measure';
+    box.className = 'cs-col cs-measure';
+    document.body.appendChild(box);
+  }
+  box.style.width = CS_COL_W + 'px';
+  const cols = [];
+  let cur = '';
+  const fits = html => { box.innerHTML = html; return box.scrollHeight <= CS_COL_H; };
+  const push = () => { if (cur) cols.push(cur); cur = ''; };
+  caseSections(c).forEach(sec => {
+    let k = 0, cont = false;
+    while (k < sec.items.length) {
+      const head = `<h4 class="cs-team">${escapeHtml(sec.head)}${cont ? ' <small>(tiếp)</small>' : ''}</h4>`;
+      /* đầu mục + ít nhất 1 ý; thêm dần các ý tới khi đầy cột */
+      let n = 0, html = '';
+      while (k + n < sec.items.length) {
+        const tryHtml = `<div class="cs-sec">${head}<ul>${sec.items.slice(k, k + n + 1).join('')}</ul></div>`;
+        if (!fits(cur + tryHtml)) break;
+        html = tryHtml; n++;
+      }
+      if (!n) {
+        if (cur) { push(); continue; }                          // cột mới rồi thử lại
+        html = `<div class="cs-sec">${head}<ul>${sec.items[k]}</ul></div>`; n = 1;   // 1 ý quá dài: vẫn đặt
+      }
+      cur += html; k += n; cont = true;
+      if (k < sec.items.length) push();
+    }
+  });
+  push();
+  box.innerHTML = '';
+  const pages = [];
+  for (let i = 0; i < cols.length; i += 2) pages.push(cols.slice(i, i + 2));
+  return pages.length ? pages : [['']];
+}
+function buildSlideList(rep) {
+  const list = [];
+  SLIDE_TITLES.forEach((label, key) => {
+    if (key !== 8) { list.push({ key, label }); return; }
+    const cs = slideCaseSrc === 'all' ? rep.tab5 : rep.tab5.filter(c => c.nguon === slideCaseSrc);
+    if (!cs.length) { list.push({ key, label }); return; }
+    cs.forEach((c, i) => {
+      const pages = paginateCase(c);
+      pages.forEach((cols, p) => list.push({ key, label: `Ca bệnh ${i + 1}/${cs.length}${pages.length > 1 ? ` – trang ${p + 1}` : ''}`,
+        page: { c, cols, n: i + 1, total: cs.length, p: p + 1, pages: pages.length } }));
+    });
+  });
+  return list;
 }
