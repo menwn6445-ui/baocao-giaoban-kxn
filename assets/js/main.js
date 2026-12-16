@@ -136,10 +136,8 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('date-next').addEventListener('click', () => setDate(shiftDate(currentDate, 1)));
   document.getElementById('date-today').addEventListener('click', () => setDate(todayISO()));
 
-  initEntry();
-  initSlides();
-  initHistory();
-  initSettings();
+  /* Mỗi phần khởi động độc lập: 1 phần lỗi không làm mất các mục khác */
+  [initEntry, initSlides, initHistory, initSettings].forEach(fn => { try { fn(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message })); } });
 
   const save = () => saveReport(currentDate).then(() => { if (currentView === 'history') renderHistory(false); });
   document.getElementById('btn-save').addEventListener('click', save);
@@ -152,7 +150,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('save-status').classList.contains('error')) switchView('settings');
   });
 
-  routeFromHash();
+  try { routeFromHash(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message })); }
   syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
 });
 
