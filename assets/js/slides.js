@@ -356,10 +356,22 @@ function caseSlideHtml(c, n, total, filter) {
   const e = escapeHtml;
   const prev = casePrevResults(currentDate, c);
   const list = text => { const it = caseItems(text); return it.length ? `<ul class="cs-ul">${it.join('')}</ul>` : ''; };
-  const rows = caseTeamRows(c).filter(r => hasText(r.cur) || prev[r.id]).map(r => `<tr>
+  const rows = caseTeamRows(c).map(r => {
+    if (r.nc) {
+      const x = r.nc, D = currentDate;
+      if (x.daTra && x.traNgay && x.traNgay < D) return '';
+      const st = ncStatus(x, D), log = ncLog(x, D);
+      const tone = { tra: 'ok', co: 'ok', qua: 'bad', td: 'warn' }[st.cls];
+      return `<tr><td class="b">${e(r.label)}<div class="sm">${e(ncTitle(x).replace(NC_TYPES[x.loai], '').trim())}</div></td>
+        <td>${log.length ? `<ul class="cs-ul">${log.map(l => `<li><b class="cs-time">${formatDateVN(l.d).slice(0, 5)}</b> ${e(l.text)}</li>`).join('')}</ul>` : '<span class="cs-muted">—</span>'}</td>
+        <td>${hasText(x.tt[D]) ? `<div>${e(x.tt[D])}</div>` : ''}${hasText(x.kq) ? `<div><b>KQ:</b> ${e(x.kq)}</div>` : ''}<span class="hn-chip ${tone}">${e(st.label)}</span></td></tr>`;
+    }
+    if (!hasText(r.cur) && !prev[r.id]) return '';
+    return `<tr>
       <td class="b">${e(r.label)}</td>
       <td>${prev[r.id] ? `${r.id === 'tm' ? e(prev[r.id].text) : list(prev[r.id].text)}<div class="sm cs-date">${formatDateVN(prev[r.id].date)}</div>` : '<span class="cs-muted">—</span>'}</td>
-      <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`).join('');
+      <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`;
+  }).join('');
   return `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter)}
     <div class="hn-body">
       ${caseHeadHtml(c, { n, total, p: 1, pages: 1 })}

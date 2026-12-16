@@ -851,3 +851,17 @@ button.src-tag:disabled{cursor:not-allowed}
 .cs-table .cs-ul { margin: 0; padding-left: 26px; }
 .cs-table .cs-ul li { margin: 2px 0; }
 .cs-date { color: #64748b; }
+
+/* IV.3 – Vi sinh: Nuôi cấy / KSĐ */
+.nc-line { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 4px; }
+.nc-line .cell-input { width: auto; font-weight: 500; padding: 4px 7px; }
+.nc-line .nc-mau { flex: 1 1 160px; text-align: left; }
+.case-tbl .nc-kq { width: 100%; text-align: left; font-weight: 500; margin-top: 4px; padding: 4px 8px; }
+.nc-st { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.nc-td { background: #e0f2fe; color: #075985; }
+.nc-co { background: #dcfce7; color: #166534; }
+.nc-tra { background: #f1f5f9; color: #475569; }
+.nc-qua { background: #fee2e2; color: #991b1b; }
+.nc-need td:last-child textarea { border-color: #f59e0b; background: #fffbeb; }
+.nc-add-row td { padding-top: 2px; padding-bottom: 6px; }
+.nc-add-row .btn { margin-right: 4px; }

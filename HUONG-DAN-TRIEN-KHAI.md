@@ -122,7 +122,9 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 
 - Mỗi ca: Khoa – SID – Tên – Chẩn đoán; bảng theo tổ (HH – TM, + Truyền máu, HS – MD, Vi sinh, ĐN DT – SHPT, GPB) gồm 2 cột: **KQ của ngày gần nhất** | **Ca tua trực báo cáo**.
 - Cột “KQ của ngày gần nhất” tự lấy theo SID (không có SID thì theo tên) từ báo cáo trước gần nhất có nội dung của tổ đó, ghi kèm ngày; chỉ để xem, không sửa.
-- Ngày mới: thanh “↪ Chuyển ca sang hôm nay” thêm các ca của ngày trước (chỉ Khoa, SID, Tên, Chẩn đoán; kết quả để tua trực nhập mới).
+- Ngày mới: nút “↪ Chuyển sang hôm nay” thêm các ca của ngày trước (Khoa, SID, Tên, Chẩn đoán; kết quả để tua trực nhập mới) và các mẫu Nuôi cấy / KSĐ còn đang theo dõi.
+- Vi sinh: nút **+ Nuôi cấy** / **+ KSĐ** – ghi mẫu (VD: NTA) và ngày cấy; mỗi ngày ghi tiến trình (N1/5 … N5/5, quá 05 ngày cảnh báo đỏ). Mẫu tự chuyển sang ngày sau tới khi nhập KQ (tên vi khuẩn / KQ KSĐ) hoặc bấm **Đã trả**. Ô tiến trình viền vàng khi hôm nay chưa ghi.
+- Bản in chỉ in phần “Ca tua trực báo cáo”; cột “KQ của ngày gần nhất” chỉ hiện trên màn hình nhập và trình chiếu.
 
 ## Font chữ
 

@@ -52,17 +52,22 @@ function renderISOForm() {
     }).join('');
   }).join('');
 
-  /* IV.3 ca bệnh: Tổ | KQ của ngày gần nhất | Ca tua trực báo cáo */
+  /* IV.3 ca bệnh: Tổ | Ca tua trực báo cáo (bản in không in KQ ngày gần nhất) */
   const casesHtml = !rep.tab5.length
-    ? `<tr><td colspan="3" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
+    ? `<tr><td colspan="2" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
     : rep.tab5.map((c, i) => {
-        const prev = casePrevResults(currentDate, c);
         const br = t => e(t).replace(/\n/g, '<br/>');
-        const pv = p => p ? `${br(p.text)} <i>(${formatDateVN(p.date).slice(0, 5)})</i>` : '';
-        const rows = caseTeamRows(c).filter(r => hasText(r.cur) || prev[r.id])
-          .map(r => `<tr><td class="b">${e(r.label)}</td><td>${pv(prev[r.id])}</td><td>${br(r.cur)}</td></tr>`).join('');
-        return `<tr class="shade"><td colspan="3"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
-          + (rows || '<tr><td colspan="3" class="c i">Chưa có thông tin các tổ</td></tr>');
+        const rows = caseTeamRows(c).map(r => {
+          if (r.nc) {
+            const x = r.nc;
+            if (x.daTra && x.traNgay && x.traNgay < currentDate) return '';
+            const st = ncStatus(x, currentDate);
+            return `<tr><td class="b">${e(r.label)}</td><td>${e(ncTitle(x).replace(NC_TYPES[x.loai], '').trim() || '—')} – <i>${e(st.label)}</i>${ncTodayText(x, currentDate) ? ': ' + br(ncTodayText(x, currentDate)) : ''}</td></tr>`;
+          }
+          return hasText(r.cur) ? `<tr><td class="b">${e(r.label)}</td><td>${br(r.cur)}</td></tr>` : '';
+        }).join('');
+        return `<tr class="shade"><td colspan="2"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
+          + (rows || '<tr><td colspan="2" class="c i">Chưa có thông tin các tổ</td></tr>');
       }).join('');
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
@@ -150,7 +155,7 @@ function renderISOForm() {
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
       ${rep.tab5.some(c => c.nguon) ? `<p style="margin:0 0 3pt;font-size:9.5pt;font-style:italic">${CASE_SOURCES.map(x => `<b>${x.label}</b>: ${x.desc}`).join('; ')}.</p>` : ''}
       <table class="iso-table">
-        <thead><tr><th style="width:17%">Tổ</th><th style="width:38%">KQ của ngày gần nhất</th><th>Ca tua trực báo cáo</th></tr></thead>
+        <thead><tr><th style="width:18%">Tổ</th><th>Ca tua trực báo cáo</th></tr></thead>
         <tbody>${casesHtml}</tbody>
       </table>
     </div>

@@ -199,6 +199,16 @@ function initEntry() {
     const el = e.target;
     if (el.dataset.caseIdx === undefined || el.type === 'checkbox') return;
     const c = getCurrentReport().tab5[Number(el.dataset.caseIdx)];
+    if (el.dataset.nc !== undefined) {
+      const x = c.nc[Number(el.dataset.nc)];
+      if (el.dataset.key === 'tt') { if (hasText(el.value)) x.tt[currentDate] = el.value; else delete x.tt[currentDate]; }
+      else x[el.dataset.key] = el.value;
+      const st = ncStatus(x, currentDate), b = cc.querySelector(`[data-nc-st="${el.dataset.caseIdx}-${el.dataset.nc}"]`);
+      if (b) { b.textContent = st.label; b.className = `nc-st nc-${st.cls}`; }
+      el.closest('tr').classList.toggle('nc-need', ncPending(x) && !hasText(x.tt[currentDate]));
+      persistDB('tab5');
+      return;
+    }
     if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
     else c[el.dataset.key] = el.value;
     persistDB('tab5');
@@ -215,9 +225,24 @@ function initEntry() {
   cc.addEventListener('click', e => {
     if (e.target.closest('#btn-carry-cases')) {
       if (isLocked(currentDate)) return;
-      const rep = getCurrentReport(), pd = prevCaseDay(currentDate);
-      reportsDB[pd].tab5.filter(c => caseKey(c) && !rep.tab5.some(x => caseKey(x) === caseKey(c)))
-        .forEach(c => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, khoa: c.khoa, chanDoan: c.chanDoan }));
+      const rep = getCurrentReport(), plan = carryPlan(currentDate);
+      plan.add.forEach(({ c, pend }) => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, khoa: c.khoa, chanDoan: c.chanDoan, nc: JSON.parse(JSON.stringify(pend)) }));
+      plan.nc.forEach(({ cur, x }) => { cur.nc = cur.nc || []; cur.nc.push(JSON.parse(JSON.stringify(x))); });
+      renderCasesList();
+      persistDB('tab5');
+      return;
+    }
+    const nb = e.target.closest('[data-nc-add], [data-nc-done], [data-nc-del]');
+    if (nb) {
+      if (isLocked(currentDate)) return;
+      const rep = getCurrentReport();
+      if (nb.dataset.ncAdd !== undefined) rep.tab5[Number(nb.dataset.ncAdd)].nc.push(newNC(nb.dataset.type, currentDate));
+      else {
+        const [ci, ni] = (nb.dataset.ncDone || nb.dataset.ncDel).split('-').map(Number);
+        const c = rep.tab5[ci], x = c.nc[ni];
+        if (nb.dataset.ncDone !== undefined) { x.daTra = !x.daTra; x.traNgay = x.daTra ? currentDate : ''; }
+        else { if (!confirm(`Xóa ${ncTitle(x)} khỏi báo cáo ngày này?`)) return; c.nc.splice(ni, 1); }
+      }
       renderCasesList();
       persistDB('tab5');
       return;
@@ -648,6 +673,32 @@ function recalcXN() {
     : `<tr><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td><td class="tc">${fmtNum(m.sumHC)}</td><td class="tc">${fmtNum(m.sumTT)}</td><td class="tc">${fmtNum(m.grandTotal)}</td><td class="tc">${fmtNum(m.grandTotal)}</td></tr>`;
 }
 
+/* Vi sinh: các dòng Nuôi cấy / KSĐ + nút thêm */
+function ncRowsHtml(c, idx, color) {
+  const e = escapeHtml, D = currentDate;
+  const rows = (c.nc || []).map((x, ni) => {
+    const st = ncStatus(x, D);
+    const need = ncPending(x) && !hasText(x.tt[D]);
+    const log = ncLog(x, D);
+    return `<tr class="nc-row ${need ? 'nc-need' : ''}">
+      <td class="case-team" style="--team:${color}"><b>+ ${NC_TYPES[x.loai]}</b></td>
+      <td>${log.length ? log.map(l => `<div class="prev-kq"><b>${formatDateVN(l.d).slice(0, 5)}:</b> ${e(l.text)}</div>`).join('') : '<span class="muted">—</span>'}</td>
+      <td><div class="nc-line">
+          <input class="cell-input nc-mau" value="${e(x.mau)}" data-case-idx="${idx}" data-nc="${ni}" data-key="mau" placeholder="${x.loai === 'NC' ? 'Mẫu: NTA, máu, DNT…' : 'Vi khuẩn / mẫu làm KSĐ'}" />
+          <input type="date" class="cell-input nc-date" value="${e(x.ngay)}" data-case-idx="${idx}" data-nc="${ni}" data-key="ngay" title="Ngày ${x.loai === 'NC' ? 'cấy' : 'làm KSĐ'}" />
+          <span class="nc-st nc-${st.cls}" data-nc-st="${idx}-${ni}">${st.label}</span>
+          <button type="button" class="btn btn-xs ${x.daTra ? 'btn-primary' : 'btn-ghost'}" data-nc-done="${idx}-${ni}">${x.daTra ? '✓ Đã trả' : 'Đã trả'}</button>
+          <button type="button" class="icon-btn danger" data-nc-del="${idx}-${ni}" title="Xóa">✕</button>
+        </div>
+        ${x.daTra && x.traNgay && x.traNgay < D ? '' : `<textarea class="cell-input" rows="1" data-case-idx="${idx}" data-nc="${ni}" data-key="tt" placeholder="Tiến trình ngày ${formatDateVN(D).slice(0, 5)}${need ? ' – cần ghi' : ''}">${e(x.tt[D] || '')}</textarea>`}
+        <input class="cell-input nc-kq" value="${e(x.kq)}" data-case-idx="${idx}" data-nc="${ni}" data-key="kq" placeholder="${x.loai === 'NC' ? 'KQ: tên vi khuẩn (khi có)' : 'KQ kháng sinh đồ'}" />
+      </td></tr>`;
+  }).join('');
+  return rows + `<tr class="nc-add-row"><td class="case-team" style="--team:${color}"></td><td colspan="2">
+    <button type="button" class="btn btn-ghost btn-xs" data-nc-add="${idx}" data-type="NC">+ Nuôi cấy</button>
+    <button type="button" class="btn btn-ghost btn-xs" data-nc-add="${idx}" data-type="KSD">+ KSĐ</button>
+    <span class="muted small">Theo dõi ${String(NC_DAYS).padStart(2, '0')} ngày, tự chuyển sang ngày sau tới khi có KQ hoặc bấm “Đã trả”.</span></td></tr>`;
+}
 const casePrevCell = p => p ? `<div class="prev-kq">${escapeHtml(p.text)}</div><small class="prev-date">${formatDateVN(p.date)}</small>` : '<span class="muted">—</span>';
 /* Chỉ cập nhật cột KQ của ngày gần nhất của 1 ca (không vẽ lại, giữ con trỏ đang nhập) */
 function refreshCasePrev(idx) {
@@ -662,11 +713,13 @@ function refreshCasePrev(idx) {
 function renderCasesList() {
   const rep = getCurrentReport();
   const container = document.getElementById('cases-container');
-  const pd = prevCaseDay(currentDate);
-  const prevList = pd ? reportsDB[pd].tab5.filter(c => caseKey(c) && !rep.tab5.some(x => caseKey(x) === caseKey(c))) : [];
-  const carry = prevList.length
-    ? `<div class="carry-bar">↪ Ngày ${formatDateVN(pd)} có <b>${prevList.length}</b> ca chưa có trong báo cáo hôm nay: ${prevList.map(c => escapeHtml(c.ten || c.sid)).join(', ')}
-        <button class="btn btn-ghost btn-xs" id="btn-carry-cases">Chuyển ca sang hôm nay</button></div>` : '';
+  const plan = carryPlan(currentDate);
+  const nCarry = plan.add.length + plan.nc.length;
+  const carryWhat = [...plan.add.map(a => escapeHtml(a.c.ten || a.c.sid) + (a.pend.length ? ` (${a.pend.length} nuôi cấy/KSĐ)` : '')),
+    ...plan.nc.map(n => escapeHtml(n.cur.ten || n.cur.sid) + ': ' + escapeHtml(ncTitle(n.x)))];
+  const carry = nCarry
+    ? `<div class="carry-bar">↪ Từ ngày ${formatDateVN(plan.pd)} còn <b>${nCarry}</b> mục chưa có hôm nay: ${carryWhat.join(', ')}
+        <button class="btn btn-ghost btn-xs" id="btn-carry-cases">Chuyển sang hôm nay</button></div>` : '';
   if (!rep.tab5.length) {
     container.innerHTML = carry + `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
     return;
@@ -700,7 +753,7 @@ function renderCasesList() {
           ${t.id === 'hhtm' ? `<tr class="tm-row">
             <td class="case-team" style="--team:${t.color}"><label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label></td>
             <td data-prev="${idx}-tm">${casePrevCell(prev.tm)}</td>
-            <td>${c.truyenMau ? `<div class="tm-grid">${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}</div>` : '<span class="muted small">Tích “Truyền máu” nếu có truyền trong ca trực</span>'}</td></tr>` : ''}`).join('')}
+            <td>${c.truyenMau ? `<div class="tm-grid">${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}</div>` : '<span class="muted small">Tích “Truyền máu” nếu có truyền trong ca trực</span>'}</td></tr>` : ''}${t.id === 'vs' ? ncRowsHtml(c, idx, t.color) : ''}`).join('')}
         </tbody></table></div>
     </div>`;
   }).join('');
