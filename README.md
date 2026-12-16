@@ -11,7 +11,7 @@ Website tĩnh (HTML/CSS/JS thuần), không cần máy chủ hay cài đặt: m�
 
 | Màn hình | Nội dung |
 |---|---|
-| **Nhập liệu** | 3 bước: **I–II** Hành chính (1. Tua trực – tích chọn Trưởng tua = Người lập, 2. Văn bản đến) – Mẫu ngoại viện (1. Nhận mẫu về, 2. Gửi mẫu đi theo 03 nhóm: Tư nhân / Viện HHTM TW / BV Hà Đông – Tên XN, số lượng, trả KQ, còn chờ tự tính) · **III–IV** Tình hình nội kiểm theo tổ (TTB → Mô tả vi phạm → Nhận định), Hạ tầng/CNTT, Kho máu – Mùa dịch, Số lượng XN theo phân nhóm (sửa tên / thêm được, 06h→06h, tự chuyển trực 24h cuối tuần) · **IV.3** Ca bệnh đặc biệt theo dõi liên tục qua các ngày (nhóm BN, nhóm XN, chỉ định – kết quả, Nuôi cấy / KSĐ theo dõi 05 ngày, kết thúc tiến trình / ca, lưu trữ và mở lại). Tự lưu nháp, nút **💾 Lưu** / Ctrl+S ghi lên CSDL chung |
+| **Nhập liệu** | 3 bước: **I–II** Hành chính (1. Tua trực – tích chọn Trưởng tua = Người lập, 2. Văn bản đến) – Mẫu ngoại viện (1. Nhận mẫu về, 2. Gửi mẫu đi theo 03 nhóm: Tư nhân / Viện HHTM TW / BV Hà Đông – Tên XN, số lượng, trả KQ, còn chờ tự tính) · **III–IV** Tình hình nội kiểm theo tổ (TTB → Mô tả vi phạm → Nhận định), Hạ tầng/CNTT, Kho máu – Mùa dịch, Số lượng XN theo phân nhóm (sửa tên / thêm được, 06h→06h, tự chuyển trực 24h cuối tuần) · **IV.3** Ca bệnh đặc biệt (chẩn đoán, cột từng tổ, chi tiết truyền máu). Tự lưu nháp, nút **💾 Lưu** / Ctrl+S ghi lên CSDL chung |
 | **Form In lưu ISO** | Bản A4 theo mẫu Word của Khoa, chữ ký Trưởng khoa; In / Xuất PDF |
 | **Trình chiếu** | 10 slide 16:9 theo mẫu PowerPoint của Bệnh viện; link trực tiếp `#chieu-YYYYMMDD` |
 | **Tổng quan** | Chỉ số trong ngày, biểu đồ XN 14 ngày theo tổ, mùa dịch, mẫu ngoại viện, kho máu, việc cần theo dõi |

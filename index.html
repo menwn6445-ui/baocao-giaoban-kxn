@@ -195,10 +195,12 @@
         <!-- TAB V: IV.3 Ca bệnh đặc biệt -->
         <section class="card tab-panel" id="tab-panel-5">
           <div class="card-head">
-            <div><h2>IV.3 Ca bệnh đặc biệt</h2><p>Nhóm BN: HSTC · Cấp cứu · Sơ sinh · BN đặc biệt khác – theo dõi chỉ định, kết quả qua nhiều ngày</p></div>
-            <button class="btn btn-primary btn-sm" id="btn-add-case">+ Thêm người bệnh</button>
+            <div><h2>IV.3 Ca bệnh đặc biệt</h2><p>Mỗi ca: SID – Tên BN – Khoa/phòng; các tổ điền thông tin chuyên môn vào cột của tổ mình</p></div>
+            <button class="btn btn-primary btn-sm" id="btn-add-case">+ Thêm ca bệnh</button>
           </div>
-          <div class="helper-note">ℹ️ Theo dõi liên tục: ca đang theo dõi <b>tự chuyển sang các ngày sau</b> cùng chỉ định, kết quả mới nhất. Nhóm XN thường hiển thị chỉ định mới nhất (chưa có KQ → <span class="st st-cho">Chờ KQ</span>); Nuôi cấy vi sinh / Kháng sinh đồ mỗi chỉ định là một tiến trình riêng, hiển thị 05 ngày, quá hạn → <span class="st st-qua">Quá 05 ngày</span>, dừng khi bấm “Kết thúc tiến trình”. Ca kết thúc vào <b>Lưu trữ</b> (tìm kiếm, mở lại được).</div>
+          <div class="helper-note">ℹ️ Ghi nhận các ca bệnh của Cấp cứu – HSTC báo cáo tại giao ban sáng cùng ngày và các ca bệnh đặc biệt mới phát sinh trong ngày.
+            <div class="src-legend"><span class="src-tag src-cc">[CC-HSTC]</span> Ca theo dõi từ giao ban sáng Cấp cứu – HSTC
+              <span class="src-tag src-ps">[Phát sinh]</span> Ca mới phát sinh trong ngày tại các bộ phận xét nghiệm</div></div>
           <div id="cases-container"></div>
         </section>
 
@@ -343,7 +345,6 @@
 
   <script src="assets/js/config.js"></script>
   <script src="assets/js/data.js"></script>
-  <script src="assets/js/cases.js"></script>
   <script src="assets/js/db.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/entry.js"></script>

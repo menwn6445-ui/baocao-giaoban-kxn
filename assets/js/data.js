@@ -259,7 +259,7 @@ function createEmptyDayReport(dateStr) {
     },
     tab3: { devices: defaultDevices(), haTang: '', blood: emptyBlood(), duTruMau: '', hoaChat: '' },
     tab4: { dich: dichDefaultsFor(dateStr).map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
-    tab5: emptyTab5()
+    tab5: []
   };
 }
 
@@ -284,6 +284,25 @@ function normExt(r) {
 }
 
 /* Bảo đảm báo cáo cũ / tải từ Sheet có đủ trường đúng kiểu */
+/* IV.3: dữ liệu lưu thử theo dạng 'theo dõi liên tục' (v2, ngày 16/12/2026) → chuyển về dạng ca bệnh cũ */
+function tab5ToList(t) {
+  if (Array.isArray(t)) return t;
+  if (!t || typeof t !== 'object' || !Array.isArray(t.cases) || !t.touched) return [];
+  const map = { 'Huyết học': 'hhtm', 'Đông máu': 'hhtm', 'Truyền máu': 'hhtm', 'Hóa sinh': 'hsmd', 'Miễn dịch': 'hsmd',
+    'Nuôi cấy vi sinh': 'vs', 'Kháng sinh đồ': 'vs', 'Di truyền – Sinh học phân tử': 'shpt', 'Xét nghiệm khác': 'gpb' };
+  const dm = d => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
+  return t.cases.map(c => {
+    if (c && c._old) return c._old;
+    const o = { id: c.id, sid: c.maBN || '', ten: c.ten || '', khoa: c.khoa || '', chanDoan: c.ghiChu || '', nguon: ['HSTC', 'CC'].includes(c.nhom) ? 'CC-HSTC' : '' };
+    (c.xn || []).forEach(x => {
+      const k = map[x.nhomXN] || 'gpb';
+      const head = [x.nhomXN, [dm(x.ngay), x.gio].filter(Boolean).join(' ')].filter(Boolean).join(' ');
+      const body = (x.log && x.log.length) ? x.log.map(l => `${dm(l.ngay)}: ${l.text}`).join('; ') : (x.kq || '');
+      o[k] = [o[k], `${head}: ${body}`].filter(Boolean).join('\n');
+    });
+    return o;
+  });
+}
 function normalizeReport(rep, dateStr) {
   const base = createEmptyDayReport(dateStr);
   if (!rep || typeof rep !== 'object') return base;
@@ -360,7 +379,8 @@ function normalizeReport(rep, dateStr) {
     out.tab4.rows = Object.entries(LEGACY).map(([id, [team, label]]) => ({ ...newXNRow(team, label, true, id), ...obj(t4.xn[id]) }));
   }
 
-  out.tab5 = normTab5(rep.tab5, dateStr);   // cases.js
+  out.tab5 = tab5ToList(rep.tab5).filter(c => c && typeof c === 'object' && !c.tags)
+    .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau) }));
   return out;
 }
 
@@ -620,11 +640,9 @@ function computeMetrics(rep) {
     devices, devIssues, qcViPham,
     byProduct, volTotals, totalTui, totalMl, lowBlood,
     dichPos, dichTested,
-    cases: casesForDisplay(rep.date || dateStrOf(rep))
+    cases: rep.tab5
   };
 }
-
-const dateStrOf = rep => Object.keys(reportsDB).find(k => reportsDB[k] === rep) || currentDate;
 
 function tabFillFlags(rep) {
   const m = computeMetrics(rep);
@@ -633,7 +651,7 @@ function tabFillFlags(rep) {
     m.extIn + m.extOut > 0,
     rep.tab3.devices.some(d => hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt') || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
     m.grandTotal > 0 || m.dichTested > 0,
-    Boolean(rep.tab5 && rep.tab5.touched && rep.tab5.cases.length)
+    rep.tab5.length > 0
   ];
 }
 

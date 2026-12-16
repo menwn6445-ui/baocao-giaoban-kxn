@@ -52,8 +52,14 @@ function renderISOForm() {
     }).join('');
   }).join('');
 
-  /* IV.3 ca bệnh: theo dõi liên tục (cases.js) */
-  const casesHtml = casesPrintHtml(currentDate);
+  /* IV.3 ca bệnh */
+  const casesHtml = !rep.tab5.length
+    ? `<tr><td colspan="5" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
+    : rep.tab5.map((c, i) => {
+        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`);
+        if (c.truyenMau) info.push(`<b>Truyền máu:</b> Dự trù ${v(fmtDateTime(c.tm.duTru), '—')}; Phát ${v(fmtDateTime(c.tm.phat), '—')}; Chế phẩm: ${v(c.tm.chePham, '—')}; XN trước truyền: ${v(c.tm.truoc, '—')}; XN sau truyền: ${v(c.tm.sau, '—')}`);
+        return `<tr><td class="c">${i + 1}</td><td>${c.nguon ? `<b>${e(caseSourceLabel(c.nguon))}</b><br/>` : ''}${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
+      }).join('');
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
 
@@ -138,7 +144,11 @@ function renderISOForm() {
         </tbody>
       </table>
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
-      ${casesHtml}
+      ${rep.tab5.some(c => c.nguon) ? `<p style="margin:0 0 3pt;font-size:9.5pt;font-style:italic">${CASE_SOURCES.map(x => `<b>${x.label}</b>: ${x.desc}`).join('; ')}.</p>` : ''}
+      <table class="iso-table">
+        <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
+        <tbody>${casesHtml}</tbody>
+      </table>
     </div>
 
     <div class="iso-sign-wrap">

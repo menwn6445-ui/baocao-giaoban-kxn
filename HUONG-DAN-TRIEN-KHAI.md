@@ -118,17 +118,6 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 - Tổng theo nhóm và tổng toàn mục tự cộng; dòng còn chờ KQ đưa vào việc cần theo dõi ở Tổng quan.
 - Dữ liệu “Gửi mẫu đi” bản cũ được tự chuyển sang nhóm (bản gốc vẫn giữ trong dữ liệu).
 
-## Ca bệnh đặc biệt – theo dõi liên tục (IV.3)
-
-- “+ Thêm người bệnh”: chọn nhóm (HSTC / Cấp cứu / Sơ sinh / BN đặc biệt khác), nhập Mã BN, họ tên, khoa, ghi chú.
-- Chọn nhóm XN → “+ Thêm XN”, nhập ngày chỉ định (bắt buộc, có nút “Hôm nay”), giờ (không bắt buộc), kết quả.
-- Nhóm XN thường: hiển thị lần chỉ định mới nhất; “+ CĐ mới” tạo lần chỉ định mới, lần cũ vào lịch sử (🕘), không ghi đè.
-- Nuôi cấy vi sinh / Kháng sinh đồ: mỗi chỉ định là một tiến trình riêng, giữ ngày chỉ định ban đầu, ghi diễn biến theo từng ngày (N1/5…); quá 05 ngày hiện **Quá 05 ngày**; chỉ dừng khi bấm “■ Kết thúc”.
-- Ngày báo cáo mới tự hiển thị các ca đang theo dõi của ngày gần nhất trước đó; chỉ cần cập nhật phần mới. Không tự sinh ngày chỉ định hay kết quả.
-- “■ Kết thúc ca” → ca vào **📁 Lưu trữ** (tìm theo mã BN, họ tên, khoa; mở lại được). Lọc theo khoa, nhóm XN, trạng thái.
-- Lưu trữ và kế thừa dựa trên dữ liệu đã tải (tháng đang xem và tháng trước).
-- Ca bệnh nhập theo mẫu cũ được giữ nguyên, chuyển thành ca đã kết thúc của ngày đó (xem / mở lại từ Lưu trữ).
-
 ## Font chữ
 
 - Ứng dụng và trình chiếu: **Aptos Narrow** (nội dung), **Aptos Display** (tiêu đề). Bản in ISO: **Times New Roman**.

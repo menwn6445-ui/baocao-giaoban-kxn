@@ -192,8 +192,40 @@ function initEntry() {
     persistDB('tab4');
   });
 
-  /* ---- IV.3 Ca bệnh đặc biệt: theo dõi liên tục (cases.js) ---- */
-  initCases();
+  /* ---- IV.3 Ca bệnh đặc biệt ---- */
+  document.getElementById('btn-add-case').addEventListener('click', addCaseCard);
+  const cc = document.getElementById('cases-container');
+  cc.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.caseIdx === undefined || el.type === 'checkbox') return;
+    const c = getCurrentReport().tab5[Number(el.dataset.caseIdx)];
+    if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
+    else c[el.dataset.key] = el.value;
+    persistDB('tab5');
+  });
+  cc.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.caseIdx === undefined || el.type !== 'checkbox') return;
+    getCurrentReport().tab5[Number(el.dataset.caseIdx)].truyenMau = el.checked;
+    renderCasesList();
+    persistDB('tab5');
+  });
+  cc.addEventListener('click', e => {
+    const sb = e.target.closest('[data-case-src]');
+    if (sb) {
+      if (isLocked(currentDate)) return;
+      const c = getCurrentReport().tab5[Number(sb.dataset.caseSrc)];
+      c.nguon = c.nguon === sb.dataset.src ? '' : sb.dataset.src;
+      renderCasesList();
+      persistDB('tab5');
+      return;
+    }
+    const b = e.target.closest('[data-case-del]');
+    if (!b || !confirm('Xóa ca bệnh này?')) return;
+    getCurrentReport().tab5.splice(Number(b.dataset.caseDel), 1);
+    renderCasesList();
+    persistDB('tab5');
+  });
 }
 
 function selectTab(n) {
@@ -605,3 +637,49 @@ function recalcXN() {
     : `<tr><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td><td class="tc">${fmtNum(m.sumHC)}</td><td class="tc">${fmtNum(m.sumTT)}</td><td class="tc">${fmtNum(m.grandTotal)}</td><td class="tc">${fmtNum(m.grandTotal)}</td></tr>`;
 }
 
+/* ---------- IV.3 Ca bệnh đặc biệt ---------- */
+function renderCasesList() {
+  const rep = getCurrentReport();
+  const container = document.getElementById('cases-container');
+  if (!rep.tab5.length) {
+    container.innerHTML = `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
+    return;
+  }
+  const ph = {
+    hhtm: 'Nhận xét HH – TM (tích Truyền máu để điền chi tiết truyền)',
+    hsmd: 'VD: CK tăng cao > 3000 → pha loãng nước cất 1/10: 28000',
+    vs: 'VD: Cấy máu dương tính, định danh...',
+    shpt: 'VD: PCR viêm màng não: Mumps dương tính',
+    gpb: 'VD: Kết quả mô bệnh học / tế bào học...'
+  };
+  container.innerHTML = rep.tab5.map((c, idx) => `
+    <div class="case-card">
+      <div class="case-head">
+        <span class="case-no">#${idx + 1}</span>
+        <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
+        <input class="input strong" style="max-width:170px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
+        <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
+        <input class="input" style="max-width:220px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa / phòng" />
+        <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
+      </div>
+      <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>
+      <div class="case-teams">
+        ${LAB_TEAMS.map(t => `<div class="field sm team-field" style="--team:${t.color}"><span>${t.name}</span>
+          <textarea rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea>
+          ${t.id === 'hhtm' ? `<label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label>` : ''}</div>`).join('')}
+      </div>
+      ${c.truyenMau ? `<div class="case-sub tone-red tm-box">
+        <b>🩸 Truyền máu</b>
+        <div class="tm-grid">
+          ${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}
+        </div></div>` : ''}
+    </div>`).join('');
+}
+
+function addCaseCard() {
+  getCurrentReport().tab5.push(emptyCase());
+  renderCasesList();
+  persistDB('tab5');
+  const ins = document.querySelectorAll('#cases-container input[data-key="sid"]');
+  ins[ins.length - 1]?.focus();
+}
