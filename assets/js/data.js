@@ -227,7 +227,14 @@ function emptyCase() {
 const NC_TYPES = { NC: 'Nuôi cấy', KSD: 'KSĐ' };
 const NC_DAYS = 5;
 function newNC(loai, date) { return { id: 'NC' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), loai, mau: '', ngay: date || '', tt: {}, kq: '', daTra: false, traNgay: '' }; }
-function normNC(x) { const n = { ...newNC('NC'), ...obj(x) }; n.loai = NC_TYPES[n.loai] ? n.loai : 'NC'; n.tt = obj(n.tt); n.daTra = Boolean(n.daTra); return n; }
+function normNC(x) {
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const n = { ...newNC('NC'), ...(isObj(x) ? x : {}) };
+  n.loai = NC_TYPES[n.loai] ? n.loai : 'NC';
+  n.tt = isObj(n.tt) ? n.tt : {};
+  n.daTra = Boolean(n.daTra);
+  return n;
+}
 const ncDay = (x, D) => (x.ngay ? Math.round((new Date(D + 'T00:00') - new Date(x.ngay + 'T00:00')) / 86400000) + 1 : 0);
 const ncPending = x => !x.daTra && !hasText(x.kq);
 function ncStatus(x, D) {
