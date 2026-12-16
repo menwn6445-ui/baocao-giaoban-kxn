@@ -226,7 +226,7 @@ function initEntry() {
     if (e.target.closest('#btn-carry-cases')) {
       if (isLocked(currentDate)) return;
       const rep = getCurrentReport(), plan = carryPlan(currentDate);
-      plan.add.forEach(({ c, pend }) => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, khoa: c.khoa, chanDoan: c.chanDoan, nc: JSON.parse(JSON.stringify(pend)) }));
+      plan.add.forEach(({ c, pend }) => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, ngaySinh: c.ngaySinh || '', khoa: c.khoa, chanDoan: c.chanDoan, nc: JSON.parse(JSON.stringify(pend)) }));
       plan.nc.forEach(({ cur, x }) => { cur.nc = cur.nc || []; cur.nc.push(JSON.parse(JSON.stringify(x))); });
       renderCasesList();
       persistDB('tab5');
@@ -741,6 +741,7 @@ function renderCasesList() {
         <input class="input" style="max-width:200px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa" />
         <input class="input strong" style="max-width:150px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
         <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
+        <label class="ns-field" title="Ngày tháng năm sinh">NS <input type="date" class="input" value="${escapeHtml(c.ngaySinh || '')}" data-case-idx="${idx}" data-key="ngaySinh" /></label>
         <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
       </div>
       <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>

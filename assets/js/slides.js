@@ -176,12 +176,8 @@ function slideContent(cur) {
     }
 
     case 2:
-      html = `${hnTitle(2, 'I. Hành chính', `<span class="hn-chip solid">${rep.tab1.staff.filter(hasText).length} người</span>`)}
+      html = `${hnTitle(2, 'I. Hành chính')}
         <div class="hn-body">
-          <div class="hn-grid hn-4">
-            ${rep.tab1.staff.map((s, i) => ({ s, i })).filter(x => hasText(x.s)).map(x => `
-              <div class="hn-card ${x.i === rep.tab1.leader ? 'lead' : ''}"><span class="hn-muted">${x.i === rep.tab1.leader ? '★ Trưởng tua · Người lập' : 'Thành viên kíp trực'}</span><p class="big">${e(x.s)}</p></div>`).join('') || '<div class="hn-card hn-empty" style="grid-column:1/-1">Chưa cập nhật kíp trực</div>'}
-          </div>
           <div class="hn-grid hn-2" style="flex:1">
             <div class="hn-card accent"><h3>1. Tua trực – Ghi chú điều phối</h3><p class="hn-text">${txt(rep.tab1.ghiChu, 'Không')}</p></div>
             <div class="hn-card accent"><h3>2. Văn bản đến</h3><p class="hn-text">${txt(rep.tab1.vanBan, 'Không')}</p></div>
@@ -337,7 +333,7 @@ function caseItems(text) {
 function caseHeadHtml(c, pg) {
   const e = escapeHtml;
   return `<div class="cs-head">
-    <div class="cs-name">${c.nguon ? `<span class="cs-src">${e(caseSourceLabel(c.nguon))}</span>` : ''}${e(c.ten || 'Chưa ghi tên')}<span class="cs-sid">SID: ${e(c.sid || '—')}</span>
+    <div class="cs-name">${c.nguon ? `<span class="cs-src">${e(caseSourceLabel(c.nguon))}</span>` : ''}${e(c.ten || 'Chưa ghi tên')}<span class="cs-sid">SID: ${e(c.sid || '—')}</span>${c.ngaySinh ? `<span class="cs-sid">NS: ${formatDateVN(c.ngaySinh)}</span>` : ''}
       <span class="cs-no">Ca ${pg.n}/${pg.total}${pg.pages > 1 ? ` · trang ${pg.p}/${pg.pages}${pg.p > 1 ? ' (tiếp)' : ''}` : ''}</span></div>
     <div class="cs-meta">Khoa: <b>${e(c.khoa || '—')}</b> &nbsp;·&nbsp; Chẩn đoán: <b>${e(c.chanDoan || '—')}</b></div>
   </div>`;

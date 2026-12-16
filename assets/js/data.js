@@ -217,7 +217,7 @@ function emptyExtRow(unit = '') {
   return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', ten: '', chanDoan: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
 function emptyCase() {
-  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM(), nc: [] };
+  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', ngaySinh: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM(), nc: [] };
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
   return c;
 }

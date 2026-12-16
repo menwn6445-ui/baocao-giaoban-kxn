@@ -66,7 +66,7 @@ function renderISOForm() {
           }
           return hasText(r.cur) ? `<tr><td class="b">${e(r.label)}</td><td>${br(r.cur)}</td></tr>` : '';
         }).join('');
-        return `<tr class="shade"><td colspan="2"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
+        return `<tr class="shade"><td colspan="2"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}${c.ngaySinh ? ` (NS: ${formatDateVN(c.ngaySinh)})` : ''}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
           + (rows || '<tr><td colspan="2" class="c i">Chưa có thông tin các tổ</td></tr>');
       }).join('');
 

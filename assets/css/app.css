@@ -865,3 +865,5 @@ button.src-tag:disabled{cursor:not-allowed}
 .nc-need td:last-child textarea { border-color: #f59e0b; background: #fffbeb; }
 .nc-add-row td { padding-top: 2px; padding-bottom: 6px; }
 .nc-add-row .btn { margin-right: 4px; }
+.ns-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ns-field .input { width: 150px; padding: 6px 8px; }
