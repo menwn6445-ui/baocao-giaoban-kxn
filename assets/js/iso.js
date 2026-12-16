@@ -52,14 +52,8 @@ function renderISOForm() {
     }).join('');
   }).join('');
 
-  /* IV.3 ca bệnh */
-  const casesHtml = !rep.tab5.length
-    ? `<tr><td colspan="5" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
-    : rep.tab5.map((c, i) => {
-        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`);
-        if (c.truyenMau) info.push(`<b>Truyền máu:</b> Dự trù ${v(fmtDateTime(c.tm.duTru), '—')}; Phát ${v(fmtDateTime(c.tm.phat), '—')}; Chế phẩm: ${v(c.tm.chePham, '—')}; XN trước truyền: ${v(c.tm.truoc, '—')}; XN sau truyền: ${v(c.tm.sau, '—')}`);
-        return `<tr><td class="c">${i + 1}</td><td>${c.nguon ? `<b>${e(caseSourceLabel(c.nguon))}</b><br/>` : ''}${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
-      }).join('');
+  /* IV.3 ca bệnh: theo dõi liên tục (cases.js) */
+  const casesHtml = casesPrintHtml(currentDate);
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
 
@@ -97,8 +91,8 @@ function renderISOForm() {
       <div class="iso-h">II. Mẫu ngoại viện</div>
       <div class="iso-keep"><p class="iso-sub">1. Nhận mẫu về <span style="font-weight:400"> (${m.extIn} mẫu / ${m.extInBN} bệnh nhân)</span></p>
       ${extTable(rep.tab2.nhanNgoai, 'Không nhận mẫu về.')}</div>
-      <div class="iso-keep"><p class="iso-sub">2. Gửi mẫu đi <span style="font-weight:400"> (${m.extOut} mẫu / ${m.extOutBN} bệnh nhân)</span></p>
-      ${extTable(rep.tab2.guiNgoai, 'Không gửi mẫu đi.')}</div>
+      <div class="iso-keep"><p class="iso-sub">2. Gửi mẫu đi <span style="font-weight:400"> (${m.extOut} mẫu; đã trả ${m.extOut - m.extOutCho}; còn chờ ${m.extOutCho})</span></p>
+      ${guiPrintTable(rep, m)}</div>
     </div>
 
     <div class="iso-section">
@@ -144,11 +138,7 @@ function renderISOForm() {
         </tbody>
       </table>
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
-      ${rep.tab5.some(c => c.nguon) ? `<p style="margin:0 0 3pt;font-size:9.5pt;font-style:italic">${CASE_SOURCES.map(x => `<b>${x.label}</b>: ${x.desc}`).join('; ')}.</p>` : ''}
-      <table class="iso-table">
-        <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
-        <tbody>${casesHtml}</tbody>
-      </table>
+      ${casesHtml}
     </div>
 
     <div class="iso-sign-wrap">
@@ -159,4 +149,21 @@ function renderISOForm() {
     </div>
 
     <div class="iso-footer">Ghi chú: Tài liệu được kiểm soát, lưu hành nội bộ.</div>`;
+}
+
+/* II.2 Gửi mẫu đi – bảng theo 3 nhóm, có cộng nhóm và tổng */
+function guiPrintTable(rep, m) {
+  const e = escapeHtml;
+  const g = rep.tab2.guiNhom || {};
+  if (!m.extOut && !GUI_GROUPS.some(G => (g[G.id] || []).length)) return '<p><i>Không gửi mẫu đi.</i></p>';
+  const body = GUI_GROUPS.map(G => {
+    const rows = g[G.id] || [];
+    const t = m.guiTotals[G.id];
+    if (!rows.length) return `<tr><td class="b">${e(G.label)}</td><td colspan="5" class="i">Không gửi</td></tr>`;
+    return rows.map((r, i) => `<tr>${i === 0 ? `<td rowspan="${rows.length + 1}" class="b">${e(G.label)}</td>` : ''}<td>${e(r.ten || '—')}</td><td class="c">${num(r.sl)}</td><td class="c">${Math.min(num(r.daTra), num(r.sl))}</td><td class="c">${guiCho(r) || ''}</td><td>${e(r.ghiChu || '')}</td></tr>`).join('')
+      + `<tr class="shade"><td class="i">Cộng nhóm</td><td class="c">${t.sl}</td><td class="c">${t.tra}</td><td class="c">${t.cho || ''}</td><td></td></tr>`;
+  }).join('');
+  return `<table class="iso-table sm">
+    <thead><tr><th style="width:22%">Nơi gửi</th><th>Tên xét nghiệm</th><th style="width:9%">Số lượng</th><th style="width:9%">Đã trả</th><th style="width:9%">Còn chờ</th><th style="width:22%">Ghi chú</th></tr></thead>
+    <tbody>${body}<tr class="shade"><td colspan="2" class="b">TỔNG GỬI MẪU ĐI</td><td class="c b">${m.extOut}</td><td class="c b">${m.extOut - m.extOutCho}</td><td class="c b">${m.extOutCho || ''}</td><td></td></tr></tbody></table>`;
 }

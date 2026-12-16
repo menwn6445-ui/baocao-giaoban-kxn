@@ -10,12 +10,12 @@ let slideList = [];   // danh sách slide thực tế (ca bệnh đặc biệt: 
 const slideCount = () => slideList.length || SLIDE_TITLES.length;
 let currentSlideIndex = 0;
 let slidesOpen = false;
-let slideCaseSrc = 'all';  // lọc ca bệnh đặc biệt theo nhãn nguồn
+let slideCaseSrc = 'all';  // lọc ca bệnh đặc biệt theo nhóm BN (HSTC / CC / SS / KHAC)
 
 function initSlides() {
   /* Font slide tải xong mới đo chia trang chính xác → đo lại */
   if (document.fonts) {
-    Promise.all(['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 28px Montserrat`))).catch(() => {}).then(() => {
+    Promise.all(['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 28px "Aptos Narrow"`))).catch(() => {}).then(() => {
       slideListCache.sig = '';
       if (slidesOpen) renderSlide();
     });
@@ -205,7 +205,7 @@ function slideContent(cur) {
       html = `${hnTitle(3, 'II. Mẫu ngoại viện', `Nhận ${m.extIn} · Gửi ${m.extOut}`)}
         <div class="hn-body">
           ${tbl(rep.tab2.nhanNgoai, 'Nhận mẫu về')}
-          ${tbl(rep.tab2.guiNgoai, 'Gửi mẫu đi')}
+          ${guiSlideTable(rep, m)}
         </div>`;
       break;
     }
@@ -283,23 +283,9 @@ function slideContent(cur) {
       break;
 
     case 8: {
-      const all = rep.tab5;
-      const cnt = id => all.filter(c => c.nguon === id).length;
-      const filter = all.length ? `<div class="cs-filter">
-          <button data-slide-src="all" class="${slideCaseSrc === 'all' ? 'on' : ''}">Tất cả (${all.length})</button>
-          ${CASE_SOURCES.map(x => `<button data-slide-src="${e(x.id)}" class="${slideCaseSrc === x.id ? 'on' : ''}" title="${e(x.desc)}">${e(x.label)} (${cnt(x.id)})</button>`).join('')}
-        </div>` : '';
-      if (!cur.page) {
-        html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter || `<span class="hn-chip solid">0 ca</span>`)}
-          <div class="hn-body"><div class="hn-card hn-empty">${all.length ? 'Không có ca thuộc nhãn này.' : 'Không có ca bệnh đặc biệt trong ngày.'}</div></div>`;
-        break;
-      }
-      const pg = cur.page;
-      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter)}
-        <div class="cs-body">
-          ${caseHeadHtml(pg.c, pg)}
-          <div class="cs-cols">${pg.cols.map(col => `<div class="cs-col">${col}</div>`).join('')}</div>
-        </div>`;
+      const all = casesForDisplay(currentDate);
+      html = `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', caseSlideFilter(all) || `<span class="hn-chip solid">0 ca</span>`)}
+        <div class="hn-body"><div class="hn-card hn-empty">${all.length ? 'Không có ca thuộc nhóm này.' : 'Không có ca bệnh đặc biệt đang theo dõi.'}</div></div>`;
       break;
     }
 
@@ -313,95 +299,33 @@ function slideContent(cur) {
 
 
 /* =========================================================================
-   SLIDE CA BỆNH ĐẶC BIỆT – mỗi ca hiển thị đầy đủ, ca dài tự sang slide sau
-   - Thông tin các tổ: gạch đầu dòng, mỗi dòng nhập = 1 ý, sắp theo mốc giờ
-     (giờ 00h–05h59 tính sau 23h59 vì khung thống kê 06h–06h)
-   - Truyền máu: đầy đủ dự trù / phát / chế phẩm / XN trước – sau truyền
+   SLIDE CA BỆNH ĐẶC BIỆT – mỗi ca 1 slide (dài thì tự chia trang),
+   lọc theo nhóm BN; bảng Nhóm XN | Ngày giờ CĐ | KQ / Diễn biến | Trạng thái
    ========================================================================= */
-const CS_COL_W = 850, CS_COL_H = 560;   // kích thước 1 cột nội dung (khung 1920×1080)
-
-function caseTimeKey(line) {
-  const m = line.match(/^(?:(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[-–,]?\s*)?(\d{1,2})\s*[hH:gG]\s*(\d{2})?(?![\d\/])/);
-  if (!m) return null;
-  const h = Number(m[2]), mi = Number(m[3] || 0);
-  if (h > 23 || mi > 59) return null;
-  return { key: (h < 6 ? h + 24 : h) * 60 + mi, label: m[0].trim(), rest: line.slice(m[0].length).replace(/^\s*[:\-–.,]\s*/, '') };
-}
-function caseItems(text) {
-  const lines = String(text || '').split(/\r?\n+/).map(x => x.trim().replace(/^(?:[-•*+–]|\d{1,2}[.)])\s+/, '')).filter(Boolean);
-  const items = lines.map((l, i) => ({ l, i, t: caseTimeKey(l) }));
-  const timed = items.filter(x => x.t).sort((a, b) => a.t.key - b.t.key || a.i - b.i);
-  const plain = items.filter(x => !x.t);
-  return [...timed, ...plain].map(x => x.t
-    ? `<li><b class="cs-time">${escapeHtml(x.t.label)}</b> ${escapeHtml(x.t.rest)}</li>`
-    : `<li>${escapeHtml(x.l)}</li>`);
-}
-/* Các khối nội dung của 1 ca: [{ head, items: [...] }] */
-function caseSections(c) {
-  const out = [];
-  LAB_TEAMS.forEach(t => {
-    const items = caseItems(c[t.id]);
-    if (items.length) out.push({ head: t.name, items });
-    if (t.id === 'hhtm' && c.truyenMau) {
-      const tm = c.tm || {};
-      const it = [['Dự trù máu', fmtDateTime(tm.duTru)], ['Phát máu', fmtDateTime(tm.phat)], ['Chế phẩm truyền', tm.chePham], ['XN trước truyền', tm.truoc], ['XN sau truyền', tm.sau]]
-        .map(([k, v]) => `<li><b>${k}:</b> ${escapeHtml(hasText(v) ? v : '—')}</li>`);
-      out.push({ head: '🩸 Truyền máu', items: it });
-    }
-  });
-  if (!out.length) out.push({ head: 'Thông tin chuyên môn', items: ['<li class="cs-muted">Chưa có thông tin các tổ</li>'] });
-  return out;
-}
-function caseHeadHtml(c, pg) {
-  const e = escapeHtml;
-  return `<div class="cs-head">
-    <div class="cs-name">${c.nguon ? `<span class="cs-src">${e(caseSourceLabel(c.nguon))}</span>` : ''}${e(c.ten || 'Chưa ghi tên')}<span class="cs-sid">SID: ${e(c.sid || '—')}</span>
-      <span class="cs-no">Ca ${pg.n}/${pg.total}${pg.pages > 1 ? ` · trang ${pg.p}/${pg.pages}${pg.p > 1 ? ' (tiếp)' : ''}` : ''}</span></div>
-    <div class="cs-meta">Khoa / phòng: <b>${e(c.khoa || '—')}</b> &nbsp;·&nbsp; Chẩn đoán: <b>${e(c.chanDoan || '—')}</b></div>
+function caseSlideFilter(all) {
+  if (!all.length) return '';
+  const cnt = id => all.filter(c => c.nhom === id).length;
+  return `<div class="cs-filter">
+    <button data-slide-src="all" class="${slideCaseSrc === 'all' ? 'on' : ''}">Tất cả (${all.length})</button>
+    ${CASE_GROUPS.filter(g => cnt(g.id)).map(g => `<button data-slide-src="${g.id}" class="${slideCaseSrc === g.id ? 'on' : ''}">${escapeHtml(g.short)} (${cnt(g.id)})</button>`).join('')}
   </div>`;
 }
-/* Chia nội dung 1 ca thành các cột (đo thực tế), 2 cột / slide */
-function paginateCase(c) {
-  let box = document.getElementById('cs-measure');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'cs-measure';
-    box.className = 'cs-col cs-measure';
-    document.body.appendChild(box);
-  }
-  box.style.width = CS_COL_W + 'px';
-  const cols = [];
-  let cur = '';
-  const fits = html => { box.innerHTML = html; return box.scrollHeight <= CS_COL_H; };
-  const push = () => { if (cur) cols.push(cur); cur = ''; };
-  caseSections(c).forEach(sec => {
-    let k = 0, cont = false;
-    while (k < sec.items.length) {
-      const head = `<h4 class="cs-team">${escapeHtml(sec.head)}${cont ? ' <small>(tiếp)</small>' : ''}</h4>`;
-      /* đầu mục + ít nhất 1 ý; thêm dần các ý tới khi đầy cột */
-      let n = 0, html = '';
-      while (k + n < sec.items.length) {
-        const tryHtml = `<div class="cs-sec">${head}<ul>${sec.items.slice(k, k + n + 1).join('')}</ul></div>`;
-        if (!fits(cur + tryHtml)) break;
-        html = tryHtml; n++;
-      }
-      if (!n) {
-        if (cur) { push(); continue; }                          // cột mới rồi thử lại
-        html = `<div class="cs-sec">${head}<ul>${sec.items[k]}</ul></div>`; n = 1;   // 1 ý quá dài: vẫn đặt
-      }
-      cur += html; k += n; cont = true;
-      if (k < sec.items.length) push();
-    }
-  });
-  push();
-  box.innerHTML = '';
-  const pages = [];
-  for (let i = 0; i < cols.length; i += 2) pages.push(cols.slice(i, i + 2));
-  return pages.length ? pages : [['']];
+/* II.2 Gửi mẫu đi – bảng slide theo nhóm */
+function guiSlideTable(rep, m) {
+  const e = escapeHtml, g = rep.tab2.guiNhom || {};
+  const body = GUI_GROUPS.map(G => {
+    const rows = g[G.id] || [], t = m.guiTotals[G.id];
+    if (!rows.length) return '';
+    return rows.map((r, i) => `<tr>${i === 0 ? `<td class="b" rowspan="${rows.length}">${e(G.short)}<div class="sm">${t.sl} mẫu · chờ ${t.cho}</div></td>` : ''}<td>${e(r.ten || '—')}${hasText(r.ghiChu) ? `<div class="sm">${e(r.ghiChu)}</div>` : ''}</td><td class="c">${num(r.sl)}</td><td class="c">${Math.min(num(r.daTra), num(r.sl))}</td><td class="c">${guiCho(r) ? `<span class="hn-chip warn">${guiCho(r)}</span>` : '<span class="hn-chip ok">Đủ</span>'}</td></tr>`).join('');
+  }).join('');
+  return `<div class="hn-card flush"><table class="hn-table compact">
+    <thead><tr><th colspan="5">Gửi mẫu đi · ${m.extOut} mẫu · đã trả ${m.extOut - m.extOutCho} · còn chờ ${m.extOutCho}</th></tr>
+    <tr><th style="width:20%">Nơi gửi</th><th>Tên xét nghiệm</th><th class="c" style="width:11%">Số lượng</th><th class="c" style="width:11%">Đã trả</th><th class="c" style="width:12%">Còn chờ</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="5" class="c sm">Không có</td></tr>'}</tbody></table></div>`;
 }
 let slideListCache = { sig: '', list: [] };
 function buildSlideList(rep) {
-  const sig = JSON.stringify([currentDate, slideCaseSrc, rep]);
+  const sig = JSON.stringify([currentDate, slideCaseSrc, rep, casesForDisplay(currentDate)]);
   if (slideListCache.sig === sig) return slideListCache.list;
   const list = [];
   SLIDE_TITLES.forEach((label, key) => {
@@ -411,12 +335,13 @@ function buildSlideList(rep) {
       pages.forEach((html, p) => list.push({ key, label: label + (pages.length > 1 ? ` – trang ${p + 1}` : ''), html }));
       return;
     }
-    const cs = slideCaseSrc === 'all' ? rep.tab5 : rep.tab5.filter(c => c.nguon === slideCaseSrc);
+    const all = casesForDisplay(currentDate);
+    const cs = slideCaseSrc === 'all' ? all : all.filter(c => c.nhom === slideCaseSrc);
     if (!cs.length) { list.push({ key, label }); return; }
+    const filter = caseSlideFilter(all);
     cs.forEach((c, i) => {
-      const pages = paginateCase(c);
-      pages.forEach((cols, p) => list.push({ key, label: `Ca bệnh ${i + 1}/${cs.length}${pages.length > 1 ? ` – trang ${p + 1}` : ''}`,
-        page: { c, cols, n: i + 1, total: cs.length, p: p + 1, pages: pages.length } }));
+      const pages = paginateSlide(caseSlideHtml(c, i + 1, cs.length, currentDate, filter));
+      pages.forEach((html, p) => list.push({ key, label: `Ca bệnh ${i + 1}/${cs.length}${pages.length > 1 ? ` – trang ${p + 1}` : ''}`, html }));
     });
   });
   slideListCache = { sig, list };

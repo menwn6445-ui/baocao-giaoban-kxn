@@ -106,6 +106,26 @@ const DEFAULT_ERR_REASONS = ['Vỡ hồng cầu', 'Mẫu đông', 'Sai chống �
 /* II.2 – Đơn vị ngoại viện gợi ý */
 const EXT_IN_UNITS = ['BV Bỏng Quốc gia', 'BV Hữu nghị Việt Nam – Cuba'];
 const EXT_OUT_UNITS = ['Labhouse', 'Viện Huyết học – Truyền máu TW'];
+/* II.2 Gửi mẫu đi: 3 nhóm nơi gửi, mỗi dòng = 1 tên XN + số lượng + trả KQ */
+const GUI_GROUPS = [
+  { id: 'tuNhan', label: 'Gửi tư nhân', short: 'Tư nhân' },
+  { id: 'hhtm', label: 'Gửi Viện Huyết học – Truyền máu TW', short: 'Viện HHTM' },
+  { id: 'haDong', label: 'Gửi BV Hà Đông', short: 'BV Hà Đông' }
+];
+const emptyGuiNhom = () => Object.fromEntries(GUI_GROUPS.map(g => [g.id, []]));
+function newGuiRow(ten = '') { return { id: 'G' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ten, sl: 1, daTra: 0, ghiChu: '' }; }
+const guiCho = r => Math.max(0, num(r.sl) - Math.min(num(r.daTra), num(r.sl)));
+/* Dòng 'Gửi mẫu đi' bản cũ (đơn vị, SID, chỉ định…) → nhóm mới */
+function legacyGuiToNhom(rows) {
+  const g = emptyGuiNhom();
+  rows.forEach(r => {
+    const dv = String(r.donVi || '');
+    const key = /huyết học|hhtm|truyền máu/i.test(dv) ? 'hhtm' : /hà đông/i.test(dv) ? 'haDong' : 'tuNhan';
+    g[key].push({ ...newGuiRow(r.chiDinh || ''), id: r.id || newGuiRow().id, sl: 1, daTra: r.traKQ === 'Đã trả' ? 1 : 0,
+      ghiChu: [key === 'tuNhan' ? dv : '', r.sid, r.ten, r.nguoiTra].filter(hasText).join(' – ') });
+  });
+  return g;
+}
 const EXT_CHANNELS = ['Zalo', 'Điện thoại', 'Phần mềm LIS', 'Bản giấy'];
 
 /* III – Tình hình nội kiểm: trạng thái thiết bị, nhận định vi phạm QC */
@@ -235,11 +255,11 @@ function createEmptyDayReport(dateStr) {
       tongNhan: 0, tongLoi: 0,
       reasons: DEFAULT_ERR_REASONS.map(name => ({ name, n: 0 })),
       loiGhiChu: '',
-      nhanNgoai: [], guiNgoai: []
+      nhanNgoai: [], guiNgoai: [], guiNhom: emptyGuiNhom()
     },
     tab3: { devices: defaultDevices(), haTang: '', blood: emptyBlood(), duTruMau: '', hoaChat: '' },
     tab4: { dich: dichDefaultsFor(dateStr).map(name => ({ name, duong: 0, am: 0 })), mode24h: null, rows: defaultXNRows() },
-    tab5: []
+    tab5: emptyTab5()
   };
 }
 
@@ -283,6 +303,15 @@ function normalizeReport(rep, dateStr) {
     reasons: arr(t2.reasons, base.tab2.reasons),
     nhanNgoai: extRecount(arr(t2.nhanNgoai, []).map(normExt)), guiNgoai: extRecount(arr(t2.guiNgoai, []).map(normExt))
   };
+  /* Gửi mẫu đi theo nhóm; dữ liệu bản cũ chuyển sang nhóm, bản gốc giữ ở guiNgoaiCu */
+  if (obj(t2.guiNhom) && Object.keys(obj(t2.guiNhom)).length) {
+    const g = obj(t2.guiNhom);
+    out.tab2.guiNhom = Object.fromEntries(GUI_GROUPS.map(x => [x.id, arr(g[x.id], []).map(r => ({ ...newGuiRow(), ...r, sl: num(r.sl), daTra: num(r.daTra) }))]));
+  } else {
+    out.tab2.guiNhom = legacyGuiToNhom(out.tab2.guiNgoai);
+    if (out.tab2.guiNgoai.length) out.tab2.guiNgoaiCu = out.tab2.guiNgoai;
+    out.tab2.guiNgoai = [];
+  }
 
   const t3 = obj(rep.tab3);
   let devices = arr(t3.devices, base.tab3.devices).map(d => {
@@ -331,8 +360,7 @@ function normalizeReport(rep, dateStr) {
     out.tab4.rows = Object.entries(LEGACY).map(([id, [team, label]]) => ({ ...newXNRow(team, label, true, id), ...obj(t4.xn[id]) }));
   }
 
-  out.tab5 = arr(rep.tab5, []).filter(c => c && typeof c === 'object' && !c.tags)
-    .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau) }));
+  out.tab5 = normTab5(rep.tab5, dateStr);   // cases.js
   return out;
 }
 
@@ -549,10 +577,16 @@ function computeMetrics(rep) {
   const errMismatch = errTotal !== reasonSum;
 
   /* II.2 ngoại viện */
-  const extIn = t2.nhanNgoai.length, extOut = t2.guiNgoai.length;   // mỗi dòng = 1 mẫu
-  const extInBN = extPatients(t2.nhanNgoai), extOutBN = extPatients(t2.guiNgoai);
-  const extPending = [...t2.nhanNgoai.map(r => ({ ...r, dir: 'Nhận' })), ...t2.guiNgoai.map(r => ({ ...r, dir: 'Gửi' }))]
-    .filter(r => r.traKQ !== 'Đã trả' && (hasText(r.sid) || hasText(r.ten) || hasText(r.chiDinh)));
+  const extIn = t2.nhanNgoai.length;   // mỗi dòng = 1 mẫu
+  const extInBN = extPatients(t2.nhanNgoai);
+  const guiRows = GUI_GROUPS.flatMap(g => (t2.guiNhom?.[g.id] || []).map(r => ({ ...r, nhom: g })));
+  const guiTotals = Object.fromEntries(GUI_GROUPS.map(g => { const rs = t2.guiNhom?.[g.id] || []; const sl = rs.reduce((a, r) => a + num(r.sl), 0), cho = rs.reduce((a, r) => a + guiCho(r), 0); return [g.id, { sl, cho, tra: sl - cho }]; }));
+  const extOut = guiRows.reduce((a, r) => a + num(r.sl), 0);
+  const extOutCho = guiRows.reduce((a, r) => a + guiCho(r), 0);
+  const extPending = [
+    ...t2.nhanNgoai.map(r => ({ ...r, dir: 'Nhận' })).filter(r => r.traKQ !== 'Đã trả' && (hasText(r.sid) || hasText(r.ten) || hasText(r.chiDinh))),
+    ...guiRows.filter(r => guiCho(r) > 0).map(r => ({ dir: 'Gửi', donVi: r.nhom.short, chiDinh: r.ten, sid: '', ten: `còn chờ ${guiCho(r)}/${num(r.sl)}${hasText(r.ghiChu) ? ' – ' + r.ghiChu : ''}` }))
+  ];
 
   /* III thiết bị */
   const devices = rep.tab3.devices;
@@ -582,13 +616,15 @@ function computeMetrics(rep) {
   return {
     full, teamTotals, sumHC, sumTT, grandTotal,
     tongNhan, errTotal, reasonSum, errRate, errMismatch,
-    extIn, extOut, extInBN, extOutBN, extPending,
+    extIn, extOut, extInBN, extOutCho, guiTotals, extPending,
     devices, devIssues, qcViPham,
     byProduct, volTotals, totalTui, totalMl, lowBlood,
     dichPos, dichTested,
-    cases: rep.tab5
+    cases: casesForDisplay(rep.date || dateStrOf(rep))
   };
 }
+
+const dateStrOf = rep => Object.keys(reportsDB).find(k => reportsDB[k] === rep) || currentDate;
 
 function tabFillFlags(rep) {
   const m = computeMetrics(rep);
@@ -597,7 +633,7 @@ function tabFillFlags(rep) {
     m.extIn + m.extOut > 0,
     rep.tab3.devices.some(d => hasText(d.moTa) || hasText(d.nhanDinh) || d.ttb !== 'Hoạt động tốt') || hasText(rep.tab3.haTang) || m.totalTui > 0 || hasText(rep.tab3.duTruMau),
     m.grandTotal > 0 || m.dichTested > 0,
-    rep.tab5.length > 0
+    Boolean(rep.tab5 && rep.tab5.touched && rep.tab5.cases.length)
   ];
 }
 

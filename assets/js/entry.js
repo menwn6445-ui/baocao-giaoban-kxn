@@ -46,8 +46,11 @@ function initEntry() {
     ins[ins.length - 1]?.focus();
   });
 
+  /* ---- II.2 Gửi mẫu đi (3 nhóm) ---- */
+  initGuiGroups();
+
   /* ---- II.2 Ngoại viện ---- */
-  [['nhanNgoai', 'ext-in-body', 'ext-in-add'], ['guiNgoai', 'ext-out-body', 'ext-out-add']].forEach(([list, bodyId, addId]) => {
+  [['nhanNgoai', 'ext-in-body', 'ext-in-add']].forEach(([list, bodyId, addId]) => {
     const body = document.getElementById(bodyId);
     const h = e => {
       const el = e.target;
@@ -189,40 +192,8 @@ function initEntry() {
     persistDB('tab4');
   });
 
-  /* ---- IV.3 Ca bệnh đặc biệt ---- */
-  document.getElementById('btn-add-case').addEventListener('click', addCaseCard);
-  const cc = document.getElementById('cases-container');
-  cc.addEventListener('input', e => {
-    const el = e.target;
-    if (el.dataset.caseIdx === undefined || el.type === 'checkbox') return;
-    const c = getCurrentReport().tab5[Number(el.dataset.caseIdx)];
-    if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
-    else c[el.dataset.key] = el.value;
-    persistDB('tab5');
-  });
-  cc.addEventListener('change', e => {
-    const el = e.target;
-    if (el.dataset.caseIdx === undefined || el.type !== 'checkbox') return;
-    getCurrentReport().tab5[Number(el.dataset.caseIdx)].truyenMau = el.checked;
-    renderCasesList();
-    persistDB('tab5');
-  });
-  cc.addEventListener('click', e => {
-    const sb = e.target.closest('[data-case-src]');
-    if (sb) {
-      if (isLocked(currentDate)) return;
-      const c = getCurrentReport().tab5[Number(sb.dataset.caseSrc)];
-      c.nguon = c.nguon === sb.dataset.src ? '' : sb.dataset.src;
-      renderCasesList();
-      persistDB('tab5');
-      return;
-    }
-    const b = e.target.closest('[data-case-del]');
-    if (!b || !confirm('Xóa ca bệnh này?')) return;
-    getCurrentReport().tab5.splice(Number(b.dataset.caseDel), 1);
-    renderCasesList();
-    persistDB('tab5');
-  });
+  /* ---- IV.3 Ca bệnh đặc biệt: theo dõi liên tục (cases.js) ---- */
+  initCases();
 }
 
 function selectTab(n) {
@@ -244,6 +215,7 @@ function renderAllEntryViews() {
   });
   renderStaffList();
   renderExtTables();
+  renderGuiGroups();
   renderEquipmentTable();
   renderBloodTable();
   renderDich();
@@ -343,7 +315,6 @@ function renderExtTables() {
   const t2 = getCurrentReport().tab2;
   const head = `<tr><th>STT</th><th class="tl">Đơn vị</th><th title="Tự cộng theo mã bệnh nhân (SID)">Số mẫu<br/><small>(theo SID)</small></th><th class="tl">SID</th><th class="tl">Họ tên BN</th><th class="tl">Chẩn đoán</th><th class="tl">Khoa</th><th class="tl">Chỉ định</th><th>Trả KQ</th><th class="tl">Người trả</th><th>Qua</th><th></th></tr>`;
   document.getElementById('ext-head-in').innerHTML = head;
-  document.getElementById('ext-head-out').innerHTML = head;
   const body = (list, units, dlId) => t2[list].map((r, i) => `
     <tr>
       <td class="tc muted">${i + 1}</td>
@@ -360,19 +331,120 @@ function renderExtTables() {
       <td class="tc"><button class="icon-btn danger" data-ext-del="${i}" title="Xóa dòng">✕</button></td>
     </tr>`).join('') || `<tr><td colspan="12" class="empty">Không có mẫu. Bấm nút bên dưới để thêm.</td></tr>`;
   document.getElementById('ext-in-body').innerHTML = body('nhanNgoai', EXT_IN_UNITS, 'dl-ext-in');
-  document.getElementById('ext-out-body').innerHTML = body('guiNgoai', EXT_OUT_UNITS, 'dl-ext-out');
   const addBtns = (units, dlId) => units.map(u => `<button class="btn btn-ghost btn-sm" data-add-unit="${escapeHtml(u)}">+ ${escapeHtml(u)}</button>`).join('') +
     `<button class="btn btn-ghost btn-sm" data-add-unit="">+ Đơn vị khác</button>
      <datalist id="${dlId}">${units.map(u => `<option value="${escapeHtml(u)}">`).join('')}</datalist>`;
   document.getElementById('ext-in-add').innerHTML = addBtns(EXT_IN_UNITS, 'dl-ext-in');
-  document.getElementById('ext-out-add').innerHTML = addBtns(EXT_OUT_UNITS, 'dl-ext-out');
 }
+
+/* ---------- II.2 Gửi mẫu đi: 3 nhóm (Tư nhân / Viện HHTM / BV Hà Đông) ---------- */
+/* Tên XN đã dùng trước đây theo từng nhóm (quét toàn bộ báo cáo), xếp theo số lần dùng */
+function guiNameHistory(gid) {
+  const cnt = {};
+  Object.values(reportsDB).forEach(rep => (rep?.tab2?.guiNhom?.[gid] || []).forEach(r => {
+    const t = String(r.ten || '').trim(); if (t) cnt[t] = (cnt[t] || 0) + 1;
+  }));
+  return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, 'vi'));
+}
+function guiFootHtml(gid) {
+  const t = computeMetrics(getCurrentReport()).guiTotals[gid] || { sl: 0, tra: 0, cho: 0 };
+  return `<tr><td colspan="2">Tổng nhóm</td><td class="tc">${t.sl}</td><td class="tc">${t.tra}</td><td class="tc"><span class="cho-pill ${t.cho ? 'on' : ''}">${t.cho}</span></td><td colspan="2"></td></tr>`;
+}
+function renderGuiGroups() {
+  const box = document.getElementById('gui-groups');
+  if (!box) return;
+  const g = getCurrentReport().tab2.guiNhom;
+  box.innerHTML = GUI_GROUPS.map(G => {
+    const rows = g[G.id] || [];
+    const hist = guiNameHistory(G.id);
+    const used = new Set(rows.map(r => String(r.ten).trim()));
+    const quick = hist.filter(n => !used.has(n)).slice(0, 6);
+    return `<div class="gui-group" data-gid="${G.id}">
+      <div class="gui-head"><b>${escapeHtml(G.label)}</b><span class="badge" data-gui-badge="${G.id}"></span></div>
+      <div class="table-wrap"><table class="table table-gui">
+        <thead><tr><th>#</th><th class="tl">Tên xét nghiệm</th><th>Số lượng</th><th>Đã trả KQ</th><th>Còn chờ</th><th class="tl">Ghi chú</th><th></th></tr></thead>
+        <tbody>${rows.map((r, i) => {
+          const cho = guiCho(r);
+          return `<tr data-row="${i}">
+            <td class="tc muted">${i + 1}</td>
+            <td><input class="cell-input wide" list="dl-gui-${G.id}" value="${escapeHtml(r.ten)}" data-gk="ten" placeholder="Chọn hoặc gõ tên XN" /></td>
+            <td class="tc"><input class="cell-input num" type="number" min="0" value="${num(r.sl) || ''}" data-gk="sl" placeholder="0" /></td>
+            <td class="tc nowrap"><input class="cell-input num" type="number" min="0" value="${num(r.daTra) || ''}" data-gk="daTra" placeholder="0" /><button type="button" class="mini-btn" data-gui-full title="Đã trả đủ">✓ đủ</button></td>
+            <td class="tc"><span class="cho-pill ${cho ? 'on' : ''}" data-cho>${cho ? cho : '✓'}</span></td>
+            <td><input class="cell-input md" value="${escapeHtml(r.ghiChu)}" data-gk="ghiChu" placeholder="Ghi chú" /></td>
+            <td class="tc"><button class="icon-btn danger" data-gui-del title="Xóa dòng">✕</button></td></tr>`;
+        }).join('') || `<tr><td colspan="7" class="empty">Chưa có mẫu gửi.</td></tr>`}</tbody>
+        <tfoot data-gui-foot="${G.id}">${rows.length ? guiFootHtml(G.id) : ''}</tfoot>
+      </table></div>
+      <div class="btn-row gui-add">
+        <button class="btn btn-ghost btn-sm" data-gui-add="">+ Thêm XN</button>
+        ${quick.map(n => `<button class="btn btn-ghost btn-sm chip" data-gui-add="${escapeHtml(n)}" title="Thêm nhanh">+ ${escapeHtml(n)}</button>`).join('')}
+      </div>
+      <datalist id="dl-gui-${G.id}">${hist.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
+    </div>`;
+  }).join('');
+  updateGuiTotals(computeMetrics(getCurrentReport()));
+}
+function updateGuiTotals(m) {
+  GUI_GROUPS.forEach(G => {
+    const t = m.guiTotals?.[G.id] || { sl: 0, cho: 0, tra: 0 };
+    const b = document.querySelector(`[data-gui-badge="${G.id}"]`);
+    if (b) b.textContent = `${t.sl} mẫu · trả ${t.tra} · chờ ${t.cho}`;
+    const f = document.querySelector(`[data-gui-foot="${G.id}"]`);
+    if (f && f.innerHTML) f.innerHTML = guiFootHtml(G.id);
+  });
+  const all = document.getElementById('gui-total');
+  if (all) all.innerHTML = `Tổng gửi mẫu đi: <b>${m.extOut}</b> mẫu · đã trả <b>${m.extOut - m.extOutCho}</b> · còn chờ <b class="${m.extOutCho ? 'txt-warn' : ''}">${m.extOutCho}</b>`;
+}
+function initGuiGroups() {
+  const box = document.getElementById('gui-groups');
+  if (!box) return;
+  const ctx = el => {
+    const grp = el.closest('[data-gid]'), tr = el.closest('[data-row]');
+    const rows = getCurrentReport().tab2.guiNhom[grp.dataset.gid];
+    return { gid: grp.dataset.gid, rows, i: tr ? Number(tr.dataset.row) : -1, tr };
+  };
+  box.addEventListener('input', e => {
+    const el = e.target; if (!el.dataset.gk) return;
+    const { rows, i, tr } = ctx(el); const r = rows[i]; if (!r) return;
+    r[el.dataset.gk] = el.type === 'number' ? (el.value === '' ? 0 : Math.max(0, Number(el.value))) : el.value;
+    const cho = guiCho(r), c = tr.querySelector('[data-cho]');
+    c.textContent = cho ? cho : '✓'; c.classList.toggle('on', cho > 0);
+    recalcEntrySummaries();
+    persistDB('tab2');
+  });
+  box.addEventListener('click', e => {
+    if (isLocked(currentDate)) return;
+    const add = e.target.closest('[data-gui-add]');
+    if (add) {
+      const { gid, rows } = ctx(add);
+      rows.push(newGuiRow(add.dataset.guiAdd));
+      renderGuiGroups(); recalcEntrySummaries(); persistDB('tab2'); applyLockState();
+      const ins = box.querySelectorAll(`[data-gid="${gid}"] tbody tr:last-child input`);
+      (add.dataset.guiAdd ? ins[1] : ins[0])?.focus();
+      return;
+    }
+    const full = e.target.closest('[data-gui-full]');
+    if (full) {
+      const { rows, i } = ctx(full); rows[i].daTra = num(rows[i].sl);
+      renderGuiGroups(); recalcEntrySummaries(); persistDB('tab2'); applyLockState();
+      return;
+    }
+    const del = e.target.closest('[data-gui-del]');
+    if (del && confirm('Xóa dòng gửi mẫu này?')) {
+      const { rows, i } = ctx(del); rows.splice(i, 1);
+      renderGuiGroups(); recalcEntrySummaries(); persistDB('tab2'); applyLockState();
+    }
+  });
+}
+
 
 function recalcEntrySummaries() {
   const rep = getCurrentReport();
   const m = computeMetrics(rep);
   document.getElementById('ext-in-badge').textContent = `${m.extIn} mẫu · ${m.extInBN} BN`;
-  document.getElementById('ext-out-badge').textContent = `${m.extOut} mẫu · ${m.extOutBN} BN`;
+  document.getElementById('ext-out-badge').textContent = `${m.extOut} mẫu · đã trả ${m.extOut - m.extOutCho} · còn chờ ${m.extOutCho}`;
+  updateGuiTotals(m);
 }
 
 /* ---------- III. Thiết bị ---------- */
@@ -533,49 +605,3 @@ function recalcXN() {
     : `<tr><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td><td class="tc">${fmtNum(m.sumHC)}</td><td class="tc">${fmtNum(m.sumTT)}</td><td class="tc">${fmtNum(m.grandTotal)}</td><td class="tc">${fmtNum(m.grandTotal)}</td></tr>`;
 }
 
-/* ---------- IV.3 Ca bệnh đặc biệt ---------- */
-function renderCasesList() {
-  const rep = getCurrentReport();
-  const container = document.getElementById('cases-container');
-  if (!rep.tab5.length) {
-    container.innerHTML = `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
-    return;
-  }
-  const ph = {
-    hhtm: 'Nhận xét HH – TM (tích Truyền máu để điền chi tiết truyền)',
-    hsmd: 'VD: CK tăng cao > 3000 → pha loãng nước cất 1/10: 28000',
-    vs: 'VD: Cấy máu dương tính, định danh...',
-    shpt: 'VD: PCR viêm màng não: Mumps dương tính',
-    gpb: 'VD: Kết quả mô bệnh học / tế bào học...'
-  };
-  container.innerHTML = rep.tab5.map((c, idx) => `
-    <div class="case-card">
-      <div class="case-head">
-        <span class="case-no">#${idx + 1}</span>
-        <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
-        <input class="input strong" style="max-width:170px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
-        <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
-        <input class="input" style="max-width:220px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa / phòng" />
-        <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
-      </div>
-      <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>
-      <div class="case-teams">
-        ${LAB_TEAMS.map(t => `<div class="field sm team-field" style="--team:${t.color}"><span>${t.name}</span>
-          <textarea rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea>
-          ${t.id === 'hhtm' ? `<label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label>` : ''}</div>`).join('')}
-      </div>
-      ${c.truyenMau ? `<div class="case-sub tone-red tm-box">
-        <b>🩸 Truyền máu</b>
-        <div class="tm-grid">
-          ${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}
-        </div></div>` : ''}
-    </div>`).join('');
-}
-
-function addCaseCard() {
-  getCurrentReport().tab5.push(emptyCase());
-  renderCasesList();
-  persistDB('tab5');
-  const ins = document.querySelectorAll('#cases-container input[data-key="sid"]');
-  ins[ins.length - 1]?.focus();
-}
