@@ -137,7 +137,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('date-today').addEventListener('click', () => setDate(todayISO()));
 
   /* Mỗi phần khởi động độc lập: 1 phần lỗi không làm mất các mục khác */
-  [initEntry, initSlides, initHistory, initSettings].forEach(fn => { try { fn(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message })); } });
+  [initEntry, initSlides, initHistory, initSettings].forEach(fn => { try { fn(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message, filename: location.href.split('#')[0] + 'assets/js/main.js' })); } });
 
   const save = () => saveReport(currentDate).then(() => { if (currentView === 'history') renderHistory(false); });
   document.getElementById('btn-save').addEventListener('click', save);
@@ -150,7 +150,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('save-status').classList.contains('error')) switchView('settings');
   });
 
-  try { routeFromHash(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message })); }
+  try { routeFromHash(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message, filename: location.href.split('#')[0] + 'assets/js/main.js' })); }
   syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
 });
 
