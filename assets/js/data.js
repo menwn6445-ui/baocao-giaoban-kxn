@@ -221,6 +221,44 @@ function emptyCase() {
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
   return c;
 }
+/* IV.3 – KQ của ngày gần nhất: tìm ca cùng SID (không có SID thì cùng tên) ở các báo cáo trước */
+const caseKey = c => (String(c.sid || '').trim() || String(c.ten || '').trim()).toLowerCase();
+function tmSummary(c) {
+  if (!c || !c.truyenMau) return '';
+  const t = c.tm || {};
+  return [['Dự trù', fmtDateTime(t.duTru)], ['Phát', fmtDateTime(t.phat)], ['Chế phẩm', t.chePham], ['XN trước', t.truoc], ['XN sau', t.sau]]
+    .filter(([, v]) => hasText(v)).map(([k, v]) => `${k}: ${v}`).join('; ') || 'Có truyền máu';
+}
+/* → { hhtm: { date, text }, ..., tm: { date, text } } (mỗi tổ lấy ngày gần nhất có nội dung) */
+function casePrevResults(date, c) {
+  const key = caseKey(c), out = {};
+  if (!key) return out;
+  const keys = [...LAB_TEAMS.map(t => t.id), 'tm'];
+  const days = Object.keys(reportsDB).filter(d => d < date).sort().reverse();
+  for (const d of days) {
+    const prev = (reportsDB[d]?.tab5 || []).find(x => x && caseKey(x) === key);
+    if (!prev) continue;
+    keys.forEach(k => {
+      if (out[k]) return;
+      const text = k === 'tm' ? tmSummary(prev) : String(prev[k] || '').trim();
+      if (hasText(text)) out[k] = { date: d, text };
+    });
+    if (keys.every(k => out[k])) break;
+  }
+  return out;
+}
+/* Các dòng theo tổ của 1 ca (Truyền máu ngay sau HH – TM): [{ id, label, cur }] */
+function caseTeamRows(c) {
+  const out = [];
+  LAB_TEAMS.forEach(t => {
+    out.push({ id: t.id, label: t.short, cur: String(c[t.id] || '').trim() });
+    if (t.id === 'hhtm') out.push({ id: 'tm', label: '+ Truyền máu', cur: tmSummary(c) });
+  });
+  return out;
+}
+/* Ngày gần nhất trước đó có ca bệnh đặc biệt */
+const prevCaseDay = date => Object.keys(reportsDB).filter(d => d < date && (reportsDB[d]?.tab5 || []).length).sort().pop() || '';
+
 /* Nhãn nguồn ca bệnh đặc biệt (lọc trên slide trình chiếu) */
 const CASE_SOURCES = [
   { id: 'CC-HSTC', label: '[CC-HSTC]', desc: 'Ca theo dõi từ giao ban sáng Cấp cứu – HSTC', color: '#be123c' },

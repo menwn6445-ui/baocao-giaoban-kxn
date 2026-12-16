@@ -118,6 +118,12 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 - Tổng theo nhóm và tổng toàn mục tự cộng; dòng còn chờ KQ đưa vào việc cần theo dõi ở Tổng quan.
 - Dữ liệu “Gửi mẫu đi” bản cũ được tự chuyển sang nhóm (bản gốc vẫn giữ trong dữ liệu).
 
+## Ca bệnh đặc biệt (IV.3)
+
+- Mỗi ca: Khoa – SID – Tên – Chẩn đoán; bảng theo tổ (HH – TM, + Truyền máu, HS – MD, Vi sinh, ĐN DT – SHPT, GPB) gồm 2 cột: **KQ của ngày gần nhất** | **Ca tua trực báo cáo**.
+- Cột “KQ của ngày gần nhất” tự lấy theo SID (không có SID thì theo tên) từ báo cáo trước gần nhất có nội dung của tổ đó, ghi kèm ngày; chỉ để xem, không sửa.
+- Ngày mới: thanh “↪ Chuyển ca sang hôm nay” thêm các ca của ngày trước (chỉ Khoa, SID, Tên, Chẩn đoán; kết quả để tua trực nhập mới).
+
 ## Font chữ
 
 - Ứng dụng và trình chiếu: **Aptos Narrow** (nội dung), **Aptos Display** (tiêu đề). Bản in ISO: **Times New Roman**.

@@ -210,7 +210,18 @@ function initEntry() {
     renderCasesList();
     persistDB('tab5');
   });
+  /* Đổi SID / tên → cập nhật cột KQ của ngày gần nhất */
+  cc.addEventListener('change', e => { if (['sid', 'ten'].includes(e.target.dataset.key) && e.target.dataset.caseIdx !== undefined) refreshCasePrev(Number(e.target.dataset.caseIdx)); });
   cc.addEventListener('click', e => {
+    if (e.target.closest('#btn-carry-cases')) {
+      if (isLocked(currentDate)) return;
+      const rep = getCurrentReport(), pd = prevCaseDay(currentDate);
+      reportsDB[pd].tab5.filter(c => caseKey(c) && !rep.tab5.some(x => caseKey(x) === caseKey(c)))
+        .forEach(c => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, khoa: c.khoa, chanDoan: c.chanDoan }));
+      renderCasesList();
+      persistDB('tab5');
+      return;
+    }
     const sb = e.target.closest('[data-case-src]');
     if (sb) {
       if (isLocked(currentDate)) return;
@@ -637,43 +648,62 @@ function recalcXN() {
     : `<tr><td colspan="2">TỔNG SẢN LƯỢNG XÉT NGHIỆM TOÀN KHOA</td><td class="tc">${fmtNum(m.sumHC)}</td><td class="tc">${fmtNum(m.sumTT)}</td><td class="tc">${fmtNum(m.grandTotal)}</td><td class="tc">${fmtNum(m.grandTotal)}</td></tr>`;
 }
 
-/* ---------- IV.3 Ca bệnh đặc biệt ---------- */
+const casePrevCell = p => p ? `<div class="prev-kq">${escapeHtml(p.text)}</div><small class="prev-date">${formatDateVN(p.date)}</small>` : '<span class="muted">—</span>';
+/* Chỉ cập nhật cột KQ của ngày gần nhất của 1 ca (không vẽ lại, giữ con trỏ đang nhập) */
+function refreshCasePrev(idx) {
+  const c = getCurrentReport().tab5[idx];
+  if (!c) return;
+  const prev = casePrevResults(currentDate, c);
+  [...LAB_TEAMS.map(t => t.id), 'tm'].forEach(k => { const td = document.querySelector(`[data-prev="${idx}-${k}"]`); if (td) td.innerHTML = casePrevCell(prev[k]); });
+}
+/* ---------- IV.3 Ca bệnh đặc biệt ----------
+   Mỗi ca: Khoa – SID – Tên – Chẩn đoán; bảng theo tổ:
+   Tổ | KQ của ngày gần nhất (tự lấy theo SID từ báo cáo trước) | Ca tua trực báo cáo */
 function renderCasesList() {
   const rep = getCurrentReport();
   const container = document.getElementById('cases-container');
+  const pd = prevCaseDay(currentDate);
+  const prevList = pd ? reportsDB[pd].tab5.filter(c => caseKey(c) && !rep.tab5.some(x => caseKey(x) === caseKey(c))) : [];
+  const carry = prevList.length
+    ? `<div class="carry-bar">↪ Ngày ${formatDateVN(pd)} có <b>${prevList.length}</b> ca chưa có trong báo cáo hôm nay: ${prevList.map(c => escapeHtml(c.ten || c.sid)).join(', ')}
+        <button class="btn btn-ghost btn-xs" id="btn-carry-cases">Chuyển ca sang hôm nay</button></div>` : '';
   if (!rep.tab5.length) {
-    container.innerHTML = `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
+    container.innerHTML = carry + `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
     return;
   }
   const ph = {
-    hhtm: 'Nhận xét HH – TM (tích Truyền máu để điền chi tiết truyền)',
-    hsmd: 'VD: CK tăng cao > 3000 → pha loãng nước cất 1/10: 28000',
+    hhtm: 'VD: Hb 75 g/L, TC 20 G/L…',
+    hsmd: 'VD: CK tăng cao > 3000 → pha loãng 1/10: 28000',
     vs: 'VD: Cấy máu dương tính, định danh...',
     shpt: 'VD: PCR viêm màng não: Mumps dương tính',
     gpb: 'VD: Kết quả mô bệnh học / tế bào học...'
   };
-  container.innerHTML = rep.tab5.map((c, idx) => `
+  container.innerHTML = carry + rep.tab5.map((c, idx) => {
+    const prev = casePrevResults(currentDate, c);
+    return `
     <div class="case-card">
       <div class="case-head">
         <span class="case-no">#${idx + 1}</span>
         <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
-        <input class="input strong" style="max-width:170px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
+        <input class="input" style="max-width:200px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa" />
+        <input class="input strong" style="max-width:150px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
         <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
-        <input class="input" style="max-width:220px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa / phòng" />
         <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
       </div>
       <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>
-      <div class="case-teams">
-        ${LAB_TEAMS.map(t => `<div class="field sm team-field" style="--team:${t.color}"><span>${t.name}</span>
-          <textarea rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea>
-          ${t.id === 'hhtm' ? `<label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label>` : ''}</div>`).join('')}
-      </div>
-      ${c.truyenMau ? `<div class="case-sub tone-red tm-box">
-        <b>🩸 Truyền máu</b>
-        <div class="tm-grid">
-          ${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}
-        </div></div>` : ''}
-    </div>`).join('');
+      <div class="table-wrap"><table class="table case-tbl">
+        <thead><tr><th class="tl" style="width:16%">Tổ</th><th class="tl" style="width:34%">KQ của ngày gần nhất</th><th class="tl">Ca tua trực báo cáo</th></tr></thead>
+        <tbody>${LAB_TEAMS.map(t => `<tr>
+          <td class="case-team" style="--team:${t.color}"><b>${t.short}</b></td>
+          <td data-prev="${idx}-${t.id}">${casePrevCell(prev[t.id])}</td>
+          <td><textarea class="cell-input" rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea></td></tr>
+          ${t.id === 'hhtm' ? `<tr class="tm-row">
+            <td class="case-team" style="--team:${t.color}"><label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label></td>
+            <td data-prev="${idx}-tm">${casePrevCell(prev.tm)}</td>
+            <td>${c.truyenMau ? `<div class="tm-grid">${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}</div>` : '<span class="muted small">Tích “Truyền máu” nếu có truyền trong ca trực</span>'}</td></tr>` : ''}`).join('')}
+        </tbody></table></div>
+    </div>`;
+  }).join('');
 }
 
 function addCaseCard() {

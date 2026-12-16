@@ -830,3 +830,24 @@ button.src-tag:disabled{cursor:not-allowed}
 .table-gui th:nth-child(3), .table-gui th:nth-child(4), .table-gui th:nth-child(5) { width: 110px; }
 .table-gui th:nth-child(1) { width: 32px; }
 .table-gui th:nth-child(7) { width: 40px; }
+
+/* IV.3 – bảng ca bệnh: Tổ | KQ của ngày gần nhất | Ca tua trực báo cáo */
+.carry-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
+.table.case-tbl { font-size: 13px; background: #fff; }
+.case-tbl th { padding: 6px 8px; font-size: 11px; }
+.case-tbl td { padding: 5px 8px; vertical-align: top; }
+.case-team b, .case-team .tm-check { color: var(--team); }
+.case-team { border-left: 4px solid var(--team); white-space: nowrap; }
+.case-tbl textarea { width: 100%; text-align: left; font-weight: 500; min-height: 34px; resize: vertical; field-sizing: content; padding: 5px 8px; }
+.prev-kq { white-space: pre-line; color: var(--ink-2); font-size: 12.5px; background: #f8fafc; border-radius: 6px; padding: 4px 7px; }
+.prev-date { color: var(--muted); font-size: 11px; }
+.tm-row .tm-grid { gap: 6px; }
+@media (max-width: 760px) {
+  .case-tbl thead { display: none; }
+  .case-tbl, .case-tbl tbody, .case-tbl tr, .case-tbl td { display: block; width: 100%; }
+  .case-tbl tr { border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .case-tbl td:nth-child(2):before { content: 'KQ ngày gần nhất: '; font-size: 11px; color: var(--muted); }
+}
+.cs-table .cs-ul { margin: 0; padding-left: 26px; }
+.cs-table .cs-ul li { margin: 2px 0; }
+.cs-date { color: #64748b; }

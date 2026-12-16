@@ -52,13 +52,17 @@ function renderISOForm() {
     }).join('');
   }).join('');
 
-  /* IV.3 ca bệnh */
+  /* IV.3 ca bệnh: Tổ | KQ của ngày gần nhất | Ca tua trực báo cáo */
   const casesHtml = !rep.tab5.length
-    ? `<tr><td colspan="5" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
+    ? `<tr><td colspan="3" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
     : rep.tab5.map((c, i) => {
-        const info = LAB_TEAMS.filter(t => hasText(c[t.id])).map(t => `<b>${t.short}:</b> ${e(c[t.id])}`);
-        if (c.truyenMau) info.push(`<b>Truyền máu:</b> Dự trù ${v(fmtDateTime(c.tm.duTru), '—')}; Phát ${v(fmtDateTime(c.tm.phat), '—')}; Chế phẩm: ${v(c.tm.chePham, '—')}; XN trước truyền: ${v(c.tm.truoc, '—')}; XN sau truyền: ${v(c.tm.sau, '—')}`);
-        return `<tr><td class="c">${i + 1}</td><td>${c.nguon ? `<b>${e(caseSourceLabel(c.nguon))}</b><br/>` : ''}${v(c.sid, '—')}<br/>${v(c.ten)}</td><td>${v(c.khoa)}</td><td>${v(c.chanDoan, '—')}</td><td>${info.join('<br/>') || '—'}</td></tr>`;
+        const prev = casePrevResults(currentDate, c);
+        const br = t => e(t).replace(/\n/g, '<br/>');
+        const pv = p => p ? `${br(p.text)} <i>(${formatDateVN(p.date).slice(0, 5)})</i>` : '';
+        const rows = caseTeamRows(c).filter(r => hasText(r.cur) || prev[r.id])
+          .map(r => `<tr><td class="b">${e(r.label)}</td><td>${pv(prev[r.id])}</td><td>${br(r.cur)}</td></tr>`).join('');
+        return `<tr class="shade"><td colspan="3"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
+          + (rows || '<tr><td colspan="3" class="c i">Chưa có thông tin các tổ</td></tr>');
       }).join('');
 
   const dichRows = rep.tab4.dich.filter(d => hasText(d.name));
@@ -146,7 +150,7 @@ function renderISOForm() {
       <p class="iso-sub">3. Ca bệnh đặc biệt</p>
       ${rep.tab5.some(c => c.nguon) ? `<p style="margin:0 0 3pt;font-size:9.5pt;font-style:italic">${CASE_SOURCES.map(x => `<b>${x.label}</b>: ${x.desc}`).join('; ')}.</p>` : ''}
       <table class="iso-table">
-        <thead><tr><th style="width:6%">STT</th><th style="width:17%">SID – Tên BN</th><th style="width:12%">Khoa / phòng</th><th style="width:17%">Chẩn đoán</th><th>Thông tin chuyên môn các tổ</th></tr></thead>
+        <thead><tr><th style="width:17%">Tổ</th><th style="width:38%">KQ của ngày gần nhất</th><th>Ca tua trực báo cáo</th></tr></thead>
         <tbody>${casesHtml}</tbody>
       </table>
     </div>
