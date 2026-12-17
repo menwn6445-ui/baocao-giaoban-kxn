@@ -17,8 +17,11 @@ function initEntry() {
   staff.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.staff === undefined) return;
-    if (cleanAutofill(el.value) !== el.value) { el.value = ''; showToast('⚠ Ô nhân sự trực không nhận đường link – vui lòng gõ họ tên'); }
-    getCurrentReport().tab1.staff[Number(el.dataset.staff)] = el.value;
+    const t1 = getCurrentReport().tab1, i = Number(el.dataset.staff);
+    /* Trình duyệt tự điền đường link → trả lại giá trị cũ, KHÔNG coi là thay đổi */
+    if (cleanAutofill(el.value) !== el.value) { el.value = t1.staff[i] || ''; showToast('⚠ Ô nhân sự trực không nhận đường link – vui lòng gõ họ tên'); return; }
+    if ((t1.staff[i] || '') === el.value) return;
+    t1.staff[i] = el.value;
     persistDB('tab1');
   });
   staff.addEventListener('change', e => {
@@ -341,7 +344,10 @@ document.addEventListener('click', e => {
 function handleFieldInput(el) {
   const rep = getCurrentReport();
   const tabKey = `tab${el.dataset.tab}`;
-  rep[tabKey][el.dataset.field] = el.type === 'number' ? num(el.value) : el.value;
+  const val = el.type === 'number' ? num(el.value) : el.value;
+  if (el.type !== 'number' && cleanAutofill(val) !== val) { el.value = rep[tabKey][el.dataset.field] || ''; return; }   // tự điền link
+  if (rep[tabKey][el.dataset.field] === val) return;   // không đổi → không đánh dấu chưa lưu
+  rep[tabKey][el.dataset.field] = val;
   recalcEntrySummaries();
   persistDB(tabKey);
 }

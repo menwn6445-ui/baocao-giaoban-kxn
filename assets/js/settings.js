@@ -170,7 +170,40 @@ function renderSettingsView() {
   const pending = Object.keys(dirtyTabs).filter(isDirty).length;
   document.getElementById('storage-info').textContent = `Máy này đang giữ ${n} ngày báo cáo (${(size / 1024).toFixed(1)} KB)` +
     (pending ? ` · ${pending} ngày có thay đổi chưa lưu lên CSDL.` : '.');
+  renderBackupList();
 }
+
+const TAB_LABELS = { tab1: 'I. Hành chính (tua trực)', tab2: 'II. Mẫu ngoại viện', tab3: 'III. QLCL – Kho máu', tab4: 'IV. Mùa dịch – Số lượng XN', tab5: 'IV.3 Ca bệnh đặc biệt' };
+function backupSummary(b) {
+  const d = b.data || {};
+  if (b.tab === 'tab1') return (d.staff || []).filter(hasText).join(', ') || (d.ghiChu || '').slice(0, 60);
+  if (b.tab === 'tab5') return tab5ToList(d).map(c => [c.sid, c.ten].filter(hasText).join(' ')).filter(Boolean).join('; ') || '—';
+  return '';
+}
+function renderBackupList() {
+  const box = document.getElementById('backup-list');
+  if (!box) return;
+  const list = readBackups();
+  box.innerHTML = !list.length ? '<p class="muted small">Chưa có bản sao lưu tự động.</p>'
+    : `<div class="table-wrap"><table class="table table-compact" style="width:100%"><thead><tr><th>Ngày báo cáo</th><th class="tl">Mục</th><th class="tl">Nội dung</th><th>Lưu lúc</th><th></th></tr></thead><tbody>
+      ${list.map((b, i) => `<tr><td class="tc">${formatDateVN(b.date)}</td><td>${escapeHtml(TAB_LABELS[b.tab] || b.tab)}<div class="muted small">${escapeHtml(b.reason || '')}</div></td>
+        <td class="small">${escapeHtml(backupSummary(b)).slice(0, 160)}</td><td class="tc small">${new Date(b.at).toLocaleString('vi-VN')}</td>
+        <td class="tc"><button class="btn btn-primary btn-xs" data-restore-bk="${i}">Khôi phục</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-restore-bk]');
+  if (!b) return;
+  const bk = readBackups()[Number(b.dataset.restoreBk)];
+  if (!bk) return;
+  if (isLocked(bk.date)) { showToast(`🔒 Ngày ${formatDateVN(bk.date)} đã khóa`); return; }
+  if (!confirm(`Khôi phục mục “${TAB_LABELS[bk.tab]}” của ngày ${formatDateVN(bk.date)} bằng bản lưu lúc ${new Date(bk.at).toLocaleString('vi-VN')}?\nBản hiện tại của mục này sẽ được thay (và cũng được giữ lại trong danh sách sao lưu).`)) return;
+  const rep = getReport(bk.date);
+  pushBackup(bk.date, bk.tab, rep[bk.tab], 'Bản trước khi khôi phục');
+  reportsDB[bk.date] = normalizeReport({ ...rep, [bk.tab]: JSON.parse(JSON.stringify(bk.data)) }, bk.date);
+  localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
+  markDirty(bk.date, bk.tab);
+  saveReport(bk.date).then(() => { renderBackupList(); renderCurrentView(); });
+});
 
 function setDBBadge(state, text) {
   const badge = document.getElementById('gsheet-status-badge');

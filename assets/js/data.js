@@ -730,6 +730,36 @@ function computeMetrics(rep) {
   };
 }
 
+/* Mục có nội dung thật hay không (dùng để KHÔNG BAO GIỜ ghi đè bản trống lên dữ liệu đã có trên CSDL) */
+function tabHasContent(t, data, date) {
+  if (!data) return false;
+  if (t === 'tab5') {
+    const list = tab5ToList(data);
+    return list.some(c => c && (['sid', 'ten', 'khoa', 'chanDoan', 'ngaySinh', ...LAB_TEAMS.map(x => x.id)].some(k => hasText(c[k])) || c.truyenMau || (c.nc || []).length));
+  }
+  let rep;
+  try { rep = normalizeReport({ [t]: data }, date || currentDate); } catch (e) { return true; }
+  const f = tabFillFlags(rep), t2 = rep.tab2;
+  if (t === 'tab1') return f[0];
+  if (t === 'tab2') return f[1] || num(t2.tongNhan) > 0 || num(t2.tongLoi) > 0 || t2.reasons.some(r => num(r.n) > 0) || hasText(t2.loiGhiChu);
+  if (t === 'tab3') return f[2] || hasText(rep.tab3.hoaChat);
+  if (t === 'tab4') return f[3];
+  return true;
+}
+/* Sao lưu tự động trên máy: bản cũ của 1 mục trước khi bị thay bằng bản khác (tối đa 80 bản) */
+const STORAGE_KEY_BACKUP = 'kxn_hnh_giaoban_v3_backup';
+function readBackups() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_BACKUP) || '[]') || []; } catch (e) { return []; } }
+function pushBackup(date, tab, data, reason) {
+  if (!tabHasContent(tab, data, date)) return;
+  const list = readBackups();
+  const js = JSON.stringify(data);
+  if (list.some(b => b.date === date && b.tab === tab && JSON.stringify(b.data) === js)) return;
+  list.unshift({ date, tab, at: new Date().toISOString(), reason, data: JSON.parse(js) });
+  while (list.length > 80) list.pop();
+  try { localStorage.setItem(STORAGE_KEY_BACKUP, JSON.stringify(list)); }
+  catch (e) { list.splice(40); try { localStorage.setItem(STORAGE_KEY_BACKUP, JSON.stringify(list)); } catch (e2) { /* bộ nhớ đầy */ } }
+}
+
 function tabFillFlags(rep) {
   const m = computeMetrics(rep);
   return [

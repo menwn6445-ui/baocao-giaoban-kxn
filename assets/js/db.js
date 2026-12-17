@@ -132,7 +132,8 @@ window.addEventListener('pagehide', () => {
     const rep = reportsDB[d];
     if (!rep) return;
     const tabs = {};
-    dirtyTabs[d].forEach(t => { tabs[t] = rep[t]; });
+    dirtyTabs[d].forEach(t => { if (tabHasContent(t, rep[t], d)) tabs[t] = rep[t]; });   // không gửi mục trống
+    if (!Object.keys(tabs).length) return;
     navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: dbKey(), ngay: d, tabs, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
   });
 });
@@ -162,6 +163,19 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
     const rep = getReport(date);
     const tabs = [...new Set([...(dirtyTabs[date] || []), ...(!wasSynced && reportHasData(rep) ? TAB_KEYS.filter(t => !srv[t]) : [])])];
     if (!tabs.length) { updateSaveState(); toast(`ℹ️ Báo cáo ngày ${formatDateVN(date)} không có thay đổi mới`); return true; }
+    /* CHỐNG GHI ĐÈ: mục trên máy đang TRỐNG mà CSDL đã có nội dung → không gửi, giữ bản CSDL */
+    const kept = tabs.filter(t => !tabHasContent(t, rep[t], date) && tabHasContent(t, srv[t], date));
+    if (kept.length) {
+      kept.forEach(t => { pushBackup(date, t, rep[t], 'Bản trống bị chặn'); rep[t] = normalizeReport({ ...rep, [t]: srv[t] }, date)[t]; });
+      dirtyTabs[date] = (dirtyTabs[date] || []).filter(t => !kept.includes(t));
+      if (!dirtyTabs[date].length) delete dirtyTabs[date];
+      persistDirty();
+      localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
+      if (date === currentDate) renderCurrentView();
+      showToast(`🛡 Máy này đang trống ở mục đã có dữ liệu trên CSDL → giữ nguyên dữ liệu CSDL, không ghi đè.`);
+      tabs.splice(0, tabs.length, ...tabs.filter(t => !kept.includes(t)));
+      if (!tabs.length) { updateSaveState(); return true; }
+    }
     const payload = {}, snap = {};
     tabs.forEach(t => { payload[t] = rep[t]; snap[t] = JSON.stringify(rep[t]); });
     await dbPost({ ngay: date, tabs: payload, nguoiLap: leaderName(rep) });
@@ -216,7 +230,11 @@ function mergeRange(from, to, reports) {
   Object.entries(reports).forEach(([d, tabs]) => {
     const local = reportsDB[d] ? JSON.parse(JSON.stringify(reportsDB[d])) : {};
     const dirty = dirtyTabs[d] || [];
-    TAB_KEYS.forEach(t => { if (tabs[t] && !dirty.includes(t)) local[t] = tabs[t]; });
+    TAB_KEYS.forEach(t => {
+      if (!tabs[t] || dirty.includes(t)) return;
+      if (local[t] && JSON.stringify(local[t]) !== JSON.stringify(tabs[t])) pushBackup(d, t, local[t], 'Bản trên máy trước khi nhận bản CSDL');
+      local[t] = tabs[t];
+    });
     const next = normalizeReport(local, d);
     if (JSON.stringify(next) !== JSON.stringify(reportsDB[d])) { reportsDB[d] = next; changed = true; }
   });
@@ -333,8 +351,8 @@ function askAdminPass(title, message, okLabel = '🗑 Xác nhận xóa') {
     back.className = 'modal-back';
     back.innerHTML = `<form class="modal-box" autocomplete="off">
       <h3>${escapeHtml(title)}</h3><p>${message}</p>
-      <input name="nguoi" placeholder="Người thực hiện (họ tên)" required />
-      <input name="pass" type="password" placeholder="Mật khẩu Admin CSDL" required />
+      <input name="nguoi" placeholder="Người thực hiện (họ tên)" autocomplete="off" required />
+      <input name="pass" type="password" placeholder="Mật khẩu Admin CSDL" autocomplete="new-password" required />
       <div class="modal-err"></div>
       <div class="modal-act"><button type="button" class="btn btn-ghost btn-sm" data-x>Hủy</button>
         <button type="submit" class="btn ${okLabel.startsWith('🗑') ? 'btn-danger' : 'btn-primary'} btn-sm">${okLabel}</button></div></form>`;

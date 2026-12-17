@@ -6,7 +6,7 @@
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.0)</title>
   <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu, in biểu mẫu ISO 15189:2022, trình chiếu, dữ liệu dùng chung nhiều máy." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
-    <link rel="stylesheet" href="assets/css/app.css?v=20261216e" />
+    <link rel="stylesheet" href="assets/css/app.css?v=20261217a" />
 </head>
 <body>
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
@@ -254,7 +254,7 @@
           <h2>Cài đặt CSDL – chỉ dành cho quản trị</h2>
           <p class="muted">Nhập <b>mật khẩu Admin CSDL</b> để xem và thay đổi cài đặt. Nhập liệu, lưu, trình chiếu không cần mật khẩu.</p>
           <form class="btn-row lock-form" id="settings-lock-form" autocomplete="off">
-            <input type="password" class="input" id="settings-pass" placeholder="Mật khẩu Admin CSDL" inputmode="numeric" />
+            <input type="password" class="input" id="settings-pass" autocomplete="new-password" placeholder="Mật khẩu Admin CSDL" inputmode="numeric" />
             <button class="btn btn-primary" type="submit">Mở khóa</button>
           </form>
           <p class="check-msg bad" id="settings-lock-msg"></p>
@@ -268,8 +268,8 @@
           </div>
           <div class="grid grid-2">
             <label class="field"><span>URL Web App (Google Apps Script)</span><input type="url" id="cfg-gsheet-url" autocomplete="off" placeholder="https://script.google.com/macros/s/AKfycb.../exec" /></label>
-            <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" placeholder="Để trống = dùng mã mặc định của Khoa" autocomplete="off" /></label>
-            <label class="field"><span>Mã Admin CSDL <small class="muted">(chỉ máy của người được quyền khóa ngày – để trống nếu không)</small></span><input type="password" id="cfg-db-admin" placeholder="MA_ADMIN trong Apps Script" autocomplete="off" /></label>
+            <label class="field"><span>Mã truy cập của Khoa</span><input type="password" id="cfg-db-key" autocomplete="new-password" placeholder="Để trống = dùng mã mặc định của Khoa" /></label>
+            <label class="field"><span>Mã Admin CSDL <small class="muted">(chỉ máy của người được quyền khóa ngày – để trống nếu không)</small></span><input type="password" id="cfg-db-admin" autocomplete="new-password" placeholder="MA_ADMIN trong Apps Script" /></label>
           </div>
           <p class="muted small" id="db-url-note"></p>
           <div class="btn-row">
@@ -316,6 +316,9 @@
             <button class="btn btn-danger-ghost" id="btn-clear-all">Xóa dữ liệu trên máy này</button>
           </div>
           <p class="muted small" id="storage-info"></p>
+          <h3 style="margin-top:14px">Bản sao lưu tự động trên máy này</h3>
+          <p class="muted small">Mỗi khi một mục trên máy bị thay bằng bản khác (nhận từ CSDL, hoặc bản trống bị chặn), bản cũ được giữ lại ở đây. Bấm “Khôi phục” để đưa lại vào báo cáo và lưu lên CSDL.</p>
+          <div id="backup-list"></div>
         </div>
         </div>
       </section>
@@ -356,16 +359,16 @@
         '. Bấm <b>Ctrl + F5</b> (điện thoại: tải lại trang) để tải bản mới nhất. <button onclick="location.reload(true)">Tải lại</button>';
     }, true);
   </script>
-  <script src="assets/js/config.js?v=20261216e"></script>
-  <script src="assets/js/data.js?v=20261216e"></script>
-  <script src="assets/js/db.js?v=20261216e"></script>
-  <script src="assets/js/charts.js?v=20261216e"></script>
-  <script src="assets/js/entry.js?v=20261216e"></script>
-  <script src="assets/js/dashboard.js?v=20261216e"></script>
-  <script src="assets/js/iso.js?v=20261216e"></script>
-  <script src="assets/js/slides.js?v=20261216e"></script>
-  <script src="assets/js/history.js?v=20261216e"></script>
-  <script src="assets/js/settings.js?v=20261216e"></script>
-  <script src="assets/js/main.js?v=20261216e"></script>
+  <script src="assets/js/config.js?v=20261217a"></script>
+  <script src="assets/js/data.js?v=20261217a"></script>
+  <script src="assets/js/db.js?v=20261217a"></script>
+  <script src="assets/js/charts.js?v=20261217a"></script>
+  <script src="assets/js/entry.js?v=20261217a"></script>
+  <script src="assets/js/dashboard.js?v=20261217a"></script>
+  <script src="assets/js/iso.js?v=20261217a"></script>
+  <script src="assets/js/slides.js?v=20261217a"></script>
+  <script src="assets/js/history.js?v=20261217a"></script>
+  <script src="assets/js/settings.js?v=20261217a"></script>
+  <script src="assets/js/main.js?v=20261217a"></script>
 </body>
 </html>
