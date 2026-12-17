@@ -345,7 +345,8 @@ function carryPlan(date) {
   return plan;
 }
 /* Ngày gần nhất trước đó có ca bệnh đặc biệt */
-const prevCaseDay = date => Object.keys(reportsDB).filter(d => d < date && (reportsDB[d]?.tab5 || []).length).sort().pop() || '';
+/* (bỏ qua ngày chỉ có ca trống – chưa ghi SID / tên) */
+const prevCaseDay = date => Object.keys(reportsDB).filter(d => d < date && (reportsDB[d]?.tab5 || []).some(c => c && caseKey(c))).sort().pop() || '';
 
 /* Nhãn nguồn ca bệnh đặc biệt (lọc trên slide trình chiếu) */
 const CASE_SOURCES = [

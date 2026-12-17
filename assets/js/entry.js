@@ -828,8 +828,8 @@ function renderCasesList() {
     ? `<div class="carry-bar">↪ Từ ngày ${formatDateVN(plan.pd)} còn <b>${nCarry}</b> mục chưa có hôm nay: ${carryWhat.join(', ')}
         <button class="btn btn-ghost btn-xs" id="btn-carry-cases">Chuyển sang hôm nay</button></div>` : '';
   const cand = copyCandidates(currentDate);
-  const tools = cand.list.length ? `<div class="case-tools"><button class="btn btn-ghost btn-sm" id="btn-copy-cases">📋 Sao chép ca bệnh hôm trước (${formatDateVN(cand.pd)} · ${cand.list.length} ca)</button>
-    <span class="muted small">Ca không cần theo dõi nữa: bấm <b>⏹ Ngừng theo dõi</b> (không chuyển sang ngày sau) hoặc <b>✕</b> để xóa khỏi ngày này.</span></div>` : '';
+  const tools = `<div class="case-tools"><button class="btn btn-ghost btn-sm" id="btn-copy-cases">📋 Sao chép ca bệnh hôm trước${cand.list.length ? ` (${formatDateVN(cand.pd)} · ${cand.list.length} ca)` : ''}</button>
+    <span class="muted small">${cand.list.length ? 'Ca không cần theo dõi nữa: bấm <b>⏹ Ngừng theo dõi</b> (không chuyển sang ngày sau) hoặc <b>✕</b> để xóa khỏi ngày này.' : 'Các ngày trước (đã tải) chưa có ca bệnh có SID / tên để sao chép.'}</span></div>`;
   const dls = LAB_TEAMS.map(t => `<datalist id="xn-dl-${t.id}">${xnNameHistory(t.id).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>`).join('');
   if (!rep.tab5.length) {
     container.innerHTML = tools + carry + `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
