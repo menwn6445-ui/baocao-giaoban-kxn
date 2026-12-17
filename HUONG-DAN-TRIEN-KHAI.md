@@ -177,6 +177,6 @@ Lịch sử bắt đầu ghi từ khi cập nhật Code.gs; dữ liệu trước
 
 ## IV.3 – Tên XN, sao chép ca hôm trước, ngừng theo dõi
 
-- Cột **Tổ / Tên XN**: gõ tên XN vào ô “+ Tên XN” rồi Enter (nhiều tên cách nhau dấu phẩy); bấm × để bỏ. Tên XN hiện trên slide và bản in, được sao chép sang ngày sau.
+- Cột **Tổ / Tên XN**: gõ tên XN vào ô “+ Tên XN” dưới tên tổ rồi Enter (nhiều tên cách nhau dấu phẩy) → **mỗi XN thành 1 hàng** dưới tổ: cột “KQ của ngày gần nhất” tự hiện giá trị XN đó của ngày trước (theo SID + tên XN), cột “Ca tua trực báo cáo” ghi giá trị hôm nay. Bấm ✕ để bỏ hàng XN. Sao chép sang ngày sau giữ tên XN, giá trị để trống.
 - **📋 Sao chép ca bệnh hôm trước**: chọn các ca của ngày gần nhất cần theo dõi tiếp (sao chép hành chính, tên XN, Nuôi cấy/KSĐ còn theo dõi).
 - **⏹ Ngừng theo dõi**: ca vẫn có trong báo cáo hôm nay nhưng không tự chuyển / không được chọn sẵn khi sao chép sang ngày sau. **✕** xóa ca khỏi ngày đang nhập.

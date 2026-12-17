@@ -253,27 +253,32 @@ function ncTodayText(x, D) {
 /* Tiến trình các ngày trước D */
 const ncLog = (x, D) => Object.keys(x.tt).filter(d => d < D && hasText(x.tt[d])).sort().map(d => ({ d, text: String(x.tt[d]).trim() }));
 
-/* IV.3 – Tên XN theo tổ (hiện cùng cột Tổ): { hhtm: ['TPT tế bào máu', 'Đông máu'], ... } */
+/* IV.3 – Mỗi tên XN 1 hàng (dưới hàng của tổ) để ghi giá trị:
+   xnTen: { hhtm: [{ id, ten: 'Hb', kq: '75 g/L' }, ...], ... } (bản trước lưu mảng tên → tự chuyển) */
+const newXnItem = ten => ({ id: 'XN' + Date.now().toString(36) + Math.floor(Math.random() * 1e5), ten: String(ten || '').trim(), kq: '' });
 function normXnTen(x) {
   const out = {};
   if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
   LAB_TEAMS.forEach(t => {
-    const a = Array.isArray(x[t.id]) ? x[t.id].map(v => String(v || '').trim()).filter(Boolean) : [];
-    if (a.length) out[t.id] = [...new Set(a)];
+    const a = (Array.isArray(x[t.id]) ? x[t.id] : []).map(v => (v && typeof v === 'object')
+      ? { ...newXnItem(v.ten), ...v, ten: String(v.ten || '').trim(), kq: String(v.kq ?? '') }
+      : { ...newXnItem(v), id: 'XN-' + String(v || '').trim().toLowerCase() }).filter(v => v.ten);
+    if (a.length) out[t.id] = a;
   });
   return out;
 }
 const caseXn = (c, team) => (c && c.xnTen && Array.isArray(c.xnTen[team]) ? c.xnTen[team] : []);
+const xnKey = (team, ten) => `xn:${team}:${String(ten || '').trim().toLowerCase()}`;
 /* Gợi ý tên XN đã từng dùng (theo tổ) */
 function xnNameHistory(team) {
   const seen = new Map();
-  Object.values(reportsDB).forEach(r => (r?.tab5 || []).forEach(c => caseXn(c, team).forEach(n => { const k = n.toLowerCase(); if (!seen.has(k)) seen.set(k, n); })));
+  Object.values(reportsDB).forEach(r => (r?.tab5 || []).forEach(c => caseXn(c, team).forEach(x => { const n = typeof x === 'object' ? x.ten : x; const k = String(n || '').toLowerCase(); if (k && !seen.has(k)) seen.set(k, n); })));
   return [...seen.values()].sort((a, b) => a.localeCompare(b, 'vi'));
 }
 /* Sao chép 1 ca sang ngày khác: giữ hành chính + tên XN + Nuôi cấy/KSĐ còn theo dõi; nội dung báo cáo các tổ để trống */
 function copyCaseForDay(c, pend) {
   return { ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, ngaySinh: c.ngaySinh || '', khoa: c.khoa, chanDoan: c.chanDoan,
-    xnTen: JSON.parse(JSON.stringify(normXnTen(c.xnTen))), nc: JSON.parse(JSON.stringify(pend || (c.nc || []).filter(ncPending))) };
+    xnTen: Object.fromEntries(Object.entries(normXnTen(c.xnTen)).map(([k, a]) => [k, a.map(x => newXnItem(x.ten))])), nc: JSON.parse(JSON.stringify(pend || (c.nc || []).filter(ncPending))) };
 }
 /* Danh sách ca của ngày gần nhất trước đó để sao chép: { pd, list: [{ c, pend, exists, stop }] } */
 function copyCandidates(date) {
@@ -295,14 +300,18 @@ function tmSummary(c) {
 function casePrevResults(date, c) {
   const key = caseKey(c), out = {};
   if (!key) return out;
-  const keys = [...LAB_TEAMS.map(t => t.id), 'tm'];
+  const xk = [];
+  LAB_TEAMS.forEach(t => caseXn(c, t.id).forEach(x => xk.push(xnKey(t.id, x.ten))));
+  const keys = [...LAB_TEAMS.map(t => t.id), 'tm', ...xk];
   const days = Object.keys(reportsDB).filter(d => d < date).sort().reverse();
   for (const d of days) {
     const prev = (reportsDB[d]?.tab5 || []).find(x => x && caseKey(x) === key);
     if (!prev) continue;
+    const pxn = {};
+    LAB_TEAMS.forEach(t => caseXn(prev, t.id).forEach(x => { if (x && typeof x === 'object') pxn[xnKey(t.id, x.ten)] = x.kq; }));
     keys.forEach(k => {
       if (out[k]) return;
-      const text = k === 'tm' ? tmSummary(prev) : String(prev[k] || '').trim();
+      const text = k === 'tm' ? tmSummary(prev) : k.startsWith('xn:') ? String(pxn[k] || '').trim() : String(prev[k] || '').trim();
       if (hasText(text)) out[k] = { date: d, text };
     });
     if (keys.every(k => out[k])) break;
@@ -313,7 +322,8 @@ function casePrevResults(date, c) {
 function caseTeamRows(c) {
   const out = [];
   LAB_TEAMS.forEach(t => {
-    out.push({ id: t.id, label: t.short, xn: caseXn(c, t.id), cur: String(c[t.id] || '').trim() });
+    out.push({ id: t.id, label: t.short, cur: String(c[t.id] || '').trim() });
+    caseXn(c, t.id).forEach(x => out.push({ id: xnKey(t.id, x.ten), xnItem: x, team: t.id, label: x.ten, cur: String(x.kq || '').trim() }));
     if (t.id === 'hhtm') out.push({ id: 'tm', label: '+ Truyền máu', cur: tmSummary(c) });
     if (t.id === 'vs') (c.nc || []).forEach(x => out.push({ id: 'nc:' + x.id, nc: x, label: '+ ' + NC_TYPES[x.loai], cur: '' }));
   });

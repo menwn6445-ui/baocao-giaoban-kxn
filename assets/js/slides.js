@@ -362,10 +362,14 @@ function caseSlideHtml(c, n, total, filter) {
         <td>${log.length ? `<ul class="cs-ul">${log.map(l => `<li><b class="cs-time">${formatDateVN(l.d).slice(0, 5)}</b> ${e(l.text)}</li>`).join('')}</ul>` : '<span class="cs-muted">—</span>'}</td>
         <td>${hasText(x.tt[D]) ? `<div>${e(x.tt[D])}</div>` : ''}${hasText(x.kq) ? `<div><b>KQ:</b> ${e(x.kq)}</div>` : ''}<span class="hn-chip ${tone}">${e(st.label)}</span></td></tr>`;
     }
-    const xn = r.xn || [];
-    if (!hasText(r.cur) && !prev[r.id] && !xn.length) return '';
+    if (r.xnItem) return `<tr class="cs-xnrow"><td class="xnl">${e(r.label)}</td>
+      <td>${prev[r.id] ? `${e(prev[r.id].text)} <span class="sm cs-date">(${formatDateVN(prev[r.id].date).slice(0, 5)})</span>` : '<span class="cs-muted">—</span>'}</td>
+      <td>${hasText(r.cur) ? e(r.cur) : '<span class="cs-muted">—</span>'}</td></tr>`;
+    const hasXn = r.id !== 'tm' && caseXn(c, r.id).length > 0;
+    if (!hasText(r.cur) && !prev[r.id] && !hasXn) return '';
+    if (!hasText(r.cur) && !prev[r.id]) return `<tr class="cs-teamhead"><td class="b" colspan="3">${e(r.label)}</td></tr>`;
     return `<tr>
-      <td class="b">${e(r.label)}${xn.length ? `<div class="cs-xn">${xn.map(n => `<span>${e(n)}</span>`).join('')}</div>` : ''}</td>
+      <td class="b">${e(r.label)}</td>
       <td>${prev[r.id] ? `${r.id === 'tm' ? e(prev[r.id].text) : list(prev[r.id].text)}<div class="sm cs-date">${formatDateVN(prev[r.id].date)}</div>` : '<span class="cs-muted">—</span>'}</td>
       <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`;
   }).join('');

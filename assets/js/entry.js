@@ -212,6 +212,7 @@ function initEntry() {
       persistDB('tab5');
       return;
     }
+    if (el.dataset.xnTeam !== undefined) { c.xnTen[el.dataset.xnTeam][Number(el.dataset.xnK)].kq = el.value; persistDB('tab5'); return; }
     if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
     else c[el.dataset.key] = el.value;
     persistDB('tab5');
@@ -739,16 +740,23 @@ function addCaseXn(inp) {
   const [ci, team] = inp.dataset.xnAdd.split('|');
   const c = getCurrentReport().tab5[Number(ci)];
   const list = (c.xnTen[team] = c.xnTen[team] || []);
-  v.split(/[;,]\s*/).map(x => x.trim()).filter(Boolean).forEach(x => { if (!list.some(y => y.toLowerCase() === x.toLowerCase())) list.push(x); });
+  v.split(/[;,]\s*/).map(x => x.trim()).filter(Boolean).forEach(x => { if (!list.some(y => y.ten.toLowerCase() === x.toLowerCase())) list.push(newXnItem(x)); });
   inp.value = '';
   renderCasesList();
   persistDB('tab5');
-  document.querySelector(`[data-xn-add="${ci}|${team}"]`)?.focus();
+  const last = document.querySelectorAll(`[data-xn-team="${team}"][data-case-idx="${ci}"]`);
+  (last[last.length - 1] || document.querySelector(`[data-xn-add="${ci}|${team}"]`))?.focus();   // nhập luôn giá trị XN vừa thêm
 }
 function xnCellHtml(c, idx, team) {
+  return `<div class="xn-add"><input class="cell-input" list="xn-dl-${team}" data-xn-add="${idx}|${team}" placeholder="+ Tên XN" title="Gõ tên XN rồi Enter – mỗi XN 1 hàng để ghi giá trị (nhiều tên cách nhau dấu phẩy)" /><button type="button" class="btn btn-ghost btn-xs" data-xn-addbtn title="Thêm hàng XN">+ XN</button></div>`;
+}
+/* Mỗi tên XN 1 hàng: Tên XN | giá trị ngày gần nhất | giá trị hôm nay */
+function xnRowsHtml(c, idx, t, prev) {
   const e = escapeHtml;
-  return `<div class="xn-chips">${caseXn(c, team).map((n, k) => `<span class="xn-chip">${e(n)}<button type="button" data-xn-rm="${idx}|${team}|${k}" title="Bỏ tên XN">×</button></span>`).join('')}</div>
-    <div class="xn-add"><input class="cell-input" list="xn-dl-${team}" data-xn-add="${idx}|${team}" placeholder="+ Tên XN" title="Gõ tên XN rồi Enter (nhiều tên cách nhau bằng dấu phẩy)" /><button type="button" class="btn btn-ghost btn-xs" data-xn-addbtn title="Thêm tên XN">+ Thêm</button></div>`;
+  return caseXn(c, t.id).map((x, k) => `<tr class="xn-row">
+    <td class="case-team xn-name" style="--team:${t.color}"><span>${e(x.ten)}</span><button type="button" class="icon-btn danger sm" data-xn-rm="${idx}|${t.id}|${k}" title="Bỏ hàng XN này">✕</button></td>
+    <td data-prev="${idx}-xn-${t.id}-${k}">${casePrevCell(prev[xnKey(t.id, x.ten)])}</td>
+    <td><input class="cell-input" value="${e(x.kq || '')}" data-case-idx="${idx}" data-xn-team="${t.id}" data-xn-k="${k}" placeholder="Giá trị ${e(x.ten)}" /></td></tr>`).join('');
 }
 /* Hộp chọn ca của ngày trước để sao chép sang ngày đang nhập */
 function openCopyCases() {
@@ -795,6 +803,7 @@ function refreshCasePrev(idx) {
   if (!c) return;
   const prev = casePrevResults(currentDate, c);
   [...LAB_TEAMS.map(t => t.id), 'tm'].forEach(k => { const td = document.querySelector(`[data-prev="${idx}-${k}"]`); if (td) td.innerHTML = casePrevCell(prev[k]); });
+  LAB_TEAMS.forEach(t => caseXn(c, t.id).forEach((x, k) => { const td = document.querySelector(`[data-prev="${idx}-xn-${t.id}-${k}"]`); if (td) td.innerHTML = casePrevCell(prev[xnKey(t.id, x.ten)]); }));
 }
 /* ---------- IV.3 Ca bệnh đặc biệt ----------
    Mỗi ca: Khoa – SID – Tên – Chẩn đoán; bảng theo tổ:
@@ -845,6 +854,7 @@ function renderCasesList() {
           <td class="case-team" style="--team:${t.color}"><b>${t.short}</b>${xnCellHtml(c, idx, t.id)}</td>
           <td data-prev="${idx}-${t.id}">${casePrevCell(prev[t.id])}</td>
           <td><textarea class="cell-input" rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea></td></tr>
+          ${xnRowsHtml(c, idx, t, prev)}
           ${t.id === 'hhtm' ? `<tr class="tm-row">
             <td class="case-team" style="--team:${t.color}"><label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label></td>
             <td data-prev="${idx}-tm">${casePrevCell(prev.tm)}</td>
