@@ -180,3 +180,9 @@ Lịch sử bắt đầu ghi từ khi cập nhật Code.gs; dữ liệu trước
 - Cột **Tổ / Tên XN**: gõ tên XN vào ô “+ Tên XN” dưới tên tổ rồi Enter (nhiều tên cách nhau dấu phẩy) → **mỗi XN thành 1 hàng** dưới tổ: cột “KQ của ngày gần nhất” tự hiện giá trị XN đó của ngày trước (theo SID + tên XN), cột “Ca tua trực báo cáo” ghi giá trị hôm nay. Bấm ✕ để bỏ hàng XN. Sao chép sang ngày sau giữ tên XN, giá trị để trống.
 - **📋 Sao chép ca bệnh hôm trước**: chọn các ca của ngày gần nhất cần theo dõi tiếp (sao chép hành chính, tên XN, Nuôi cấy/KSĐ còn theo dõi).
 - **⏹ Ngừng theo dõi**: ca vẫn có trong báo cáo hôm nay nhưng không tự chuyển / không được chọn sẵn khi sao chép sang ngày sau. **✕** xóa ca khỏi ngày đang nhập.
+
+## Khóa ngày báo cáo (không cho sửa / xóa)
+
+Trang Nhập liệu → khung trên cùng → **🔒 Khóa ngày này (Admin)** → nhập người khóa + mật khẩu Admin CSDL.
+Sau khi khóa: mọi máy thấy ô nhập **xám**, ẩn nút thêm / xóa, nút Lưu bị tắt; máy chủ cũng chặn mọi lệnh ghi / xóa ngày đó.
+Mở lại: **🔓 Mở khóa (Admin)**. Có thể khóa / mở từng ngày ở trang **Xem lại các ngày** (nút 🔒 / 🔓 cuối mỗi dòng).

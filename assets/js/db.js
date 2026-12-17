@@ -162,9 +162,9 @@ async function handleLockedDay(date, lock) {
   showToast(`🔒 Ngày ${formatDateVN(date)} đã bị Admin CSDL khóa – không thể thêm / sửa / xóa.${lost ? ' Thay đổi chưa lưu không được ghi.' : ''}`);
 }
 
-async function setDayLock(date, lock) {
-  const json = await dbPost({ ngay: date, action: lock ? 'lock' : 'unlock', adminKey: appConfig.dbAdminKey || '', nguoi: 'Admin CSDL' });
-  if (json.locked) lockedDates[date] = json.lock || { at: new Date().toISOString(), by: 'Admin CSDL' };
+async function setDayLock(date, lock, pass, nguoi) {
+  const json = await dbPost({ ngay: date, action: lock ? 'lock' : 'unlock', adminKey: pass || appConfig.dbAdminKey || '', nguoi: nguoi || 'Admin CSDL' });
+  if (json.locked) lockedDates[date] = json.lock || { at: new Date().toISOString(), by: nguoi || 'Admin CSDL' };
   else delete lockedDates[date];
   persistLocks();
   if (json.locked && isDirty(date)) { delete dirtyTabs[date]; persistDirty(); }
@@ -460,7 +460,7 @@ function askAdminPass(title, message, okLabel = '🗑 Xác nhận xóa') {
       const nguoi = f.nguoi.value.trim(), pass = f.pass.value;
       err.textContent = 'Đang kiểm tra…';
       try {
-        if (!(await verifyAdminPass(pass))) { err.textContent = '❌ Sai mật khẩu Admin – không được xóa'; f.pass.select(); return; }
+        if (!(await verifyAdminPass(pass))) { err.textContent = '❌ Sai mật khẩu Admin'; f.pass.select(); return; }
       } catch (ex) { err.textContent = '❌ ' + dbErrorText(ex); return; }
       close({ nguoi, pass });
     });

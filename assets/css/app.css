@@ -699,9 +699,17 @@ body.slides-on { overflow: hidden; }
 .lock-banner span { font-size: 13px; color: var(--ink-2); }
 .lock-banner.locked { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
 .lock-banner.admin { background: #f8fafc; }
-#view-entry.is-locked .tab-panel { opacity: .92; }
-#view-entry.is-locked .tab-panel input, #view-entry.is-locked .tab-panel textarea, #view-entry.is-locked .tab-panel select { background: #f8fafc; cursor: not-allowed; }
-#view-entry.is-locked .tab-panel button:disabled { opacity: .35; cursor: not-allowed; }
+/* Ngày đã khóa: toàn bộ ô nhập xám, không bấm / gõ được */
+#view-entry.is-locked .tab-panel { background: #f3f4f6; }
+#view-entry.is-locked .tab-panel input, #view-entry.is-locked .tab-panel textarea, #view-entry.is-locked .tab-panel select,
+#view-entry.is-locked .tab-panel .cell-input, #view-entry.is-locked .tab-panel .input {
+  background: #e5e7eb !important; color: #4b5563 !important; border-color: #d1d5db !important; cursor: not-allowed; box-shadow: none !important; -webkit-text-fill-color: #4b5563; }
+#view-entry.is-locked .tab-panel input::placeholder, #view-entry.is-locked .tab-panel textarea::placeholder { color: transparent; }
+#view-entry.is-locked .tab-panel .case-card, #view-entry.is-locked .tab-panel .table td, #view-entry.is-locked .tab-panel .prev-kq { background: #eceef1 !important; }
+#view-entry.is-locked .tab-panel button:disabled, #view-entry.is-locked .tab-panel input[type=checkbox]:disabled { opacity: .35; cursor: not-allowed; }
+#view-entry.is-locked .step-nav .btn-green:disabled, .btn-save:disabled { opacity: .4; cursor: not-allowed; }
+.lock-banner.open { background: #f8fafc; padding: 8px 14px; }
+.lock-banner.open span { font-size: 12.5px; }
 .save-status.error { cursor: pointer; }
 
 /* Bảng gọn: kho máu + ghi chú bên phải, mùa dịch, số lượng XN */
@@ -911,3 +919,6 @@ button.src-tag:disabled{cursor:not-allowed}
 .hn-table.compact.cs-table tr.cs-xnrow td { padding-top: 5px; padding-bottom: 5px; }
 .hn-table.compact.cs-table tr.cs-teamhead td { padding-bottom: 2px; }
 .xn-row input.cell-input { width: 100%; }
+#view-entry.is-locked .tab-panel input::placeholder, #view-entry.is-locked .tab-panel textarea::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+#view-entry.is-locked .tab-panel .xn-add, #view-entry.is-locked .tab-panel .nc-add-row, #view-entry.is-locked .tab-panel .icon-btn.danger,
+#view-entry.is-locked .tab-panel .case-tools, #view-entry.is-locked .tab-panel .carry-bar button { display: none !important; }

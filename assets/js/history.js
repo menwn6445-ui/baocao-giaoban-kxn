@@ -140,7 +140,7 @@ function renderHistory(resetMonth = true) {
           <button class="btn btn-ghost btn-xs" data-act="iso" data-date="${d}" title="Xem bản in">📄 Xem</button>
           <button class="btn btn-ghost btn-xs" data-act="entry" data-date="${d}" title="Sửa số liệu">✏️ Sửa</button>
           <button class="btn btn-ghost btn-xs" data-act="slides" data-date="${d}" title="Trình chiếu">▶</button>
-          ${isDbAdmin() ? `<button class="btn btn-ghost btn-xs" data-lock-day="${isLocked(d) ? 0 : 1}" data-date="${d}" title="${isLocked(d) ? 'Mở khóa' : 'Khóa ngày'}">${isLocked(d) ? '🔓' : '🔒'}</button>` : ''}
+          ${dbUrl() ? `<button class="btn btn-ghost btn-xs" data-lock-day="${isLocked(d) ? 0 : 1}" data-date="${d}" title="${isLocked(d) ? 'Mở khóa' : 'Khóa ngày'}">${isLocked(d) ? '🔓' : '🔒'}</button>` : ''}
         </div></td>
       </tr>`;
     }).join('')}</tbody>`;

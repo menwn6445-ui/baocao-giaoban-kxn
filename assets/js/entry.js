@@ -334,16 +334,18 @@ function applyLockState() {
     if (locked) { if (!el.disabled) { el.disabled = true; el.dataset.lockDis = '1'; } }
     else if (el.dataset.lockDis) { el.disabled = false; delete el.dataset.lockDis; }
   });
-  const adminBtn = !isDbAdmin() ? '' : locked
-    ? `<button class="btn btn-sm btn-ghost" data-lock-day="0">🔓 Mở khóa ngày này</button>`
-    : `<button class="btn btn-sm btn-danger-ghost" data-lock-day="1">🔒 Khóa ngày này</button>`;
+  ['btn-save', 'btn-save-2'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = locked; });
+  /* Nút khóa / mở khóa luôn hiện (có CSDL chung); bấm thì hỏi mật khẩu Admin, máy chủ kiểm tra */
+  const lockBtn = !dbUrl() ? '' : locked
+    ? `<button class="btn btn-sm btn-ghost" data-lock-day="0">🔓 Mở khóa (Admin)</button>`
+    : `<button class="btn btn-sm btn-ghost" data-lock-day="1">🔒 Khóa ngày này (Admin)</button>`;
   if (locked) {
     banner.className = 'lock-banner locked';
-    banner.innerHTML = `<div><b>🔒 Báo cáo ngày ${formatDateVN(currentDate)} – ${escapeHtml(lockText(currentDate))}</b><span>Chỉ xem: không thể thêm, sửa hoặc xóa dữ liệu của ngày này.</span></div>${adminBtn}`;
+    banner.innerHTML = `<div><b>🔒 Báo cáo ngày ${formatDateVN(currentDate)} đã KHÓA – ${escapeHtml(lockText(currentDate))}</b><span>Chỉ xem: mọi máy không thể thêm, sửa hoặc xóa dữ liệu của ngày này (các ô đã chuyển xám).</span></div>${lockBtn}`;
     banner.hidden = false;
-  } else if (adminBtn) {
-    banner.className = 'lock-banner admin';
-    banner.innerHTML = `<div><b>Admin CSDL</b><span>Khóa ngày khi báo cáo đã duyệt để không ai sửa được nữa.</span></div>${adminBtn}`;
+  } else if (lockBtn) {
+    banner.className = 'lock-banner open';
+    banner.innerHTML = `<div><span>Báo cáo ngày ${formatDateVN(currentDate)} đang mở – nhập / sửa được. Khi đã duyệt xong, Admin bấm khóa để không ai sửa, xóa được nữa.</span></div>${lockBtn}`;
     banner.hidden = false;
   } else banner.hidden = true;
   const ib = document.getElementById('iso-lock-badge');
@@ -351,9 +353,16 @@ function applyLockState() {
 }
 
 async function toggleDayLock(date, lock) {
-  if (!confirm(lock ? `Khóa báo cáo ngày ${formatDateVN(date)}? Sau khi khóa, mọi máy chỉ xem được, không sửa / xóa được.` : `Mở khóa báo cáo ngày ${formatDateVN(date)} để cho phép sửa?`)) return;
+  if (lock && isDirty(date)) {
+    try { await saveReport(date, { silent: true }); } catch (e) { /* vẫn hỏi khóa */ }
+  }
+  const ans = await askAdminPass(lock ? `🔒 Khóa báo cáo ngày ${formatDateVN(date)}` : `🔓 Mở khóa báo cáo ngày ${formatDateVN(date)}`,
+    lock ? `Sau khi khóa, <b>mọi máy</b> chỉ xem được báo cáo ngày ${formatDateVN(date)}: các ô chuyển xám, không thêm / sửa / xóa được (máy chủ cũng chặn ghi). Nhập người khóa và mật khẩu Admin CSDL.`
+      : `Mở khóa để cho phép sửa báo cáo ngày ${formatDateVN(date)}. Nhập người mở khóa và mật khẩu Admin CSDL.`,
+    lock ? '🔒 Khóa ngày' : '🔓 Mở khóa');
+  if (!ans) return;
   try {
-    await setDayLock(date, lock);
+    await setDayLock(date, lock, ans.pass, ans.nguoi);
     showToast(lock ? `🔒 Đã khóa ngày ${formatDateVN(date)}` : `🔓 Đã mở khóa ngày ${formatDateVN(date)}`);
   } catch (err) {
     showToast(`❌ ${err.message}`);
