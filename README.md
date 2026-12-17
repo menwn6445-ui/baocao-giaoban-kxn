@@ -3,7 +3,7 @@
 Website nhập liệu, trình chiếu và lưu hồ sơ **báo cáo giao ban hàng ngày** theo biểu mẫu
 **BM02.QTQL.KXN.01 (v2.0)** – ban hành 20/12/2026 – hồ sơ chất lượng ISO 15189:2022.
 
-**Link chính thức cho Khoa: https://giaoban-kxn.menwn2411.workers.dev/** (Cloudflare – tự cập nhật theo GitHub). Dự phòng: https://menwn6445-ui.github.io/baocao-giaoban-kxn/. Link Netlify cũ đã ngừng cập nhật từ 16/12/2026.
+**Link chính thức cho Khoa: https://giaoban-kxn.nhihn.workers.dev/** (Cloudflare – tự cập nhật theo GitHub). Dự phòng: https://menwn6445-ui.github.io/baocao-giaoban-kxn/. Link Netlify cũ đã ngừng cập nhật từ 16/12/2026.
 
 Website tĩnh (HTML/CSS/JS thuần), không cần máy chủ hay cài đặt: mở `index.html` hoặc đăng lên GitHub Pages là chạy được.
 

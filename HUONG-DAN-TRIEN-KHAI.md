@@ -4,7 +4,7 @@ Mục tiêu: mọi máy tính của Khoa mở cùng một địa chỉ website, 
 
 | Thành phần | Dùng gì | Chi phí |
 |---|---|---|
-| Website | **Link chính thức: https://giaoban-kxn.menwn2411.workers.dev/** (Cloudflare Workers, nối GitHub – tự cập nhật mỗi lần đẩy mã lên main). Dự phòng: GitHub Pages https://menwn6445-ui.github.io/baocao-giaoban-kxn/. Netlify cũ ngừng cập nhật từ 16/12/2026 | Miễn phí |
+| Website | **Link chính thức: https://giaoban-kxn.nhihn.workers.dev/** (Cloudflare Workers, nối GitHub – tự cập nhật mỗi lần đẩy mã lên main). Dự phòng: GitHub Pages https://menwn6445-ui.github.io/baocao-giaoban-kxn/. Netlify cũ ngừng cập nhật từ 16/12/2026 | Miễn phí |
 | Cơ sở dữ liệu | 1 Google Sheet + Google Apps Script (file [`apps-script/Code.gs`](apps-script/Code.gs)) | Miễn phí |
 
 Người quản trị làm 1 lần (khoảng 10 phút). Các máy khác chỉ cần nhập mã truy cập.
