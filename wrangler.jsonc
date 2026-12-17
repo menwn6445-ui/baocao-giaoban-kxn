@@ -1,7 +1,7 @@
 // Cấu hình Cloudflare (Workers – static assets): trang tĩnh, không có bước build.
 // Cloudflare tự triển khai lại mỗi khi đẩy mã lên nhánh main.
 {
-  "name": "giaobankxn",
+  "name": "giaoban-kxn",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./",
