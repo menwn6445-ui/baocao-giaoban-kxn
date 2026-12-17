@@ -223,16 +223,42 @@ function initEntry() {
     renderCasesList();
     persistDB('tab5');
   });
+  cc.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.xnAdd !== undefined) { e.preventDefault(); addCaseXn(e.target); } });
+  cc.addEventListener('change', e => { if (e.target.dataset.xnAdd !== undefined) addCaseXn(e.target); });
   /* Đổi SID / tên → cập nhật cột KQ của ngày gần nhất */
   cc.addEventListener('change', e => { if (['sid', 'ten'].includes(e.target.dataset.key) && e.target.dataset.caseIdx !== undefined) refreshCasePrev(Number(e.target.dataset.caseIdx)); });
   cc.addEventListener('click', e => {
     if (e.target.closest('#btn-carry-cases')) {
       if (isLocked(currentDate)) return;
       const rep = getCurrentReport(), plan = carryPlan(currentDate);
-      plan.add.forEach(({ c, pend }) => rep.tab5.push({ ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, ngaySinh: c.ngaySinh || '', khoa: c.khoa, chanDoan: c.chanDoan, nc: JSON.parse(JSON.stringify(pend)) }));
+      plan.add.forEach(({ c, pend }) => rep.tab5.push(copyCaseForDay(c, pend)));
       plan.nc.forEach(({ cur, x }) => { cur.nc = cur.nc || []; cur.nc.push(JSON.parse(JSON.stringify(x))); });
       renderCasesList();
       persistDB('tab5');
+      return;
+    }
+    if (e.target.closest('#btn-copy-cases')) { openCopyCases(); return; }
+    const xr = e.target.closest('[data-xn-rm]');
+    if (xr) {
+      if (isLocked(currentDate)) return;
+      const [ci, team, k] = xr.dataset.xnRm.split('|');
+      const c = getCurrentReport().tab5[Number(ci)];
+      c.xnTen[team].splice(Number(k), 1);
+      if (!c.xnTen[team].length) delete c.xnTen[team];
+      renderCasesList();
+      persistDB('tab5');
+      return;
+    }
+    const xa = e.target.closest('[data-xn-addbtn]');
+    if (xa) { addCaseXn(xa.parentElement.querySelector('[data-xn-add]')); return; }
+    const stb = e.target.closest('[data-case-stop]');
+    if (stb) {
+      if (isLocked(currentDate)) return;
+      const c = getCurrentReport().tab5[Number(stb.dataset.caseStop)];
+      c.ngungTD = !c.ngungTD;
+      renderCasesList();
+      persistDB('tab5');
+      showToast(c.ngungTD ? `⏹ ${c.ten || c.sid || 'Ca'}: ngừng theo dõi – vẫn có trong báo cáo hôm nay, KHÔNG chuyển sang ngày sau` : `▶ ${c.ten || c.sid || 'Ca'}: tiếp tục theo dõi`);
       return;
     }
     const nb = e.target.closest('[data-nc-add], [data-nc-done], [data-nc-del]');
@@ -705,6 +731,63 @@ function ncRowsHtml(c, idx, color) {
     <button type="button" class="btn btn-ghost btn-xs" data-nc-add="${idx}" data-type="KSD">+ KSĐ</button>
     <span class="muted small">Theo dõi ${String(NC_DAYS).padStart(2, '0')} ngày, tự chuyển sang ngày sau tới khi có KQ hoặc bấm “Đã trả”.</span></td></tr>`;
 }
+/* Thêm tên XN vào cột Tổ của 1 ca (ô nhập data-xn-add="idx|team") */
+function addCaseXn(inp) {
+  if (!inp || isLocked(currentDate)) return;
+  const v = inp.value.trim();
+  if (!v) return;
+  const [ci, team] = inp.dataset.xnAdd.split('|');
+  const c = getCurrentReport().tab5[Number(ci)];
+  const list = (c.xnTen[team] = c.xnTen[team] || []);
+  v.split(/[;,]\s*/).map(x => x.trim()).filter(Boolean).forEach(x => { if (!list.some(y => y.toLowerCase() === x.toLowerCase())) list.push(x); });
+  inp.value = '';
+  renderCasesList();
+  persistDB('tab5');
+  document.querySelector(`[data-xn-add="${ci}|${team}"]`)?.focus();
+}
+function xnCellHtml(c, idx, team) {
+  const e = escapeHtml;
+  return `<div class="xn-chips">${caseXn(c, team).map((n, k) => `<span class="xn-chip">${e(n)}<button type="button" data-xn-rm="${idx}|${team}|${k}" title="Bỏ tên XN">×</button></span>`).join('')}</div>
+    <div class="xn-add"><input class="cell-input" list="xn-dl-${team}" data-xn-add="${idx}|${team}" placeholder="+ Tên XN" title="Gõ tên XN rồi Enter (nhiều tên cách nhau bằng dấu phẩy)" /><button type="button" class="btn btn-ghost btn-xs" data-xn-addbtn title="Thêm tên XN">+ Thêm</button></div>`;
+}
+/* Hộp chọn ca của ngày trước để sao chép sang ngày đang nhập */
+function openCopyCases() {
+  if (isLocked(currentDate)) return;
+  const { pd, list } = copyCandidates(currentDate);
+  if (!pd || !list.length) { showToast('Không có ca bệnh ở các ngày trước để sao chép'); return; }
+  const e = escapeHtml;
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<form class="modal-box wide">
+    <h3>📋 Sao chép ca bệnh từ ngày ${formatDateVN(pd)}</h3>
+    <p>Chọn các ca cần tiếp tục theo dõi hôm nay (${formatDateVN(currentDate)}). Sao chép: nguồn, Khoa, SID, tên, ngày sinh, chẩn đoán, tên XN và Nuôi cấy/KSĐ còn đang theo dõi. Nội dung các tổ hôm qua hiện ở cột “KQ của ngày gần nhất”.</p>
+    <div class="copy-list">${list.map((x, i) => `<label class="copy-item ${x.exists ? 'dis' : ''}">
+      <input type="checkbox" name="c${i}" ${x.exists ? 'disabled' : x.stop ? '' : 'checked'} />
+      <span><b>${e(x.c.ten || '—')}</b> · SID ${e(x.c.sid || '—')}${x.c.khoa ? ' · ' + e(x.c.khoa) : ''}${x.c.chanDoan ? '<br/><small>' + e(x.c.chanDoan) + '</small>' : ''}
+        ${x.pend.length ? `<small class="muted"> · ${x.pend.length} nuôi cấy/KSĐ đang theo dõi</small>` : ''}
+        ${x.exists ? '<em class="tag ok">đã có hôm nay</em>' : x.stop ? '<em class="tag">đã ngừng theo dõi</em>' : ''}</span></label>`).join('')}</div>
+    <div class="modal-act"><button type="button" class="btn btn-ghost btn-sm" data-all>Chọn tất cả</button><button type="button" class="btn btn-ghost btn-sm" data-none>Bỏ chọn</button>
+      <span style="flex:1"></span><button type="button" class="btn btn-ghost btn-sm" data-x>Hủy</button><button type="submit" class="btn btn-primary btn-sm">📋 Sao chép</button></div></form>`;
+  document.body.appendChild(back);
+  const f = back.querySelector('form');
+  const boxes = () => [...f.querySelectorAll('input[type=checkbox]:not(:disabled)')];
+  const close = () => back.remove();
+  back.querySelector('[data-x]').onclick = close;
+  back.querySelector('[data-all]').onclick = () => boxes().forEach(b => { b.checked = true; });
+  back.querySelector('[data-none]').onclick = () => boxes().forEach(b => { b.checked = false; });
+  back.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const pick = list.filter((x, i) => !x.exists && f[`c${i}`].checked);
+    close();
+    if (!pick.length) return;
+    const rep = getCurrentReport();
+    pick.forEach(x => rep.tab5.push(copyCaseForDay(x.c, x.pend)));
+    renderCasesList();
+    persistDB('tab5');
+    showToast(`📋 Đã sao chép ${pick.length} ca từ ngày ${formatDateVN(pd)}`);
+  });
+}
 const casePrevCell = p => p ? `<div class="prev-kq">${escapeHtml(p.text)}</div><small class="prev-date">${formatDateVN(p.date)}</small>` : '<span class="muted">—</span>';
 /* Chỉ cập nhật cột KQ của ngày gần nhất của 1 ca (không vẽ lại, giữ con trỏ đang nhập) */
 function refreshCasePrev(idx) {
@@ -726,8 +809,12 @@ function renderCasesList() {
   const carry = nCarry
     ? `<div class="carry-bar">↪ Từ ngày ${formatDateVN(plan.pd)} còn <b>${nCarry}</b> mục chưa có hôm nay: ${carryWhat.join(', ')}
         <button class="btn btn-ghost btn-xs" id="btn-carry-cases">Chuyển sang hôm nay</button></div>` : '';
+  const cand = copyCandidates(currentDate);
+  const tools = cand.list.length ? `<div class="case-tools"><button class="btn btn-ghost btn-sm" id="btn-copy-cases">📋 Sao chép ca bệnh hôm trước (${formatDateVN(cand.pd)} · ${cand.list.length} ca)</button>
+    <span class="muted small">Ca không cần theo dõi nữa: bấm <b>⏹ Ngừng theo dõi</b> (không chuyển sang ngày sau) hoặc <b>✕</b> để xóa khỏi ngày này.</span></div>` : '';
+  const dls = LAB_TEAMS.map(t => `<datalist id="xn-dl-${t.id}">${xnNameHistory(t.id).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>`).join('');
   if (!rep.tab5.length) {
-    container.innerHTML = carry + `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
+    container.innerHTML = tools + carry + `<div class="empty-box"><b>Chưa có ca bệnh đặc biệt trong ngày ${formatDateVN(currentDate)}</b><span>Bấm “+ Thêm ca bệnh”.</span></div>`;
     return;
   }
   const ph = {
@@ -737,10 +824,10 @@ function renderCasesList() {
     shpt: 'VD: PCR viêm màng não: Mumps dương tính',
     gpb: 'VD: Kết quả mô bệnh học / tế bào học...'
   };
-  container.innerHTML = carry + rep.tab5.map((c, idx) => {
+  container.innerHTML = dls + tools + carry + rep.tab5.map((c, idx) => {
     const prev = casePrevResults(currentDate, c);
     return `
-    <div class="case-card">
+    <div class="case-card ${c.ngungTD ? 'stopped' : ''}">
       <div class="case-head">
         <span class="case-no">#${idx + 1}</span>
         <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
@@ -748,13 +835,14 @@ function renderCasesList() {
         <input class="input strong" style="max-width:150px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
         <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
         <label class="ns-field" title="Ngày tháng năm sinh">NS <input type="date" class="input" value="${escapeHtml(c.ngaySinh || '')}" data-case-idx="${idx}" data-key="ngaySinh" /></label>
-        <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca">✕</button>
-      </div>
+        <button type="button" class="btn btn-xs ${c.ngungTD ? 'btn-dark' : 'btn-ghost'}" data-case-stop="${idx}" title="Ca không cần theo dõi nữa: vẫn báo cáo hôm nay nhưng không chuyển sang ngày sau">${c.ngungTD ? '▶ Theo dõi tiếp' : '⏹ Ngừng theo dõi'}</button>
+        <button class="icon-btn danger" data-case-del="${idx}" title="Xóa ca khỏi ngày này">✕</button>
+      </div>${c.ngungTD ? '<div class="stop-note">⏹ Đã ngừng theo dõi – ca vẫn có trong báo cáo hôm nay, không tự chuyển / sao chép sang ngày sau.</div>' : ''}
       <label class="field sm"><span>Chẩn đoán</span><input value="${escapeHtml(c.chanDoan)}" data-case-idx="${idx}" data-key="chanDoan" placeholder="Chẩn đoán lâm sàng" /></label>
       <div class="table-wrap"><table class="table case-tbl">
-        <thead><tr><th class="tl" style="width:16%">Tổ</th><th class="tl" style="width:34%">KQ của ngày gần nhất</th><th class="tl">Ca tua trực báo cáo</th></tr></thead>
+        <thead><tr><th class="tl" style="width:20%">Tổ / Tên XN</th><th class="tl" style="width:32%">KQ của ngày gần nhất</th><th class="tl">Ca tua trực báo cáo</th></tr></thead>
         <tbody>${LAB_TEAMS.map(t => `<tr>
-          <td class="case-team" style="--team:${t.color}"><b>${t.short}</b></td>
+          <td class="case-team" style="--team:${t.color}"><b>${t.short}</b>${xnCellHtml(c, idx, t.id)}</td>
           <td data-prev="${idx}-${t.id}">${casePrevCell(prev[t.id])}</td>
           <td><textarea class="cell-input" rows="2" data-case-idx="${idx}" data-key="${t.id}" placeholder="${ph[t.id]}">${escapeHtml(c[t.id] || '')}</textarea></td></tr>
           ${t.id === 'hhtm' ? `<tr class="tm-row">

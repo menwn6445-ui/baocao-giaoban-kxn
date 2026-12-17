@@ -162,3 +162,21 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 | Sửa Code.gs nhưng không có tác dụng | Chưa triển khai **Phiên bản mới** |
 | Mất mạng khi đang nhập | Dữ liệu vẫn giữ nháp trên máy. Có mạng lại thì bấm 💾 Lưu |
 | Muốn website chạy trong mạng nội bộ (không qua GitHub) | Chép toàn bộ thư mục lên máy chủ web nội bộ (IIS / nginx / `python3 -m http.server`). CSDL Google Sheet vẫn dùng như trên (máy cần ra được Internet tới `script.google.com`) |
+
+## Lấy lại dữ liệu tại thời điểm cụ thể (Admin)
+
+Cài đặt CSDL (nhập mật khẩu Admin) → mục **4. Lấy lại dữ liệu tại thời điểm cụ thể**:
+
+1. Chọn **Ngày báo cáo** và **Thời điểm** (ví dụ 17/12 lúc 07:30 – trước khi dữ liệu bị mất).
+2. Bấm **Xem dữ liệu tại thời điểm này** → nhập người thực hiện + mật khẩu Admin.
+3. Bảng hiện từng mục (I. Hành chính, II…, IV.3 Ca bệnh) với bản đang có lúc đó; có thể chọn bản khác trong danh sách.
+4. Tích các mục cần lấy lại → **Khôi phục**. Bản đang có vẫn được chép vào LichSu, khôi phục nhầm thì làm lại được.
+
+Nguồn dữ liệu: trang tính **LichSu** (cần Code.gs bản mới – lệnh `history` / `restore`, chỉ Admin) và bản sao lưu tự động trên máy đang dùng.
+Lịch sử bắt đầu ghi từ khi cập nhật Code.gs; dữ liệu trước đó lấy từ Lịch sử phiên bản của Google Sheets.
+
+## IV.3 – Tên XN, sao chép ca hôm trước, ngừng theo dõi
+
+- Cột **Tổ / Tên XN**: gõ tên XN vào ô “+ Tên XN” rồi Enter (nhiều tên cách nhau dấu phẩy); bấm × để bỏ. Tên XN hiện trên slide và bản in, được sao chép sang ngày sau.
+- **📋 Sao chép ca bệnh hôm trước**: chọn các ca của ngày gần nhất cần theo dõi tiếp (sao chép hành chính, tên XN, Nuôi cấy/KSĐ còn theo dõi).
+- **⏹ Ngừng theo dõi**: ca vẫn có trong báo cáo hôm nay nhưng không tự chuyển / không được chọn sẵn khi sao chép sang ngày sau. **✕** xóa ca khỏi ngày đang nhập.

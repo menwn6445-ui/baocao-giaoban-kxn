@@ -54,6 +54,7 @@ function initSettings() {
     }
   });
   document.getElementById('btn-backup').addEventListener('click', downloadBackup);
+  initPitr();
   document.getElementById('file-restore').addEventListener('change', restoreBackup);
   document.getElementById('btn-clear-day').addEventListener('click', async () => {
     if (isLocked(currentDate)) { showToast(`🔒 Ngày ${formatDateVN(currentDate)} đã khóa – không thể xóa`); return; }
@@ -171,6 +172,8 @@ function renderSettingsView() {
   document.getElementById('storage-info').textContent = `Máy này đang giữ ${n} ngày báo cáo (${(size / 1024).toFixed(1)} KB)` +
     (pending ? ` · ${pending} ngày có thay đổi chưa lưu lên CSDL.` : '.');
   renderBackupList();
+  if (!document.getElementById('pitr-date').value) document.getElementById('pitr-date').value = currentDate;
+  if (!document.getElementById('pitr-time').value) document.getElementById('pitr-time').value = localDTValue(new Date());
 }
 
 const TAB_LABELS = { tab1: 'I. Hành chính (tua trực)', tab2: 'II. Mẫu ngoại viện', tab3: 'III. QLCL – Kho máu', tab4: 'IV. Mùa dịch – Số lượng XN', tab5: 'IV.3 Ca bệnh đặc biệt' };
@@ -204,6 +207,130 @@ document.addEventListener('click', e => {
   markDirty(bk.date, bk.tab);
   saveReport(bk.date).then(() => { renderBackupList(); renderCurrentView(); });
 });
+
+/* ---------- Lấy lại dữ liệu tại thời điểm cụ thể (Admin) ----------
+   Nguồn: bản hiện tại + trang tính LichSu trên CSDL (Apps Script action=history) + bản sao lưu tự động trên máy này.
+   Mỗi mục lấy bản mới nhất được lưu trước (hoặc đúng) thời điểm chọn. */
+let pitrAuth = null, pitrState = null;
+const pad2 = n => String(n).padStart(2, '0');
+function localDTValue(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+const fmtAt = at => { const d = new Date(at); return isNaN(d) ? String(at || '—') : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+function tabSummary(tab, data) {
+  if (!data || typeof data !== 'object') return 'Trống';
+  if (tab === 'tab1' || tab === 'tab5') {
+    const s = backupSummary({ tab, data });
+    const n = tab === 'tab5' ? tab5ToList(data).length : 0;
+    return (tab === 'tab5' ? `${n} ca: ` : 'Người trực: ') + (s && s !== '—' ? s : '(trống)');
+  }
+  let n = 0;
+  const walk = v => { if (v == null || v === false || v === 0 || v === '0') return; if (typeof v === 'object') Object.values(v).forEach(walk); else if (hasText(String(v))) n++; };
+  walk(data);
+  return n ? `${n} ô có dữ liệu` : 'Trống';
+}
+function pitrVersions(date, json) {
+  const by = {};
+  TAB_KEYS.forEach(t => { by[t] = []; });
+  (json.cur || []).filter(r => r.ngay === date && by[r.tab]).forEach(r => by[r.tab].push({ src: 'Bản hiện tại (CSDL)', at: r.at, by: r.by, data: r.data, cur: true }));
+  (json.hist || []).filter(r => r.ngay === date && by[r.tab]).forEach(r => by[r.tab].push({ src: 'LichSu (CSDL)', at: r.at, until: r.replacedAt, by: r.by, data: r.data }));
+  readBackups().filter(b => b.date === date && by[b.tab]).forEach(b => by[b.tab].push({ src: 'Sao lưu trên máy này', at: b.at, by: b.reason, data: b.data, local: true }));
+  TAB_KEYS.forEach(t => by[t].sort((a, b) => String(b.at).localeCompare(String(a.at)) || (a.local ? 1 : -1)));
+  return by;
+}
+function pitrPick(list, T) {
+  const ok = v => new Date(v.at).getTime() <= T;
+  const i = list.findIndex(v => !v.local && ok(v));
+  return i >= 0 ? i : list.findIndex(ok);
+}
+function initPitr() {
+  document.getElementById('pitr-load').addEventListener('click', loadPitr);
+  const box = document.getElementById('pitr-result');
+  box.addEventListener('change', e => {
+    const sel = e.target.closest('[data-pitr-sel]');
+    if (!sel) return;
+    const t = sel.dataset.pitrSel, v = pitrState.by[t][Number(sel.value)];
+    document.getElementById(`pitr-sum-${t}`).textContent = v ? tabSummary(t, v.data) : '—';
+    const cb = document.querySelector(`[data-pitr-cb="${t}"]`);
+    cb.checked = Boolean(v && !v.cur); cb.disabled = !v || v.cur;
+  });
+  box.addEventListener('click', e => { if (e.target.closest('#pitr-restore')) restorePitr(); });
+}
+async function loadPitr() {
+  const date = document.getElementById('pitr-date').value, tv = document.getElementById('pitr-time').value;
+  const msg = document.getElementById('pitr-msg'), box = document.getElementById('pitr-result');
+  if (!date || !tv) { msg.textContent = '⚠ Chọn ngày báo cáo và thời điểm'; return; }
+  let json = { cur: [], hist: [] }, note = '';
+  if (dbUrl()) {
+    if (!pitrAuth) {
+      const ans = await askAdminPass('Lấy lại dữ liệu theo thời điểm', 'Xem lịch sử phiên bản trên CSDL dùng chung. Nhập người thực hiện và mật khẩu Admin CSDL.', '🔎 Xem lịch sử');
+      if (!ans) return;
+      pitrAuth = ans;
+    }
+    msg.textContent = 'Đang tải lịch sử từ CSDL…';
+    try {
+      json = await dbGet({ action: 'history', from: date, to: date, adminKey: pitrAuth.pass });
+      if (!Array.isArray(json.hist)) {
+        /* Apps Script bản cũ: chưa có lệnh history → chỉ có bản hiện tại */
+        const r = (json.reports || {})[date] || {};
+        json = { cur: Object.keys(r).map(t => ({ ngay: date, tab: t, data: r[t], at: (json.updated || {})[date] || '', by: '' })), hist: [] };
+        note = ' ⚠ Apps Script chưa cập nhật bản mới (chưa có trang tính LichSu) – chỉ có bản hiện tại và sao lưu trên máy này.';
+      }
+    } catch (err) {
+      if (/admin/i.test(err.message)) pitrAuth = null;
+      msg.textContent = '❌ ' + err.message; return;
+    }
+  } else note = ' (Chưa kết nối CSDL – chỉ có sao lưu trên máy này.)';
+  const T = new Date(tv).getTime();
+  const by = pitrVersions(date, json);
+  pitrState = { date, T, by };
+  const total = TAB_KEYS.reduce((n, t) => n + by[t].length, 0);
+  msg.textContent = `Ngày ${formatDateVN(date)} có ${total} phiên bản. Mặc định chọn bản đang có lúc ${fmtAt(T)}.` + note;
+  box.innerHTML = `<div class="table-wrap"><table class="table table-compact" style="width:100%"><thead><tr><th class="tl">Mục</th><th class="tl">Phiên bản lúc đó</th><th class="tl">Nội dung</th><th>Khôi phục</th></tr></thead><tbody>
+    ${TAB_KEYS.map(t => {
+      const list = by[t], pick = pitrPick(list, T), v = list[pick];
+      return `<tr><td>${escapeHtml(TAB_LABELS[t])}</td>
+        <td>${list.length ? `<select class="input" data-pitr-sel="${t}">${pick < 0 ? '<option value="-1" selected>— Chưa có bản nào trước thời điểm này —</option>' : ''}${list.map((x, i) =>
+          `<option value="${i}" ${i === pick ? 'selected' : ''}>${escapeHtml(fmtAt(x.at))} · ${escapeHtml(x.src)}${x.by ? ' · ' + escapeHtml(String(x.by).slice(0, 40)) : ''}</option>`).join('')}</select>` : '<span class="muted">Không có dữ liệu</span>'}</td>
+        <td class="small" id="pitr-sum-${t}">${v ? escapeHtml(tabSummary(t, v.data)).slice(0, 300) : '—'}</td>
+        <td class="tc"><input type="checkbox" data-pitr-cb="${t}" ${v && !v.cur ? 'checked' : ''} ${!v || v.cur ? 'disabled' : ''} /></td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn btn-primary" id="pitr-restore">⏪ Khôi phục các mục đã tích về bản đã chọn</button>
+    <span class="muted small">Mục đang là bản hiện tại thì không cần khôi phục.</span></div>`;
+}
+async function restorePitr() {
+  const st = pitrState;
+  if (!st) return;
+  const tabs = {};
+  TAB_KEYS.forEach(t => {
+    const cb = document.querySelector(`[data-pitr-cb="${t}"]`), sel = document.querySelector(`[data-pitr-sel="${t}"]`);
+    const v = sel ? st.by[t][Number(sel.value)] : null;
+    if (cb && cb.checked && v && !v.cur) tabs[t] = JSON.parse(JSON.stringify(v.data));
+  });
+  const keys = Object.keys(tabs);
+  if (!keys.length) { showToast('Chưa tích mục nào để khôi phục'); return; }
+  if (isLocked(st.date)) { showToast(`🔒 Ngày ${formatDateVN(st.date)} đã khóa – mở khóa trước khi khôi phục`); return; }
+  if (!confirm(`Khôi phục ngày ${formatDateVN(st.date)}:\n${keys.map(t => '• ' + TAB_LABELS[t]).join('\n')}\n\nvề bản đã chọn${dbUrl() ? ' trên CSDL dùng chung (mọi máy)' : ''}? Bản hiện tại vẫn được giữ trong LichSu / sao lưu.`)) return;
+  try {
+    if (dbUrl()) {
+      if (!pitrAuth) { const ans = await askAdminPass('Khôi phục dữ liệu', 'Nhập người thực hiện và mật khẩu Admin CSDL.', '⏪ Khôi phục'); if (!ans) return; pitrAuth = ans; }
+      await dbPost({ ngay: st.date, action: 'restore', adminKey: pitrAuth.pass, tabs, nguoiLap: `Khôi phục về ${fmtAt(st.T)} – ${pitrAuth.nguoi || 'Admin CSDL'}` });
+    }
+  } catch (err) {
+    if (err.locked) { lockedDates[st.date] = err.lock; persistLocks(); }
+    if (/admin/i.test(err.message)) pitrAuth = null;
+    showToast(`❌ Không khôi phục được: ${err.message}`); return;
+  }
+  const rep = getReport(st.date);
+  keys.forEach(t => { pushBackup(st.date, t, rep[t], 'Bản trước khi khôi phục theo thời điểm'); setBase(st.date, t, JSON.stringify(tabs[t])); });
+  reportsDB[st.date] = normalizeReport({ ...rep, ...tabs }, st.date);
+  if (dirtyTabs[st.date]) { dirtyTabs[st.date] = dirtyTabs[st.date].filter(t => !keys.includes(t)); persistDirty(); }
+  if (dbUrl()) { syncedDates.add(st.date); persistSynced(); } else keys.forEach(t => markDirty(st.date, t));
+  persistBase();
+  localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
+  updateSaveState();
+  showToast(`⏪ Đã khôi phục ${keys.length} mục của ngày ${formatDateVN(st.date)} về bản lúc ${fmtAt(st.T)}`);
+  renderBackupList();
+  loadPitr();
+}
 
 function setDBBadge(state, text) {
   const badge = document.getElementById('gsheet-status-badge');

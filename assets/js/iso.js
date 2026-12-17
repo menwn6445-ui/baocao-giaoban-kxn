@@ -64,9 +64,10 @@ function renderISOForm() {
             const st = ncStatus(x, currentDate);
             return `<tr><td class="b">${e(r.label)}</td><td>${e(ncTitle(x).replace(NC_TYPES[x.loai], '').trim() || '—')} – <i>${e(st.label)}</i>${ncTodayText(x, currentDate) ? ': ' + br(ncTodayText(x, currentDate)) : ''}</td></tr>`;
           }
-          return hasText(r.cur) ? `<tr><td class="b">${e(r.label)}</td><td>${br(r.cur)}</td></tr>` : '';
+          const xn = (r.xn || []).length ? `<br/><span style="font-weight:normal;font-size:9pt">${r.xn.map(e).join(', ')}</span>` : '';
+          return hasText(r.cur) || xn ? `<tr><td class="b">${e(r.label)}${xn}</td><td>${hasText(r.cur) ? br(r.cur) : ''}</td></tr>` : '';
         }).join('');
-        return `<tr class="shade"><td colspan="2"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}${c.ngaySinh ? ` (NS: ${formatDateVN(c.ngaySinh)})` : ''}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}</td></tr>`
+        return `<tr class="shade"><td colspan="2"><b>${i + 1}. ${c.nguon ? `${e(caseSourceLabel(c.nguon))} ` : ''}Khoa: ${v(c.khoa, '—')} – SID: ${v(c.sid, '—')} – ${v(c.ten, '—')}${c.ngaySinh ? ` (NS: ${formatDateVN(c.ngaySinh)})` : ''}</b> – Chẩn đoán: ${v(c.chanDoan, '—')}${c.ngungTD ? ' – <i>Ngừng theo dõi</i>' : ''}</td></tr>`
           + (rows || '<tr><td colspan="2" class="c i">Chưa có thông tin các tổ</td></tr>');
       }).join('');
 

@@ -6,7 +6,7 @@
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.0)</title>
   <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu, in biểu mẫu ISO 15189:2022, trình chiếu, dữ liệu dùng chung nhiều máy." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
-    <link rel="stylesheet" href="assets/css/app.css?v=20261217b" />
+    <link rel="stylesheet" href="assets/css/app.css?v=20261217c" />
 </head>
 <body>
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
@@ -320,6 +320,17 @@
           <p class="muted small">Mỗi khi một mục trên máy bị thay bằng bản khác (nhận từ CSDL, hoặc bản trống bị chặn), bản cũ được giữ lại ở đây. Bấm “Khôi phục” để đưa lại vào báo cáo và lưu lên CSDL.</p>
           <div id="backup-list"></div>
         </div>
+
+        <div class="card" id="pitr-card">
+          <div class="card-head"><div><h2>4. Lấy lại dữ liệu tại thời điểm cụ thể (Admin)</h2><p>Chọn ngày báo cáo và thời điểm → xem từng mục lúc đó có nội dung gì (từ trang tính <b>LichSu</b> trên CSDL và bản sao lưu trên máy này) → khôi phục các mục cần lấy lại. Bản đang có trước khi khôi phục vẫn được giữ trong LichSu.</p></div></div>
+          <div class="pitr-form">
+            <label class="field sm"><span>Ngày báo cáo</span><input type="date" id="pitr-date" /></label>
+            <label class="field sm"><span>Thời điểm (lấy bản đang có lúc đó)</span><input type="datetime-local" id="pitr-time" /></label>
+            <button class="btn btn-primary btn-sm" id="pitr-load">🔎 Xem dữ liệu tại thời điểm này</button>
+          </div>
+          <div id="pitr-msg" class="muted small"></div>
+          <div id="pitr-result"></div>
+        </div>
         </div>
       </section>
     </div>
@@ -359,16 +370,16 @@
         '. Bấm <b>Ctrl + F5</b> (điện thoại: tải lại trang) để tải bản mới nhất. <button onclick="location.reload(true)">Tải lại</button>';
     }, true);
   </script>
-  <script src="assets/js/config.js?v=20261217b"></script>
-  <script src="assets/js/data.js?v=20261217b"></script>
-  <script src="assets/js/db.js?v=20261217b"></script>
-  <script src="assets/js/charts.js?v=20261217b"></script>
-  <script src="assets/js/entry.js?v=20261217b"></script>
-  <script src="assets/js/dashboard.js?v=20261217b"></script>
-  <script src="assets/js/iso.js?v=20261217b"></script>
-  <script src="assets/js/slides.js?v=20261217b"></script>
-  <script src="assets/js/history.js?v=20261217b"></script>
-  <script src="assets/js/settings.js?v=20261217b"></script>
-  <script src="assets/js/main.js?v=20261217b"></script>
+  <script src="assets/js/config.js?v=20261217c"></script>
+  <script src="assets/js/data.js?v=20261217c"></script>
+  <script src="assets/js/db.js?v=20261217c"></script>
+  <script src="assets/js/charts.js?v=20261217c"></script>
+  <script src="assets/js/entry.js?v=20261217c"></script>
+  <script src="assets/js/dashboard.js?v=20261217c"></script>
+  <script src="assets/js/iso.js?v=20261217c"></script>
+  <script src="assets/js/slides.js?v=20261217c"></script>
+  <script src="assets/js/history.js?v=20261217c"></script>
+  <script src="assets/js/settings.js?v=20261217c"></script>
+  <script src="assets/js/main.js?v=20261217c"></script>
 </body>
 </html>

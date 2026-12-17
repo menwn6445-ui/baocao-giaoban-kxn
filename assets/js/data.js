@@ -217,7 +217,7 @@ function emptyExtRow(unit = '') {
   return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', ten: '', chanDoan: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
 function emptyCase() {
-  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', ngaySinh: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM(), nc: [] };
+  const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', ngaySinh: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM(), nc: [], xnTen: {}, ngungTD: false };
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
   return c;
 }
@@ -253,6 +253,36 @@ function ncTodayText(x, D) {
 /* Tiến trình các ngày trước D */
 const ncLog = (x, D) => Object.keys(x.tt).filter(d => d < D && hasText(x.tt[d])).sort().map(d => ({ d, text: String(x.tt[d]).trim() }));
 
+/* IV.3 – Tên XN theo tổ (hiện cùng cột Tổ): { hhtm: ['TPT tế bào máu', 'Đông máu'], ... } */
+function normXnTen(x) {
+  const out = {};
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
+  LAB_TEAMS.forEach(t => {
+    const a = Array.isArray(x[t.id]) ? x[t.id].map(v => String(v || '').trim()).filter(Boolean) : [];
+    if (a.length) out[t.id] = [...new Set(a)];
+  });
+  return out;
+}
+const caseXn = (c, team) => (c && c.xnTen && Array.isArray(c.xnTen[team]) ? c.xnTen[team] : []);
+/* Gợi ý tên XN đã từng dùng (theo tổ) */
+function xnNameHistory(team) {
+  const seen = new Map();
+  Object.values(reportsDB).forEach(r => (r?.tab5 || []).forEach(c => caseXn(c, team).forEach(n => { const k = n.toLowerCase(); if (!seen.has(k)) seen.set(k, n); })));
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'vi'));
+}
+/* Sao chép 1 ca sang ngày khác: giữ hành chính + tên XN + Nuôi cấy/KSĐ còn theo dõi; nội dung báo cáo các tổ để trống */
+function copyCaseForDay(c, pend) {
+  return { ...emptyCase(), nguon: c.nguon, sid: c.sid, ten: c.ten, ngaySinh: c.ngaySinh || '', khoa: c.khoa, chanDoan: c.chanDoan,
+    xnTen: JSON.parse(JSON.stringify(normXnTen(c.xnTen))), nc: JSON.parse(JSON.stringify(pend || (c.nc || []).filter(ncPending))) };
+}
+/* Danh sách ca của ngày gần nhất trước đó để sao chép: { pd, list: [{ c, pend, exists, stop }] } */
+function copyCandidates(date) {
+  const pd = prevCaseDay(date);
+  const today = reportsDB[date]?.tab5 || [];
+  return { pd, list: !pd ? [] : reportsDB[pd].tab5.filter(c => caseKey(c)).map(c => ({
+    c, pend: (c.nc || []).filter(ncPending), exists: today.some(x => caseKey(x) === caseKey(c)), stop: Boolean(c.ngungTD) })) };
+}
+
 /* IV.3 – KQ của ngày gần nhất: tìm ca cùng SID (không có SID thì cùng tên) ở các báo cáo trước */
 const caseKey = c => (String(c.sid || '').trim() || String(c.ten || '').trim()).toLowerCase();
 function tmSummary(c) {
@@ -283,7 +313,7 @@ function casePrevResults(date, c) {
 function caseTeamRows(c) {
   const out = [];
   LAB_TEAMS.forEach(t => {
-    out.push({ id: t.id, label: t.short, cur: String(c[t.id] || '').trim() });
+    out.push({ id: t.id, label: t.short, xn: caseXn(c, t.id), cur: String(c[t.id] || '').trim() });
     if (t.id === 'hhtm') out.push({ id: 'tm', label: '+ Truyền máu', cur: tmSummary(c) });
     if (t.id === 'vs') (c.nc || []).forEach(x => out.push({ id: 'nc:' + x.id, nc: x, label: '+ ' + NC_TYPES[x.loai], cur: '' }));
   });
@@ -296,7 +326,7 @@ function carryPlan(date) {
   const plan = { pd, add: [], nc: [] };
   if (!pd) return plan;
   reportsDB[pd].tab5.forEach(c => {
-    if (!caseKey(c)) return;
+    if (!caseKey(c) || c.ngungTD) return;   // ca đã bấm “Ngừng theo dõi” → không chuyển sang ngày sau
     const pend = (c.nc || []).filter(ncPending);
     const cur = today.find(x => caseKey(x) === caseKey(c));
     if (!cur) plan.add.push({ c, pend });
@@ -466,7 +496,7 @@ function normalizeReport(rep, dateStr) {
   }
 
   out.tab5 = tab5ToList(rep.tab5).filter(c => c && typeof c === 'object' && !c.tags)
-    .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau), nc: arr(c.nc, []).map(normNC) }));
+    .map(c => ({ ...emptyCase(), ...c, tm: { ...emptyTM(), ...obj(c.tm) }, truyenMau: Boolean(c.truyenMau), nc: arr(c.nc, []).map(normNC), xnTen: normXnTen(c.xnTen), ngungTD: Boolean(c.ngungTD) }));
   return out;
 }
 

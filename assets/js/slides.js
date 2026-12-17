@@ -335,7 +335,7 @@ function caseHeadHtml(c, pg) {
   return `<div class="cs-head">
     <div class="cs-name">${c.nguon ? `<span class="cs-src">${e(caseSourceLabel(c.nguon))}</span>` : ''}${e(c.ten || 'Chưa ghi tên')}<span class="cs-sid">SID: ${e(c.sid || '—')}</span>${c.ngaySinh ? `<span class="cs-sid">NS: ${formatDateVN(c.ngaySinh)}</span>` : ''}
       <span class="cs-no">Ca ${pg.n}/${pg.total}${pg.pages > 1 ? ` · trang ${pg.p}/${pg.pages}${pg.p > 1 ? ' (tiếp)' : ''}` : ''}</span></div>
-    <div class="cs-meta">Khoa: <b>${e(c.khoa || '—')}</b> &nbsp;·&nbsp; Chẩn đoán: <b>${e(c.chanDoan || '—')}</b></div>
+    <div class="cs-meta">Khoa: <b>${e(c.khoa || '—')}</b> &nbsp;·&nbsp; Chẩn đoán: <b>${e(c.chanDoan || '—')}</b>${c.ngungTD ? ' <span class="hn-chip">Ngừng theo dõi</span>' : ''}</div>
   </div>`;
 }
 function caseFilterHtml(rep) {
@@ -362,9 +362,10 @@ function caseSlideHtml(c, n, total, filter) {
         <td>${log.length ? `<ul class="cs-ul">${log.map(l => `<li><b class="cs-time">${formatDateVN(l.d).slice(0, 5)}</b> ${e(l.text)}</li>`).join('')}</ul>` : '<span class="cs-muted">—</span>'}</td>
         <td>${hasText(x.tt[D]) ? `<div>${e(x.tt[D])}</div>` : ''}${hasText(x.kq) ? `<div><b>KQ:</b> ${e(x.kq)}</div>` : ''}<span class="hn-chip ${tone}">${e(st.label)}</span></td></tr>`;
     }
-    if (!hasText(r.cur) && !prev[r.id]) return '';
+    const xn = r.xn || [];
+    if (!hasText(r.cur) && !prev[r.id] && !xn.length) return '';
     return `<tr>
-      <td class="b">${e(r.label)}</td>
+      <td class="b">${e(r.label)}${xn.length ? `<div class="cs-xn">${xn.map(n => `<span>${e(n)}</span>`).join('')}</div>` : ''}</td>
       <td>${prev[r.id] ? `${r.id === 'tm' ? e(prev[r.id].text) : list(prev[r.id].text)}<div class="sm cs-date">${formatDateVN(prev[r.id].date)}</div>` : '<span class="cs-muted">—</span>'}</td>
       <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`;
   }).join('');
@@ -372,7 +373,7 @@ function caseSlideHtml(c, n, total, filter) {
     <div class="hn-body">
       ${caseHeadHtml(c, { n, total, p: 1, pages: 1 })}
       <div class="hn-card flush"><table class="hn-table compact cs-table">
-        <thead><tr><th style="width:17%">Tổ</th><th style="width:38%">KQ của ngày gần nhất</th><th>Ca tua trực báo cáo</th></tr></thead>
+        <thead><tr><th style="width:19%">Tổ / Tên XN</th><th style="width:37%">KQ của ngày gần nhất</th><th>Ca tua trực báo cáo</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="3" class="c">Chưa có thông tin các tổ</td></tr>'}</tbody>
       </table></div>
     </div>`;

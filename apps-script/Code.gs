@@ -128,6 +128,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!checkKey_(p.key)) return json_({ ok: false, error: 'Sai mã truy cập' });
   if (p.action === 'ping') return json_({ ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName(), admin: isAdmin_(p.adminKey) });
+  if (p.action === 'history') return json_(readHistory_(p));
 
   const from = DATE_RE.test(p.from || '') ? p.from : (DATE_RE.test(p.ngay || '') ? p.ngay : '');
   const to = DATE_RE.test(p.to || '') ? p.to : from;
@@ -150,10 +151,36 @@ function doGet(e) {
   return json_({ ok: true, from: from, to: to, reports: reports, updated: updated, locks: locks, cfg: readCfg_() });
 }
 
+/* Lịch sử các phiên bản của 1 khoảng ngày (chỉ Admin CSDL) – dùng cho "Khôi phục theo thời điểm":
+   cur: bản hiện tại; hist: các bản cũ (at = lúc bản đó được lưu, replacedAt = lúc bị thay) */
+function readHistory_(p) {
+  if (!isAdmin_(p.adminKey)) return { ok: false, error: 'Không có quyền Admin CSDL – sai mật khẩu Admin' };
+  const from = DATE_RE.test(p.from || '') ? p.from : '';
+  const to = DATE_RE.test(p.to || '') ? p.to : from;
+  if (!from) return { ok: false, error: 'Thiếu tham số from / to' };
+  const iso = function (v) { return v instanceof Date ? v.toISOString() : String(v || ''); };
+  const rows = function (sh, cols) {
+    const v = sh.getDataRange().getValues(), out = [];
+    for (let i = 1; i < v.length; i++) {
+      const d = dateCell_(v[i][0]);
+      if (d < from || d > to || VALID_TABS.indexOf(v[i][1]) < 0) continue;
+      let data;
+      try { data = JSON.parse(v[i][2]); } catch (err) { continue; }
+      const r = { ngay: d, tab: v[i][1], data: data, at: iso(v[i][3]), by: String(v[i][4] || '') };
+      if (cols > 5) r.replacedAt = iso(v[i][5]);
+      out.push(r);
+    }
+    return out;
+  };
+  return { ok: true, from: from, to: to, cur: rows(getSheet_(), 5), hist: rows(getHistSheet_(), 6) };
+}
+
 /**
  * POST (Content-Type text/plain, body JSON):
  *   { key, ngay, tabs: { tab1: {...}, ... }, nguoiLap }  → ghi các mục được gửi
  *   { key, ngay, action: 'delete', adminKey, nguoi }   → xóa toàn bộ báo cáo của ngày (chỉ Admin CSDL)
+ *   { key, ngay, action: 'restore', adminKey, tabs, nguoiLap } → khôi phục các mục về bản cũ (chỉ Admin CSDL)
+ * GET ?key=...&action=history&from=&to=&adminKey=   → lịch sử phiên bản (chỉ Admin CSDL)
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -196,6 +223,7 @@ function doPost(e) {
       return json_({ ok: true, deleted: body.ngay });
     }
 
+    if (body.action === 'restore' && !isAdmin_(body.adminKey)) return json_({ ok: false, error: 'Không có quyền Admin CSDL – sai mật khẩu Admin' });
     const tabs = body.tabs || {};
     const now = new Date();
     const saved = [];
@@ -205,7 +233,7 @@ function doPost(e) {
     };
     /* CHỐNG GHI ĐÈ: máy gửi kèm mã băm bản CSDL mà nó dựa vào (bases).
        CSDL đã đổi so với bản đó (máy khác vừa lưu) → từ chối, máy gửi sẽ tải lại, gộp rồi gửi lại. */
-    const bases = body.bases || null;
+    const bases = body.action === 'restore' ? null : (body.bases || null);
     if (bases) {
       const conflict = Object.keys(tabs).filter(function (tab) {
         if (!Object.prototype.hasOwnProperty.call(bases, tab)) return false;
