@@ -12,6 +12,70 @@ const STORAGE_KEY_SYNCED = 'kxn_hnh_giaoban_v3_synced';
 let syncedDates = new Set();    // ngày đã có trên CSDL chung (đã tải về hoặc đã lưu lên)
 function loadSynced() { try { syncedDates = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_SYNCED) || '[]')); } catch { syncedDates = new Set(); } }
 function persistSynced() { localStorage.setItem(STORAGE_KEY_SYNCED, JSON.stringify([...syncedDates])); }
+
+/* ---------- Chống ghi đè khi nhiều máy cùng sửa ----------
+   base[ngày][mục] = bản CSDL (chuỗi JSON) mà máy này dựa vào để sửa.
+   Lưu: CSDL đã khác base (máy khác vừa lưu) → GỘP 3 chiều (base / máy này / CSDL) rồi mới gửi;
+   gửi kèm mã băm base để Apps Script (bản mới) từ chối nếu CSDL lại vừa đổi. */
+const STORAGE_KEY_BASE = 'kxn_hnh_giaoban_v3_base';
+let syncBase = {};
+try { syncBase = JSON.parse(localStorage.getItem(STORAGE_KEY_BASE) || '{}') || {}; } catch (e) { syncBase = {}; }
+function setBase(d, t, str) { (syncBase[d] || (syncBase[d] = {}))[t] = str; }
+function persistBase() { try { localStorage.setItem(STORAGE_KEY_BASE, JSON.stringify(syncBase)); } catch (e) { /* bộ nhớ đầy */ } }
+const getBase = (d, t) => (syncBase[d] && t in syncBase[d] ? syncBase[d][t] : undefined);
+function hashStr(s) { let h = 5381; s = String(s || ''); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(16); }
+
+const jeq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObjX = v => v && typeof v === 'object' && !Array.isArray(v);
+const blankVal = v => v === '' || v === 0 || v === null || v === undefined || v === false;
+const hasIds = a => a.length > 0 && a.every(x => isObjX(x) && x.id !== undefined && x.id !== '');
+/* Gộp 3 chiều: b = bản gốc, l = máy này, s = CSDL */
+function merge3(b, l, s) {
+  if (jeq(l, s)) return l;
+  if (jeq(l, b)) return s;
+  if (jeq(s, b)) return l;
+  if (Array.isArray(l) && Array.isArray(s)) {
+    const ba = Array.isArray(b) ? b : [];
+    if (hasIds(l.concat(s))) {
+      const bm = new Map(ba.filter(isObjX).map(x => [x.id, x])), sm = new Map(s.map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x]));
+      const out = [];
+      l.forEach(x => {
+        if (sm.has(x.id)) out.push(merge3(bm.get(x.id) || {}, x, sm.get(x.id)));
+        else if (!bm.has(x.id) || !jeq(bm.get(x.id), x)) out.push(x);          // mới trên máy, hoặc CSDL xóa nhưng máy này vừa sửa → giữ
+      });
+      s.forEach(x => {
+        if (lm.has(x.id)) return;
+        if (!bm.has(x.id) || !jeq(bm.get(x.id), x)) out.push(x);              // máy khác thêm mới / vừa sửa → giữ
+      });
+      return out;
+    }
+    const n = Math.max(l.length, s.length), out = [];
+    for (let i = 0; i < n; i++) {
+      if (i >= l.length) { if (i >= ba.length || !jeq(ba[i], s[i])) out.push(s[i]); continue; }
+      if (i >= s.length) { if (i >= ba.length || !jeq(ba[i], l[i])) out.push(l[i]); continue; }
+      out.push(merge3(ba[i], l[i], s[i]));
+    }
+    return out;
+  }
+  if (isObjX(l) && isObjX(s)) {
+    const bo = isObjX(b) ? b : {}, out = {};
+    new Set([...Object.keys(s), ...Object.keys(l)]).forEach(k => {
+      out[k] = !(k in l) ? s[k] : !(k in s) ? l[k] : merge3(bo[k], l[k], s[k]);
+    });
+    return out;
+  }
+  return blankVal(l) && !blankVal(s) ? s : l;   // cùng sửa 1 ô: ưu tiên máy này, trừ khi máy này để trống
+}
+function normTab(t, data, date) {
+  if (data === undefined || data === null || data === '') return createEmptyDayReport(date)[t];
+  return normalizeReport({ [t]: data }, date)[t];
+}
+/* Gộp mục t: trả về bản gộp (đã chuẩn hóa) */
+function mergeTab(t, date, local, srvData) {
+  const bStr = getBase(date, t);
+  const b = normTab(t, bStr ? JSON.parse(bStr) : undefined, date);
+  return normTab(t, merge3(b, normTab(t, local, date), normTab(t, srvData, date)), date);
+}
 /* Ngày chỉ có trên máy này, chưa từng lưu lên CSDL */
 const isLocalOnly = d => Boolean(dbUrl()) && !syncedDates.has(d) && reportHasData(reportsDB[d]) && !isSampleReport(reportsDB[d]);
 
@@ -82,7 +146,7 @@ async function dbPost(body) {
     body: JSON.stringify({ ...body, key: dbKey() })
   });
   const json = await res.json();
-  if (!json.ok) throw Object.assign(new Error(json.error || 'Lỗi CSDL'), { locked: json.locked, lock: json.lock });
+  if (!json.ok) throw Object.assign(new Error(json.error || 'Lỗi CSDL'), { locked: json.locked, lock: json.lock, conflict: json.conflict });
   return json;
 }
 
@@ -134,7 +198,9 @@ window.addEventListener('pagehide', () => {
     const tabs = {};
     dirtyTabs[d].forEach(t => { if (tabHasContent(t, rep[t], d)) tabs[t] = rep[t]; });   // không gửi mục trống
     if (!Object.keys(tabs).length) return;
-    navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: dbKey(), ngay: d, tabs, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
+    const bases = {};
+    Object.keys(tabs).forEach(t => { const b = getBase(d, t); if (b !== undefined) bases[t] = hashStr(b); });
+    navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: dbKey(), ngay: d, tabs, bases, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
   });
 });
 
@@ -176,9 +242,32 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
       tabs.splice(0, tabs.length, ...tabs.filter(t => !kept.includes(t)));
       if (!tabs.length) { updateSaveState(); return true; }
     }
-    const payload = {}, snap = {};
-    tabs.forEach(t => { payload[t] = rep[t]; snap[t] = JSON.stringify(rep[t]); });
-    await dbPost({ ngay: date, tabs: payload, nguoiLap: leaderName(rep) });
+    /* Máy khác vừa lưu mục này (CSDL ≠ bản gốc máy này dựa vào) → gộp rồi mới gửi */
+    let curSrv = srv, mergedTabs = [], json;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      tabs.forEach(t => {
+        const sStr = curSrv[t] ? JSON.stringify(curSrv[t]) : '';
+        const bStr = getBase(date, t);
+        if (!curSrv[t] || sStr === bStr || jeq(normTab(t, curSrv[t], date), rep[t])) return;
+        pushBackup(date, t, curSrv[t], 'Bản CSDL trước khi gộp');
+        pushBackup(date, t, rep[t], 'Bản trên máy trước khi gộp');
+        rep[t] = mergeTab(t, date, rep[t], curSrv[t]);
+        setBase(date, t, sStr);
+        if (!mergedTabs.includes(t)) mergedTabs.push(t);
+      });
+      var payload = {}, snap = {}, bases = {};
+      tabs.forEach(t => { payload[t] = rep[t]; snap[t] = JSON.stringify(rep[t]); bases[t] = hashStr(curSrv[t] ? JSON.stringify(curSrv[t]) : ''); });
+      try { json = await dbPost({ ngay: date, tabs: payload, bases: attempt < 2 ? bases : undefined, nguoiLap: leaderName(rep) }); break; }   // lần cuối: đã gộp, gửi không kèm mã băm
+      catch (err) {
+        if (!err.conflict || attempt === 2) throw err;
+        const again = await dbGet({ action: 'range', from: date, to: date });   // CSDL vừa đổi giữa chừng → tải lại, gộp lại
+        curSrv = (again.reports || {})[date] || {};
+      }
+    }
+    tabs.forEach(t => setBase(date, t, JSON.stringify(payload[t])));
+    persistBase();
+    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
+    if (mergedTabs.length) { showToast('🔀 Máy khác vừa lưu cùng ngày – đã GỘP hai bản, không mất dữ liệu của ai.'); if (date === currentDate) renderCurrentView(); }
     /* mục bị sửa tiếp trong lúc đang gửi → vẫn giữ trạng thái chưa lưu */
     const still = (dirtyTabs[date] || []).filter(t => !tabs.includes(t) || JSON.stringify(rep[t]) !== snap[t]);
     if (still.length) dirtyTabs[date] = still; else delete dirtyTabs[date];
@@ -231,13 +320,16 @@ function mergeRange(from, to, reports) {
     const local = reportsDB[d] ? JSON.parse(JSON.stringify(reportsDB[d])) : {};
     const dirty = dirtyTabs[d] || [];
     TAB_KEYS.forEach(t => {
-      if (!tabs[t] || dirty.includes(t)) return;
+      if (dirty.includes(t)) return;
+      setBase(d, t, tabs[t] ? JSON.stringify(tabs[t]) : '');
+      if (!tabs[t]) return;
       if (local[t] && JSON.stringify(local[t]) !== JSON.stringify(tabs[t])) pushBackup(d, t, local[t], 'Bản trên máy trước khi nhận bản CSDL');
       local[t] = tabs[t];
     });
     const next = normalizeReport(local, d);
     if (JSON.stringify(next) !== JSON.stringify(reportsDB[d])) { reportsDB[d] = next; changed = true; }
   });
+  persistBase();
   return changed;
 }
 

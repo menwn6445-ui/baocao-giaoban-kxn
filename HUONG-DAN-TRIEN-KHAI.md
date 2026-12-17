@@ -131,6 +131,14 @@ Nếu trước đây đã nhập số liệu thật trên một máy (chưa có 
 - Ứng dụng và trình chiếu: **Aptos Narrow** (nội dung), **Aptos Display** (tiêu đề). Bản in ISO: **Times New Roman**.
 - Aptos có sẵn trên Windows 11 / Microsoft 365. Máy chưa có Aptos sẽ tự dùng Segoe UI / Arial thay thế.
 
+## Chống ghi đè dữ liệu khi nhiều máy cùng nhập
+
+- **Trên trang (tự động):** trước khi lưu, trang tải bản mới nhất trên CSDL. Nếu máy khác vừa lưu cùng ngày, trang **gộp** hai bản (ca bệnh, mẫu nuôi cấy gộp theo từng ca; người trực theo từng ô; số liệu theo từng ô) rồi mới lưu. Máy đang trống không bao giờ ghi đè lên dữ liệu đã có.
+- **Trên Apps Script (cần cập nhật 1 lần):** dán lại toàn bộ `apps-script/Code.gs` mới → giữ nguyên dòng `MA_TRUY_CAP`, `MA_ADMIN` của Khoa → **Triển khai → Quản lý triển khai → ✏ Chỉnh sửa → Phiên bản: Phiên bản mới → Triển khai** (giữ nguyên URL). Sau khi cập nhật:
+  - máy chủ từ chối bản lưu dựa trên phiên bản cũ (máy đó tự tải lại, gộp, gửi lại);
+  - mỗi lần một mục bị ghi, bản cũ được chép vào trang tính **LichSu** (Ngày, Tab, dữ liệu cũ, thời điểm) để khôi phục khi cần.
+- **Sao lưu trên máy:** Cài đặt CSDL → *Bản sao lưu tự động trên máy này* → Khôi phục.
+
 ## Bảo mật và lưu trữ
 
 - Báo cáo có **tên / SID người bệnh**, vì vậy:

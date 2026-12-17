@@ -18,6 +18,8 @@
  * Trang tính "KhoaNgay": các ngày Admin CSDL đã khóa (máy chủ chặn mọi thao tác ghi / xóa ngày đó).
  * Dữ liệu lưu ở trang tính "DB_GiaoBan": mỗi dòng = 1 ngày × 1 mục (tab1..tab5),
  * nên nhiều máy nhập các mục khác nhau trong cùng ngày không ghi đè lẫn nhau.
+ * Trang tính "LichSu": bản cũ của mỗi mục trước khi bị ghi (khôi phục khi cần).
+ * Chống ghi đè: máy gửi mã băm bản nó dựa vào; CSDL đã đổi → từ chối, máy tự gộp rồi gửi lại.
  * Khi sửa code này, cần Triển khai → Quản lý triển khai → Chỉnh sửa → Phiên bản mới.
  */
 const MA_TRUY_CAP = '10102024';     // mã truy cập của Khoa (khớp DB_KEYS trong assets/js/config.js)
@@ -84,6 +86,25 @@ function isAdmin_(k) {
   return MA_ADMIN !== 'doi-ma-admin' && String(k || '') === MA_ADMIN;
 }
 
+/* Mã băm chuỗi – trùng khớp hashStr() trong assets/js/db.js */
+function hash_(s) {
+  let h = 5381;
+  s = String(s || '');
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+/* Trang tính "LichSu": mỗi lần một mục bị ghi, bản cũ được chép vào đây */
+function getHistSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('LichSu');
+  if (!sh) {
+    sh = ss.insertSheet('LichSu');
+    sh.appendRow(['Ngay', 'Tab', 'DuLieu_JSON_cu', 'CapNhatLuc_cu', 'NguoiLap_cu', 'BiThayLuc']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@');
+  }
+  return sh;
+}
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -178,6 +199,22 @@ function doPost(e) {
     const tabs = body.tabs || {};
     const now = new Date();
     const saved = [];
+    const findRow_ = function (tab) {
+      for (let i = 1; i < values.length; i++) if (dateCell_(values[i][0]) === body.ngay && values[i][1] === tab) return i;
+      return -1;
+    };
+    /* CHỐNG GHI ĐÈ: máy gửi kèm mã băm bản CSDL mà nó dựa vào (bases).
+       CSDL đã đổi so với bản đó (máy khác vừa lưu) → từ chối, máy gửi sẽ tải lại, gộp rồi gửi lại. */
+    const bases = body.bases || null;
+    if (bases) {
+      const conflict = Object.keys(tabs).filter(function (tab) {
+        if (!Object.prototype.hasOwnProperty.call(bases, tab)) return false;
+        const i = findRow_(tab);
+        return hash_(i > 0 ? String(values[i][2]) : '') !== String(bases[tab]);
+      });
+      if (conflict.length) return json_({ ok: false, conflict: true, tabs: conflict, error: 'Máy khác vừa lưu cùng mục – cần gộp lại' });
+    }
+    const hist = getHistSheet_();
     Object.keys(tabs).forEach(function (tab) {
       if (VALID_TABS.indexOf(tab) < 0) return;
       const payload = JSON.stringify(tabs[tab]);
@@ -187,7 +224,9 @@ function doPost(e) {
         if (dateCell_(values[i][0]) === body.ngay && values[i][1] === tab) { row = i + 1; break; }
       }
       const rec = [body.ngay, tab, payload, now, String(body.nguoiLap || '')];
-      if (row > 0) sh.getRange(row, 1, 1, rec.length).setValues([rec]);
+      /* Lịch sử: giữ bản cũ trước khi ghi (khôi phục được khi cần) */
+      if (row > 0 && String(values[row - 1][2]) !== payload) hist.appendRow([body.ngay, tab, String(values[row - 1][2]), values[row - 1][3], String(values[row - 1][4] || ''), now]);
+      if (row > 0) { sh.getRange(row, 1, 1, rec.length).setValues([rec]); values[row - 1] = rec; }
       else { sh.appendRow(rec); values.push(rec); }
       saved.push(tab);
     });
