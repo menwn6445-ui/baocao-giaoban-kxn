@@ -953,3 +953,19 @@ button.src-tag:disabled{cursor:not-allowed}
 .hn-table.wk.kho td { padding-top: 10px; padding-bottom: 10px; }
 .khoa-pick { display: inline-flex; gap: 6px; align-items: center; }
 .khoa-pick select.input { max-width: 190px; font-weight: 600; }
+/* Số lượng XN: chữ to, đậm, không mờ */
+.hn-table.xnt td { font-size: 26px; font-weight: 700; color: #0b1a2b; padding: 4px 14px; line-height: 1.22; }
+.hn-table.xnt td.sm { font-size: 24px; font-weight: 600; color: #0f172a; }
+.hn-table.xnt td.sm em { font-style: normal; font-size: 19px; color: #0b6fb8; }
+.hn-table.xnt td.xl { font-size: 38px; font-weight: 800; }
+.hn-table.xnt th { font-size: 20px; }
+.hn-table.xnt tfoot td { font-size: 28px; font-weight: 800; }
+.hn-table.wk.xnw td { font-size: 28px; font-weight: 700; color: #0b1a2b; }
+.hn-table.wk.xnw .sub { font-size: 26px; font-weight: 600; color: #0f172a; }
+/* Ca bệnh: cột theo ngày */
+.hn-table.cs-tl th.today { background: #0a4f86; }
+.hn-table.cs-tl th small { font-size: 16px; font-weight: 600; text-transform: none; opacity: .9; }
+.hn-table.cs-tl td.today { background: #eef7ff; }
+.hn-table.cs-tl td { vertical-align: top; }
+.hn-table.cs-tl tr.cs-teamhead td, .hn-table.cs-tl tr.cs-team-row td { border-top: 3px solid #b9d7ea; }
+.row-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

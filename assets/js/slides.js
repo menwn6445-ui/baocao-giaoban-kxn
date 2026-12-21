@@ -230,7 +230,7 @@ function slideContent(cur) {
                 <td class="sm ${devHasVP(d) ? 'b low' : ''}">${isNone(d.moTa) ? 'Không' : e(d.moTa)}</td><td class="sm">${e(d.nhanDinh || '')}</td></tr>`).join('')}</tbody>
             </table>
           </div>
-          <div class="hn-card accent"><h3>Hạ tầng / CNTT</h3><p class="hn-text">${txt(rep.tab3.haTang, 'Không')}</p></div>
+          ${isNone(rep.tab3.haTang) ? '' : `<div class="hn-card accent"><h3>Hạ tầng / CNTT</h3><p class="hn-text">${txt(rep.tab3.haTang, 'Không')}</p></div>`}
         </div>`;
       break;
 
@@ -360,44 +360,61 @@ function caseFilterHtml(rep) {
   </div>`;
 }
 /* 1 ca bệnh: tiêu đề Khoa – SID – Tên – Chẩn đoán; bảng Tổ | KQ ngày gần nhất | Ca tua trực báo cáo (dài thì tự sang slide sau) */
+/* Các ngày gần nhất (tối đa n, gồm ngày D) có ca này – để theo dõi diễn tiến qua các ngày */
+function caseOnDay(d, key, D, c) { return d === D ? c : (reportsDB[d]?.tab5 || []).find(x => x && caseKey(x) === key) || null; }
+function caseTimelineDays(D, c, n = 3) {
+  const key = caseKey(c);
+  if (!key) return [D];
+  return [...Object.keys(reportsDB).filter(d => d < D && caseOnDay(d, key, D, c)).sort().slice(-(n - 1)), D];
+}
 function caseSlideHtml(c, n, total, filter, D = currentDate, dayLabel = '') {
-  const e = escapeHtml;
-  const prev = casePrevResults(D, c);
+  const e = escapeHtml, key = caseKey(c);
+  const days = caseTimelineDays(D, c);
+  const at = days.map(d => caseOnDay(d, key, D, c));
   const list = text => { const it = caseItems(text); return it.length ? `<ul class="cs-ul">${it.join('')}</ul>` : ''; };
-  const rows = caseTeamRows(c).map(r => {
-    if (r.nc) {
-      const x = r.nc;
-      if (x.daTra && x.traNgay && x.traNgay < D) return '';
-      const st = ncStatus(x, D), log = ncLog(x, D);
-      const tone = { tra: 'ok', co: 'ok', qua: 'bad', td: 'warn' }[st.cls];
-      return `<tr><td class="b">${e(r.label)}<div class="sm">${e(ncTitle(x).replace(NC_TYPES[x.loai], '').trim())}</div></td>
-        <td>${log.length ? `<ul class="cs-ul">${log.map(l => `<li><b class="cs-time">${formatDateVN(l.d).slice(0, 5)}</b> ${e(l.text)}</li>`).join('')}</ul>` : '<span class="cs-muted">—</span>'}</td>
-        <td>${hasText(x.tt[D]) ? `<div>${e(x.tt[D])}</div>` : ''}${hasText(x.kq) ? `<div><b>KQ:</b> ${e(x.kq)}</div>` : ''}<span class="hn-chip ${tone}">${e(st.label)}</span></td></tr>`;
+  const dash = '<span class="cs-muted">—</span>';
+  const cells = vals => vals.map((v, i) => `<td class="${i === vals.length - 1 ? 'today' : ''}">${v || dash}</td>`).join('');
+  const has = vals => vals.some(v => v);
+  let rows = '';
+  LAB_TEAMS.forEach(t => {
+    const txt = at.map(x => (x && hasText(x[t.id]) ? list(String(x[t.id])) : ''));
+    const names = [...new Set(at.flatMap(x => (x ? caseXn(x, t.id).map(y => y.ten) : [])).filter(hasText))];
+    const xnRows = names.map(nm => {
+      const vals = at.map(x => { const y = x ? caseXn(x, t.id).find(z => z.ten === nm) : null; return y && hasText(y.kq) ? `<b>${e(y.kq)}</b>` : ''; });
+      return has(vals) || caseXn(c, t.id).some(z => z.ten === nm) ? `<tr class="cs-xnrow"><td class="xnl">${e(nm)}</td>${cells(vals)}</tr>` : '';
+    }).join('');
+    if (has(txt)) rows += `<tr class="cs-team-row"><td class="b">${e(t.short)}</td>${cells(txt)}</tr>`;
+    else if (xnRows) rows += `<tr class="cs-teamhead"><td class="b" colspan="${days.length + 1}">${e(t.short)}</td></tr>`;
+    rows += xnRows;
+    if (t.id === 'hhtm') {
+      const tm = at.map(x => (x && x.truyenMau && hasText(tmSummary(x)) ? e(tmSummary(x)) : ''));
+      if (has(tm)) rows += `<tr><td class="b">+ Truyền máu</td>${cells(tm)}</tr>`;
     }
-    if (r.xnItem) return `<tr class="cs-xnrow"><td class="xnl">${e(r.label)}</td>
-      <td>${prev[r.id] ? `${e(prev[r.id].text)} <span class="sm cs-date">(${formatDateVN(prev[r.id].date).slice(0, 5)})</span>` : '<span class="cs-muted">—</span>'}</td>
-      <td>${hasText(r.cur) ? e(r.cur) : '<span class="cs-muted">—</span>'}</td></tr>`;
-    const hasXn = r.id !== 'tm' && caseXn(c, r.id).length > 0;
-    if (!hasText(r.cur) && !prev[r.id] && !hasXn) return '';
-    if (!hasText(r.cur) && !prev[r.id]) return `<tr class="cs-teamhead"><td class="b" colspan="3">${e(r.label)}</td></tr>`;
-    return `<tr>
-      <td class="b">${e(r.label)}</td>
-      <td>${prev[r.id] ? `${r.id === 'tm' ? e(prev[r.id].text) : list(prev[r.id].text)}<div class="sm cs-date">${formatDateVN(prev[r.id].date)}</div>` : '<span class="cs-muted">—</span>'}</td>
-      <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`;
-  }).join('');
+    if (t.id === 'vs') (c.nc || []).forEach(x => {
+      if (x.daTra && x.traNgay && x.traNgay < D) return;
+      const st = ncStatus(x, D), tone = { tra: 'ok', co: 'ok', qua: 'bad', td: 'warn' }[st.cls];
+      const vals = days.map((d, i) => {
+        const tt = hasText((x.tt || {})[d]) ? e(x.tt[d]) : '';
+        if (i < days.length - 1) return tt;
+        return `${tt ? `<div>${tt}</div>` : ''}${hasText(x.kq) ? `<div><b>KQ:</b> ${e(x.kq)}</div>` : ''}<span class="hn-chip ${tone}">${e(st.label)}</span>`;
+      });
+      rows += `<tr><td class="b">+ ${e(NC_TYPES[x.loai])}<div class="sm">${e(ncTitle(x).replace(NC_TYPES[x.loai], '').trim())}</div></td>${cells(vals)}</tr>`;
+    });
+  });
+  const w1 = 18, wd = (100 - w1) / days.length;
   return `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt' + (dayLabel ? ' · ' + dayLabel : ''), filter)}
     <div class="hn-body">
       ${caseHeadHtml(c, { n, total, p: 1, pages: 1 })}
-      <div class="hn-card flush"><table class="hn-table compact cs-table">
-        <thead><tr><th style="width:19%">Tổ / Tên XN</th><th style="width:37%">KQ của ngày gần nhất</th><th>Ca tua trực báo cáo</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="3" class="c">Chưa có thông tin các tổ</td></tr>'}</tbody>
+      <div class="hn-card flush"><table class="hn-table compact cs-table cs-tl">
+        <thead><tr><th style="width:${w1}%">Tổ / Tên XN</th>${days.map((d, i) => `<th style="width:${wd}%" class="${i === days.length - 1 ? 'today' : ''}">${dayShort(d)}${i === days.length - 1 ? ' <small>(ngày báo cáo)</small>' : ''}</th>`).join('')}</tr></thead>
+        <tbody>${rows || `<tr><td colspan="${days.length + 1}" class="c">Chưa có thông tin các tổ</td></tr>`}</tbody>
       </table></div>
     </div>`;
 }
 let slideListCache = { sig: '', list: [] };
 function buildSlideList(rep) {
   const wk = weekendOn() ? weekendDays(currentDate) : null;
-  const sig = JSON.stringify([currentDate, slideCaseSrc, wk, wk ? wk.map(d => reportsDB[d] || null) : rep, rep.tab5.map(c => casePrevResults(currentDate, c))]);
+  const sig = JSON.stringify([currentDate, slideCaseSrc, wk, wk ? wk.map(d => reportsDB[d] || null) : rep, rep.tab5.map(c => caseTimelineDays(currentDate, c).map(d => caseOnDay(d, caseKey(c), currentDate, c)))]);
   if (slideListCache.sig === sig) return slideListCache.list;
   if (wk) { slideListCache = { sig, list: weekendSlideList(wk) }; return slideListCache.list; }
   const list = [];
@@ -651,8 +668,8 @@ function weekendSlideList(days) {
         ${devRows.length ? devRows.map(({ d, dv }) => `<tr><td class="b">${dayShort(d)}</td><td>${e(TEAM_BY_ID[dv.team]?.short || '')}</td><td class="b">${e(dv.name)}</td>
           <td class="c"><span class="hn-chip ${chipTone(dv.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(dv.ttb)}</span></td><td class="${devHasVP(dv) ? 'b low' : ''}">${isNone(dv.moTa) ? 'Không' : e(dv.moTa)}</td><td>${e(dv.nhanDinh || '')}</td></tr>`).join('')
           : '<tr><td colspan="6" class="c">Cả 3 ngày: không có vi phạm nội kiểm, thiết bị hoạt động tốt</td></tr>'}</tbody></table></div>
-      <div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th style="width:14%">Ngày</th><th>Hạ tầng / CNTT</th></tr></thead><tbody>
-        ${W.map(w => `<tr><td class="b">${dayShort(w.d)}</td><td>${w.rep ? e(w.rep.tab3.haTang || 'Không') : dash}</td></tr>`).join('')}</tbody></table></div>
+      ${W.some(w => w.rep && !isNone(w.rep.tab3.haTang)) ? `<div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th style="width:14%">Ngày</th><th>Hạ tầng / CNTT</th></tr></thead><tbody>
+        ${W.filter(w => w.rep && !isNone(w.rep.tab3.haTang)).map(w => `<tr><td class="b">${dayShort(w.d)}</td><td>${e(w.rep.tab3.haTang)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </div>`);
 
   /* 5. Kho máu */

@@ -125,6 +125,8 @@ function initEntry() {
     persistDB('tab3');
   });
 
+  document.getElementById('btn-copy-blood').addEventListener('click', copyPrevBlood);
+
   /* ---- IV.1 Mùa dịch ---- */
   const db = document.getElementById('dich-body');
   db.addEventListener('input', e => {
@@ -620,8 +622,23 @@ function addEquipRow(team) {
 }
 
 /* ---------- III. Kho máu ---------- */
+/* Ngày gần nhất trước ngày đang xem có nhập kho máu */
+const bloodTotal = r => Object.values(r?.tab3?.blood || {}).reduce((s, row) => s + Object.values(row || {}).reduce((a, v) => a + num(v), 0), 0);
+const prevBloodDay = date => Object.keys(reportsDB).filter(d => d < date && bloodTotal(reportsDB[d]) > 0).sort().pop() || '';
+function copyPrevBlood() {
+  const pd = prevBloodDay(currentDate);
+  if (!pd) { showToast('Các ngày trước (đã tải) chưa có số liệu kho máu để sao chép'); return; }
+  const rep = getCurrentReport();
+  if (bloodTotal(rep) > 0 && !confirm(`Ngày ${formatDateVN(currentDate)} đã có số liệu kho máu. Ghi đè bằng số liệu ngày ${formatDateVN(pd)}?`)) return;
+  rep.tab3.blood = JSON.parse(JSON.stringify(reportsDB[pd].tab3.blood));
+  renderBloodTable();
+  persistDB('tab3');
+  showToast(`📋 Đã sao chép kho máu ngày ${formatDateVN(pd)} – kiểm tra và sửa số túi thay đổi trong ca`);
+}
 function renderBloodTable() {
   const rep = getCurrentReport();
+  const cb = document.getElementById('btn-copy-blood');
+  if (cb) { const pd = prevBloodDay(currentDate); cb.textContent = `📋 Sao chép kho máu ngày trước${pd ? ` (${formatDateVN(pd)})` : ''}`; }
   document.getElementById('blood-table-body').innerHTML = BLOOD_PRODUCTS.map(p => BLOOD_ABO.map((g, gi) => {
     const k = bloodKey(p.id, g);
     const row = rep.tab3.blood[k];
