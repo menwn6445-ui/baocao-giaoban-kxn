@@ -22,6 +22,12 @@ function initSlides() {
     document.fonts.addEventListener?.('loadingdone', () => { slideListCache.sig = ''; if (slidesOpen) renderSlide(); });
   }
   document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+  document.getElementById('btn-weekend').addEventListener('click', () => {
+    slideWeekend = { date: currentDate, on: !weekendOn() };
+    slideListCache.sig = '';
+    currentSlideIndex = 0;
+    renderSlide();
+  });
   document.getElementById('btn-exit-slides').addEventListener('click', exitSlides);
   document.getElementById('slide-prev').addEventListener('click', prevSlide);
   document.getElementById('slide-next').addEventListener('click', nextSlide);
@@ -127,7 +133,13 @@ function renderSlide() {
   document.getElementById('slide-prev').disabled = currentSlideIndex === 0;
   document.getElementById('slide-next').disabled = currentSlideIndex === slideList.length - 1;
 
-  const { bg, html } = cur.html ? { bg: 'bg-content', html: cur.html } : slideContent(cur);
+  const { bg, html } = cur.html ? { bg: cur.bg || 'bg-content', html: cur.html } : slideContent(cur);
+  const wk = weekendDays(currentDate), on = weekendOn(), wb = document.getElementById('btn-weekend');
+  if (wb) {
+    wb.hidden = !wk;
+    wb.textContent = on ? '📄 Xem riêng ngày này' : `📅 Gộp ${wk ? dayShort(wk[0]) + ' – ' + dayShort(wk[2]) : 'cuối tuần'}`;
+  }
+  if (on) document.getElementById('slide-header-date').textContent = `Giao ban cuối tuần ${dayShort(wk[0])} – ${dayShort(wk[2])}/${wk[2].slice(0, 4)}`;
   canvas.className = `slide-canvas ${bg}`;
   canvas.innerHTML = `<div class="slide-anim">${html}</div>`;
 }
@@ -348,13 +360,13 @@ function caseFilterHtml(rep) {
   </div>`;
 }
 /* 1 ca bệnh: tiêu đề Khoa – SID – Tên – Chẩn đoán; bảng Tổ | KQ ngày gần nhất | Ca tua trực báo cáo (dài thì tự sang slide sau) */
-function caseSlideHtml(c, n, total, filter) {
+function caseSlideHtml(c, n, total, filter, D = currentDate, dayLabel = '') {
   const e = escapeHtml;
-  const prev = casePrevResults(currentDate, c);
+  const prev = casePrevResults(D, c);
   const list = text => { const it = caseItems(text); return it.length ? `<ul class="cs-ul">${it.join('')}</ul>` : ''; };
   const rows = caseTeamRows(c).map(r => {
     if (r.nc) {
-      const x = r.nc, D = currentDate;
+      const x = r.nc;
       if (x.daTra && x.traNgay && x.traNgay < D) return '';
       const st = ncStatus(x, D), log = ncLog(x, D);
       const tone = { tra: 'ok', co: 'ok', qua: 'bad', td: 'warn' }[st.cls];
@@ -373,7 +385,7 @@ function caseSlideHtml(c, n, total, filter) {
       <td>${prev[r.id] ? `${r.id === 'tm' ? e(prev[r.id].text) : list(prev[r.id].text)}<div class="sm cs-date">${formatDateVN(prev[r.id].date)}</div>` : '<span class="cs-muted">—</span>'}</td>
       <td>${hasText(r.cur) ? (r.id === 'tm' ? e(r.cur) : list(r.cur)) : '<span class="cs-muted">—</span>'}</td></tr>`;
   }).join('');
-  return `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', filter)}
+  return `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt' + (dayLabel ? ' · ' + dayLabel : ''), filter)}
     <div class="hn-body">
       ${caseHeadHtml(c, { n, total, p: 1, pages: 1 })}
       <div class="hn-card flush"><table class="hn-table compact cs-table">
@@ -384,8 +396,10 @@ function caseSlideHtml(c, n, total, filter) {
 }
 let slideListCache = { sig: '', list: [] };
 function buildSlideList(rep) {
-  const sig = JSON.stringify([currentDate, slideCaseSrc, rep, rep.tab5.map(c => casePrevResults(currentDate, c))]);
+  const wk = weekendOn() ? weekendDays(currentDate) : null;
+  const sig = JSON.stringify([currentDate, slideCaseSrc, wk, wk ? wk.map(d => reportsDB[d] || null) : rep, rep.tab5.map(c => casePrevResults(currentDate, c))]);
   if (slideListCache.sig === sig) return slideListCache.list;
+  if (wk) { slideListCache = { sig, list: weekendSlideList(wk) }; return slideListCache.list; }
   const list = [];
   SLIDE_TITLES.forEach((label, key) => {
     if (key === 0 || key === SLIDE_TITLES.length - 1) { list.push({ key, label }); return; }
@@ -531,4 +545,161 @@ function paginateSlide(html) {
   M.innerHTML = '';
   if (pages.length <= 1) return [html];
   return pages.map((body, i) => titleHtml.replace(/(<\/small>)/, ` · TRANG ${i + 1}/${pages.length}$1`) + `<div class="hn-body hn-flow">${body}</div>`);
+}
+
+
+/* =========================================================================
+   GỘP CUỐI TUẦN: Thứ Sáu – Thứ Bảy – Chủ nhật → mỗi slide là bảng các ngày
+   - Ngày đang chiếu là T6 / T7 / CN: tự gộp (bấm nút để xem riêng ngày)
+   - Thứ Hai: bấm nút “Gộp T6 – CN” để xem cuối tuần vừa qua
+   ========================================================================= */
+let slideWeekend = null;   // { date, on } – lựa chọn của người dùng cho ngày đang chiếu
+const dowOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
+function weekendDays(date) {
+  const back = { 5: 0, 6: 1, 0: 2, 1: 3 }[dowOf(date)];
+  if (back === undefined) return null;
+  const fri = shiftDate(date, -back);
+  return [fri, shiftDate(fri, 1), shiftDate(fri, 2)];
+}
+function weekendOn() {
+  if (!weekendDays(currentDate)) return false;
+  if (slideWeekend && slideWeekend.date === currentDate) return slideWeekend.on;
+  return dowOf(currentDate) !== 1;   // T6, T7, CN: mặc định gộp; Thứ Hai: mặc định xem riêng
+}
+const DOW_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const dayShort = iso => `${DOW_SHORT[dowOf(iso)]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+function weekendSlideList(days) {
+  const e = escapeHtml;
+  const W = days.map(d => { const rep = reportsDB[d] && reportHasData(reportsDB[d]) ? reportsDB[d] : null; return { d, rep, m: rep ? computeMetrics(rep) : null }; });
+  const range = `${dayShort(days[0])} – ${dayShort(days[2])}/${days[2].slice(0, 4)}`;
+  const dash = '<span class="cs-muted">—</span>';
+  const head = (first, total = true) => `<thead><tr>${first}${W.map(w => `<th class="c">${dayShort(w.d)}${w.rep ? '' : '<br/><small>chưa có BC</small>'}</th>`).join('')}${total ? '<th class="c hl">Cộng</th>' : ''}</tr></thead>`;
+  const numRow = (label, f, { sum = true, cls = '' } = {}) => {
+    const vals = W.map(w => (w.m ? f(w) : null));
+    const tot = vals.reduce((a, v) => a + (v || 0), 0);
+    return `<tr class="${cls}"><td class="b">${label}</td>${vals.map(v => `<td class="c">${v === null ? dash : fmtNum(v)}</td>`).join('')}${sum ? `<td class="c hl b">${fmtNum(tot)}</td>` : '<td class="c hl">—</td>'}</tr>`;
+  };
+  const list = [];
+  const push = (key, label, html, bg) => {
+    if (bg) { list.push({ key, label, html, bg }); return; }
+    const pages = paginateSlide(html);
+    pages.forEach((h, p) => list.push({ key, label: label + (pages.length > 1 ? ` – trang ${p + 1}` : ''), html: h }));
+  };
+  const leaderOf = w => e(leaderName(w.rep) || '');
+  const crewOf = w => w.rep.tab1.staff.filter((x, i) => hasText(x) && i !== w.rep.tab1.leader).map(e).join(', ');
+
+  /* 0. Bìa */
+  push(0, 'Trang bìa', `<div class="hn-cover-title">BÁO CÁO GIAO BAN CUỐI TUẦN</div>
+    <div class="hn-cover-sub">KHOA XÉT NGHIỆM · ${weekdayVN(days[0]).toUpperCase()} ${formatDateVN(days[0]).slice(0, 5)} – ${weekdayVN(days[2]).toUpperCase()} ${formatDateVN(days[2])}</div>
+    <div class="hn-cover-meta wk">${W.map(w => `<div><span>${dayShort(w.d)} – Trưởng tua</span><b>${w.rep ? (leaderOf(w) || 'Chưa cập nhật') : 'Chưa có báo cáo'}</b></div>`).join('')}</div>`, 'bg-cover');
+
+  /* 1. Tổng quan */
+  push(1, 'Tổng quan', `${hnTitle(1, 'Tổng quan cuối tuần', range)}
+    <div class="hn-body"><div class="hn-card flush"><table class="hn-table wk">
+      ${head('<th>Chỉ số</th>')}
+      <tbody>
+        ${numRow('Tổng số xét nghiệm', w => w.m.grandTotal, { cls: 'em' })}
+        ${numRow('Máy vi phạm nội kiểm', w => w.m.qcViPham)}
+        ${numRow('Thiết bị cần lưu ý', w => w.m.devIssues.length, { sum: false })}
+        ${numRow('Mẫu ngoại viện nhận về (mẫu)', w => w.m.extIn)}
+        ${numRow('Mẫu gửi đi (mẫu)', w => w.m.extOut)}
+        ${numRow('Gửi đi còn chờ KQ', w => w.m.extOutCho, { sum: false })}
+        ${numRow('Kho máu cuối ngày (túi)', w => w.m.totalTui, { sum: false })}
+        ${numRow('Mùa dịch: ca dương tính', w => w.m.dichPos)}
+        ${numRow('Ca bệnh đặc biệt', w => w.rep.tab5.filter(c => caseKey(c)).length, { sum: false })}
+      </tbody></table></div></div>`);
+
+  /* 2. Hành chính */
+  push(2, 'Hành chính', `${hnTitle(2, 'I. Hành chính – Tua trực', range)}
+    <div class="hn-body"><div class="hn-card flush"><table class="hn-table wk txt">
+      <thead><tr><th style="width:14%">Ngày</th><th style="width:30%">Kíp trực</th><th>Ghi chú điều phối</th><th style="width:24%">Văn bản đến</th></tr></thead>
+      <tbody>${W.map(w => `<tr><td class="b">${dayShort(w.d)}</td>${w.rep
+        ? `<td>★ <b>${leaderOf(w) || '—'}</b>${crewOf(w) ? '<br/>' + crewOf(w) : ''}</td><td>${e(w.rep.tab1.ghiChu || 'Không')}</td><td>${e(w.rep.tab1.vanBan || 'Không')}</td>`
+        : '<td colspan="3" class="cs-muted">Chưa có báo cáo</td>'}</tr>`).join('')}</tbody></table></div></div>`);
+
+  /* 3. Mẫu ngoại viện */
+  const nhanRows = W.flatMap(w => (w.rep ? w.rep.tab2.nhanNgoai : []).map(r => ({ d: w.d, r })));
+  const guiRows = W.flatMap(w => (w.rep ? GUI_GROUPS.flatMap(G => ((w.rep.tab2.guiNhom || {})[G.id] || []).map(r => ({ d: w.d, G, r }))) : []));
+  push(3, 'Mẫu ngoại viện', `${hnTitle(3, 'II. Mẫu ngoại viện', range)}
+    <div class="hn-body">
+      <div class="hn-card flush"><table class="hn-table wk">${head('<th>Chỉ số</th>')}<tbody>
+        ${numRow('Nhận mẫu về (mẫu)', w => w.m.extIn)}
+        ${numRow('Nhận mẫu về (BN)', w => w.m.extInBN)}
+        ${GUI_GROUPS.map(G => numRow(`Gửi đi – ${e(G.short)}`, w => w.m.guiTotals[G.id].sl)).join('')}
+        ${numRow('Gửi đi còn chờ KQ', w => w.m.extOutCho, { sum: false })}
+      </tbody></table></div>
+      ${nhanRows.length ? `<div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th colspan="5">Nhận mẫu về · ${nhanRows.length} mẫu</th></tr>
+        <tr><th>Ngày</th><th>Đơn vị</th><th>SID / Họ tên</th><th>Chỉ định</th><th class="c">Trả KQ</th></tr></thead><tbody>
+        ${nhanRows.map(({ d, r }) => `<tr><td class="b">${dayShort(d)}</td><td>${e(r.donVi)}</td><td>${e(r.sid)}${hasText(r.ten) ? ' – ' + e(r.ten) : ''}</td><td>${e(r.chiDinh)}</td>
+          <td class="c"><span class="hn-chip ${r.traKQ === 'Đã trả' ? 'ok' : 'warn'}">${e(r.traKQ)}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${guiRows.length ? `<div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th colspan="6">Gửi mẫu đi</th></tr>
+        <tr><th>Ngày</th><th>Nơi gửi</th><th>Tên xét nghiệm</th><th class="c">SL</th><th class="c">Đã trả</th><th class="c">Còn chờ</th></tr></thead><tbody>
+        ${guiRows.map(({ d, G, r }) => `<tr><td class="b">${dayShort(d)}</td><td>${e(G.short)}</td><td>${e(r.ten || '—')}</td><td class="c">${num(r.sl)}</td><td class="c">${Math.min(num(r.daTra), num(r.sl))}</td>
+          <td class="c">${guiCho(r) ? `<span class="hn-chip warn">${guiCho(r)}</span>` : '<span class="hn-chip ok">Đủ</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    </div>`);
+
+  /* 4. Nội kiểm – hạ tầng */
+  const devRows = W.flatMap(w => (w.m ? w.m.devIssues.map(dv => ({ d: w.d, dv })) : []));
+  push(4, 'Nội kiểm – Hạ tầng', `${hnTitle(4, 'III. QLCL – Nội kiểm – Hạ tầng', range)}
+    <div class="hn-body">
+      <div class="hn-card flush"><table class="hn-table wk">${head('<th>Chỉ số</th>')}<tbody>
+        ${numRow('Máy vi phạm nội kiểm', w => w.m.qcViPham)}
+        ${numRow('Thiết bị cần lưu ý', w => w.m.devIssues.length, { sum: false })}
+      </tbody></table></div>
+      <div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th>Ngày</th><th>Tổ</th><th>Thiết bị</th><th class="c">Tình trạng</th><th>Mô tả vi phạm</th><th>Nhận định</th></tr></thead><tbody>
+        ${devRows.length ? devRows.map(({ d, dv }) => `<tr><td class="b">${dayShort(d)}</td><td>${e(TEAM_BY_ID[dv.team]?.short || '')}</td><td class="b">${e(dv.name)}</td>
+          <td class="c"><span class="hn-chip ${chipTone(dv.ttb, 'Hoạt động tốt', 'Hỏng / Tạm dừng')}">${e(dv.ttb)}</span></td><td class="${devHasVP(dv) ? 'b low' : ''}">${isNone(dv.moTa) ? 'Không' : e(dv.moTa)}</td><td>${e(dv.nhanDinh || '')}</td></tr>`).join('')
+          : '<tr><td colspan="6" class="c">Cả 3 ngày: không có vi phạm nội kiểm, thiết bị hoạt động tốt</td></tr>'}</tbody></table></div>
+      <div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th style="width:14%">Ngày</th><th>Hạ tầng / CNTT</th></tr></thead><tbody>
+        ${W.map(w => `<tr><td class="b">${dayShort(w.d)}</td><td>${w.rep ? e(w.rep.tab3.haTang || 'Không') : dash}</td></tr>`).join('')}</tbody></table></div>
+    </div>`);
+
+  /* 5. Kho máu */
+  push(5, 'Kho máu', `${hnTitle(5, 'III. QLCL – Kho máu (túi, cuối mỗi ngày)', range)}
+    <div class="hn-body">
+      <div class="hn-card flush"><table class="hn-table wk kho"><thead>
+        <tr><th rowspan="2">Nhóm</th>${W.map((w, wi) => `<th class="c dsep" colspan="${BLOOD_PRODUCTS.length}">${dayShort(w.d)}</th>`).join('')}</tr>
+        <tr>${W.map(() => BLOOD_PRODUCTS.map((p, pi) => `<th class="c ${pi === 0 ? 'dsep' : ''}">${p.short}</th>`).join('')).join('')}</tr></thead><tbody>
+        ${BLOOD_ABO.map(g => `<tr><td class="b">${g}</td>${W.map(w => BLOOD_PRODUCTS.map((p, pi) => { if (!w.rep) return `<td class="c ${pi === 0 ? 'dsep' : ''}">${dash}</td>`; const b = bloodRow(w.rep, p.id, g); const low = p.id === 'KHC' && w.m.lowBlood.includes(g); return `<td class="c ${pi === 0 ? 'dsep' : ''} ${low ? 'low b' : ''}">${b.tui}</td>`; }).join('')).join('')}</tr>`).join('')}
+      </tbody><tfoot><tr><td>Tổng</td>${W.map(w => `<td class="c dsep" colspan="${BLOOD_PRODUCTS.length}">${w.m ? `${w.m.totalTui} túi · ${fmtNum(w.m.totalMl)} ml` : '—'}</td>`).join('')}</tr></tfoot></table></div>
+      <div class="hn-card flush"><table class="hn-table wk txt"><thead><tr><th style="width:14%">Ngày</th><th>Dự trù lĩnh bổ sung</th><th>Hóa chất / vật tư sắp hết, cận hạn</th></tr></thead><tbody>
+        ${W.map(w => `<tr><td class="b">${dayShort(w.d)}</td><td>${w.rep ? e(w.rep.tab3.duTruMau || 'Không') : dash}</td><td>${w.rep ? e(w.rep.tab3.hoaChat || 'Không') : dash}</td></tr>`).join('')}</tbody></table></div>
+    </div>`);
+
+  /* 6. Mùa dịch */
+  const agents = [...new Set(W.flatMap(w => (w.rep ? w.rep.tab4.dich.filter(x => hasText(x.name)).map(x => x.name) : [])))];
+  const dichOf = (w, a) => (w.rep ? w.rep.tab4.dich.find(x => x.name === a) : null);
+  push(6, 'Mùa dịch', `${hnTitle(6, 'IV.1 Mùa dịch – dương tính / số XN', range)}
+    <div class="hn-body"><div class="hn-card flush"><table class="hn-table wk">${head('<th>Tác nhân</th>')}<tbody>
+      ${agents.length ? agents.map(a => { let P = 0, T = 0; return `<tr><td class="b">${e(a)}</td>${W.map(w => { const x = dichOf(w, a); if (!x) return `<td class="c">${dash}</td>`; const p = num(x.duong), t = p + num(x.am); P += p; T += t; return `<td class="c"><b class="${p ? 'low' : ''}">${p}</b> / ${t}</td>`; }).join('')}<td class="c hl"><b>${P}</b> / ${T}${T ? ` <small>(${fmtPct((P / T) * 100)})</small>` : ''}</td></tr>`; }).join('')
+        : `<tr><td colspan="${W.length + 2}" class="c">Không có số liệu mùa dịch</td></tr>`}
+    </tbody></table></div></div>`);
+
+  /* 7. Số lượng XN */
+  const xnBody = LAB_TEAMS.map(t => {
+    const labels = [...new Set(W.flatMap(w => (w.rep ? teamRows(w.rep, t.id).filter(r => r.count).map(r => r.label) : [])))];
+    const team = numRow(`<i class="dot" style="background:${t.color}"></i>${t.name}`, w => w.m.teamTotals[t.id].total, { cls: 'grp em' });
+    return team + labels.map(l => numRow(`<span class="sub">${e(l)}</span>`, w => { const r = teamRows(w.rep, t.id).find(x => x.label === l); return r ? xnRowTotal(w.rep, r) : 0; })).join('');
+  }).join('');
+  push(7, 'Số lượng XN', `${hnTitle(7, 'IV.2 Số lượng xét nghiệm', range)}
+    <div class="hn-body"><div class="hn-card flush"><table class="hn-table wk xnw">${head('<th>Tổ / phân nhóm</th>')}<tbody>${xnBody}</tbody>
+      <tfoot>${numRow('TỔNG TOÀN KHOA', w => w.m.grandTotal)}</tfoot></table></div></div>`);
+
+  /* 8. Ca bệnh đặc biệt: theo từng ngày */
+  let anyCase = false;
+  W.forEach(w => {
+    if (!w.rep) return;
+    const cs = (slideCaseSrc === 'all' ? w.rep.tab5 : w.rep.tab5.filter(c => c.nguon === slideCaseSrc)).filter(c => caseKey(c));
+    cs.forEach((c, i) => {
+      anyCase = true;
+      const pages = paginateSlide(caseSlideHtml(c, i + 1, cs.length, caseFilterHtml(w.rep), w.d, dayShort(w.d)));
+      pages.forEach((h, p) => list.push({ key: 8, label: `${dayShort(w.d)} · Ca bệnh ${i + 1}/${cs.length}${pages.length > 1 ? ` – trang ${p + 1}` : ''}`, html: h }));
+    });
+  });
+  if (!anyCase) push(8, 'Ca bệnh đặc biệt', `${hnTitle(8, 'IV.3 Ca bệnh đặc biệt', range)}<div class="hn-body"><div class="hn-card hn-empty">Không có ca bệnh đặc biệt trong 3 ngày.</div></div>`);
+
+  /* 9. Kết */
+  push(9, 'Cảm ơn', `<div class="hn-end-date">Giao ban cuối tuần Khoa Xét nghiệm · ${range}</div>`, 'bg-end');
+  return list;
 }

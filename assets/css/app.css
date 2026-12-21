@@ -922,3 +922,32 @@ button.src-tag:disabled{cursor:not-allowed}
 #view-entry.is-locked .tab-panel input::placeholder, #view-entry.is-locked .tab-panel textarea::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
 #view-entry.is-locked .tab-panel .xn-add, #view-entry.is-locked .tab-panel .nc-add-row, #view-entry.is-locked .tab-panel .icon-btn.danger,
 #view-entry.is-locked .tab-panel .case-tools, #view-entry.is-locked .tab-panel .carry-bar button { display: none !important; }
+
+/* Slide: chữ số liệu to hơn */
+.hn-table.compact td { font-size: 26px; padding: 9px 16px; }
+.hn-table.compact th { font-size: 21px; }
+.hn-table.compact .sm, .hn-table.compact td.sm { font-size: 22px; }
+.hn-table.tiny td { font-size: 26px; padding: 7px 14px; }
+.hn-table.tiny th { font-size: 21px; }
+.hn-table.xnt td { font-size: 24px; padding: 4px 14px; line-height: 1.25; }
+.hn-table.xnt td.sm { font-size: 21px; }
+.hn-table.xnt td.xl { font-size: 34px; }
+.hn-table.xnt th { font-size: 20px; }
+.hn-stack .lbl, .hn-stack b { font-size: 30px; }
+
+/* Slide gộp cuối tuần T6 – T7 – CN */
+.hn-table.wk th { font-size: 22px; padding: 12px 18px; white-space: nowrap; }
+.hn-table.wk th small { font-size: 15px; font-weight: 600; opacity: .85; text-transform: none; }
+.hn-table.wk td { font-size: 30px; padding: 9px 18px; }
+.hn-table.wk td.c { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hn-table.wk tr.em td { font-weight: 800; color: #0f3550; }
+.hn-table.wk td.low, .hn-table.wk b.low { color: #be123c; }
+.hn-table.wk .sub { display: inline-block; padding-left: 34px; font-weight: 600; font-size: 25px; color: #334155; }
+.hn-table.wk.xnw td { font-size: 26px; padding: 4px 18px; }
+.hn-table.wk.xnw tr.em td { font-size: 28px; padding-top: 8px; }
+.hn-table.wk.txt td { font-size: 25px; vertical-align: top; }
+.hn-table.wk.txt td.c { font-weight: 600; }
+.hn-table.wk tfoot td { font-size: 30px; }
+.hn-cover-meta.wk { grid-template-columns: 1fr 1fr 1fr; left: 160px; right: 160px; }
+.hn-table.wk.kho th.dsep, .hn-table.wk.kho td.dsep { border-left: 3px solid #0b6fb8; }
+.hn-table.wk.kho td { padding-top: 10px; padding-bottom: 10px; }
