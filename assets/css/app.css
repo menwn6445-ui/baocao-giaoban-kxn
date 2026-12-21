@@ -951,3 +951,5 @@ button.src-tag:disabled{cursor:not-allowed}
 .hn-cover-meta.wk { grid-template-columns: 1fr 1fr 1fr; left: 160px; right: 160px; }
 .hn-table.wk.kho th.dsep, .hn-table.wk.kho td.dsep { border-left: 3px solid #0b6fb8; }
 .hn-table.wk.kho td { padding-top: 10px; padding-bottom: 10px; }
+.khoa-pick { display: inline-flex; gap: 6px; align-items: center; }
+.khoa-pick select.input { max-width: 190px; font-weight: 600; }

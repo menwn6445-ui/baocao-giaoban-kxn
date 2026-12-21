@@ -55,7 +55,7 @@ function renderISOForm() {
   /* IV.3 ca bệnh: Tổ | Ca tua trực báo cáo (bản in không in KQ ngày gần nhất) */
   const casesHtml = !rep.tab5.length
     ? `<tr><td colspan="2" class="c i">Không có ca bệnh đặc biệt trong ngày.</td></tr>`
-    : rep.tab5.map((c, i) => {
+    : sortCasesByKhoa(rep.tab5).map((c, i) => {
         const br = t => e(t).replace(/\n/g, '<br/>');
         const rows = caseTeamRows(c).map(r => {
           if (r.nc) {

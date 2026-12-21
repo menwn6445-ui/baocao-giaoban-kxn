@@ -224,6 +224,21 @@ function initEntry() {
     renderCasesList();
     persistDB('tab5');
   });
+  /* Chọn khoa → sắp lại danh sách ca theo thứ tự HSTC-CC → Sơ sinh → Khoa khác */
+  cc.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.caseKhoa !== undefined) {
+      const c = getCurrentReport().tab5[Number(el.dataset.caseKhoa)];
+      if (el.value === 'khac') { khoaKhacOpen.add(c.id); if (khoaRank(c.khoa) !== 2) c.khoa = ''; }
+      else { khoaKhacOpen.delete(c.id); c.khoa = el.value; }
+      sortCurrentCases();
+      renderCasesList();
+      persistDB('tab5');
+      if (el.value === 'khac') { const i = getCurrentReport().tab5.indexOf(c); const t = cc.querySelector(`[data-case-idx="${i}"][data-key="khoa"]`); if (t) t.focus(); }
+      return;
+    }
+    if (el.dataset.key === 'khoa' && el.dataset.caseIdx !== undefined && sortCurrentCases()) { renderCasesList(); persistDB('tab5'); }
+  });
   cc.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.xnAdd !== undefined) { e.preventDefault(); addCaseXn(e.target); } });
   cc.addEventListener('change', e => { if (e.target.dataset.xnAdd !== undefined) addCaseXn(e.target); });
   /* Đổi SID / tên → cập nhật cột KQ của ngày gần nhất */
@@ -817,8 +832,30 @@ function refreshCasePrev(idx) {
 /* ---------- IV.3 Ca bệnh đặc biệt ----------
    Mỗi ca: Khoa – SID – Tên – Chẩn đoán; bảng theo tổ:
    Tổ | KQ của ngày gần nhất (tự lấy theo SID từ báo cáo trước) | Ca tua trực báo cáo */
+/* Ô chọn Khoa: HSTC-CC → Khoa Sơ sinh → Khoa khác (tự nhập) */
+const khoaKhacOpen = new Set();
+function khoaPick(c) {
+  const r = khoaRank(c.khoa);
+  if (CASE_KHOA.includes(c.khoa)) return c.khoa;
+  if (r === 0) return 'HSTC-CC';
+  if (r === 1) return 'Khoa Sơ sinh';
+  return r === 2 || khoaKhacOpen.has(c.id) ? 'khac' : '';
+}
+function khoaPickHtml(c, idx) {
+  const v = khoaPick(c);
+  const opts = [['', '— Chọn khoa —'], ...CASE_KHOA.map(k => [k, k]), ['khac', 'Khoa khác (tự nhập)']];
+  return `<span class="khoa-pick"><select class="input" data-case-khoa="${idx}" title="Khoa">${opts.map(([val, l]) => `<option value="${val}" ${v === val ? 'selected' : ''}>${l}</option>`).join('')}</select>${v === 'khac'
+    ? `<input class="input" style="max-width:170px" value="${escapeHtml(khoaRank(c.khoa) === 2 ? c.khoa : '')}" data-case-idx="${idx}" data-key="khoa" placeholder="Nhập tên khoa" />` : ''}</span>`;
+}
+function sortCurrentCases() {
+  const rep = getCurrentReport();
+  const s = sortCasesByKhoa(rep.tab5);
+  if (s.some((c, i) => c !== rep.tab5[i])) { rep.tab5.splice(0, rep.tab5.length, ...s); return true; }
+  return false;
+}
 function renderCasesList() {
   const rep = getCurrentReport();
+  sortCurrentCases(); /* luôn hiển thị theo thứ tự HSTC-CC → Sơ sinh → Khoa khác */
   const container = document.getElementById('cases-container');
   const plan = carryPlan(currentDate);
   const nCarry = plan.add.length + plan.nc.length;
@@ -849,7 +886,7 @@ function renderCasesList() {
       <div class="case-head">
         <span class="case-no">#${idx + 1}</span>
         <span class="src-pick" title="Nguồn ca">${CASE_SOURCES.map(src => `<button type="button" class="src-tag ${src.id === 'CC-HSTC' ? 'src-cc' : 'src-ps'} ${c.nguon === src.id ? 'on' : ''}" data-case-src="${idx}" data-src="${src.id}" title="${src.desc}">${src.label}</button>`).join('')}</span>
-        <input class="input" style="max-width:200px" value="${escapeHtml(c.khoa)}" data-case-idx="${idx}" data-key="khoa" placeholder="Khoa" />
+        ${khoaPickHtml(c, idx)}
         <input class="input strong" style="max-width:150px" value="${escapeHtml(c.sid)}" data-case-idx="${idx}" data-key="sid" placeholder="SID" />
         <input class="input strong grow" value="${escapeHtml(c.ten)}" data-case-idx="${idx}" data-key="ten" placeholder="Tên bệnh nhân" />
         <label class="ns-field" title="Ngày tháng năm sinh">NS <input type="date" class="input" value="${escapeHtml(c.ngaySinh || '')}" data-case-idx="${idx}" data-key="ngaySinh" /></label>

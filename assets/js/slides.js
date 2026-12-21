@@ -408,7 +408,7 @@ function buildSlideList(rep) {
       pages.forEach((html, p) => list.push({ key, label: label + (pages.length > 1 ? ` – trang ${p + 1}` : ''), html }));
       return;
     }
-    const cs = slideCaseSrc === 'all' ? rep.tab5 : rep.tab5.filter(c => c.nguon === slideCaseSrc);
+    const cs = sortCasesByKhoa(slideCaseSrc === 'all' ? rep.tab5 : rep.tab5.filter(c => c.nguon === slideCaseSrc));
     if (!cs.length) { list.push({ key, label }); return; }
     cs.forEach((c, i) => {
       const pages = paginateSlide(caseSlideHtml(c, i + 1, cs.length, caseFilterHtml(rep)));
@@ -690,7 +690,7 @@ function weekendSlideList(days) {
   let anyCase = false;
   W.forEach(w => {
     if (!w.rep) return;
-    const cs = (slideCaseSrc === 'all' ? w.rep.tab5 : w.rep.tab5.filter(c => c.nguon === slideCaseSrc)).filter(c => caseKey(c));
+    const cs = sortCasesByKhoa((slideCaseSrc === 'all' ? w.rep.tab5 : w.rep.tab5.filter(c => c.nguon === slideCaseSrc)).filter(c => caseKey(c)));
     cs.forEach((c, i) => {
       anyCase = true;
       const pages = paginateSlide(caseSlideHtml(c, i + 1, cs.length, caseFilterHtml(w.rep), w.d, dayShort(w.d)));

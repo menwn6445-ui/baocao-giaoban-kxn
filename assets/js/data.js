@@ -216,6 +216,19 @@ function defaultDevices() {
 function emptyExtRow(unit = '') {
   return { id: 'EX' + Date.now() + Math.floor(Math.random() * 1000), donVi: unit, soMau: 1, sid: '', ten: '', chanDoan: '', khoa: '', chiDinh: '', traKQ: 'Chưa trả', nguoiTra: '', kenh: 'Zalo' };
 }
+/* Khoa của ca bệnh đặc biệt – thứ tự ưu tiên: HSTC-CC → Khoa Sơ sinh → Khoa khác (tự nhập) */
+const CASE_KHOA = ['HSTC-CC', 'Khoa Sơ sinh'];
+function khoaRank(k) {
+  const s = String(k || '').trim().toLowerCase();
+  if (!s) return 3;
+  if (/hstc|hồi sức tích cực|cấp cứu|(^|[^a-z])cc([^a-z]|$)/.test(s)) return 0;
+  if (/sơ sinh|so sinh/.test(s)) return 1;
+  return 2;
+}
+/* Sắp ca theo khoa (giữ nguyên thứ tự nhập trong cùng một nhóm) */
+function sortCasesByKhoa(list) {
+  return (list || []).map((c, i) => [c, i]).sort((a, b) => khoaRank(a[0] && a[0].khoa) - khoaRank(b[0] && b[0].khoa) || a[1] - b[1]).map(x => x[0]);
+}
 function emptyCase() {
   const c = { id: 'CASE-' + Date.now() + Math.floor(Math.random() * 1000), nguon: '', sid: '', ten: '', ngaySinh: '', khoa: '', chanDoan: '', truyenMau: false, tm: emptyTM(), nc: [], xnTen: {}, ngungTD: false };
   LAB_TEAMS.forEach(t => { c[t.id] = ''; });
