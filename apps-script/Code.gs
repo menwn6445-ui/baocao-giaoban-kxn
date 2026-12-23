@@ -234,9 +234,11 @@ function doPost(e) {
     /* CHỐNG GHI ĐÈ: máy gửi kèm mã băm bản CSDL mà nó dựa vào (bases).
        CSDL đã đổi so với bản đó (máy khác vừa lưu) → từ chối, máy gửi sẽ tải lại, gộp rồi gửi lại. */
     const bases = body.action === 'restore' ? null : (body.bases || null);
+    /* Trang bản cũ (không gửi mã băm) → không cho ghi, tránh ghi đè mù dữ liệu máy khác */
+    if (body.action !== 'restore' && !bases) return json_({ ok: false, outdated: true, error: 'Trang đang mở là BẢN CŨ – không lưu để tránh ghi đè. Hãy mở link https://giaoban-kxn.nhihn.workers.dev và tải lại trang (kéo xuống / Ctrl+F5).' });
     if (bases) {
       const conflict = Object.keys(tabs).filter(function (tab) {
-        if (!Object.prototype.hasOwnProperty.call(bases, tab)) return false;
+        if (!Object.prototype.hasOwnProperty.call(bases, tab)) return true;   // thiếu mã băm của mục → coi như xung đột
         const i = findRow_(tab);
         return hash_(i > 0 ? String(values[i][2]) : '') !== String(bases[tab]);
       });

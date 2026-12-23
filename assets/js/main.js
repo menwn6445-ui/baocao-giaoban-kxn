@@ -151,7 +151,11 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   try { routeFromHash(); } catch (err) { console.error(err); window.dispatchEvent(new ErrorEvent('error', { message: err.message, filename: location.href.split('#')[0] + 'assets/js/main.js' })); }
-  syncAround(currentDate).then(ch => { if (ch && slidesOpen) renderSlide(); });
+  syncAround(currentDate).then(ch => {
+    if (ch && slidesOpen) renderSlide();
+    /* Lần trước đóng trang khi còn mục chưa gửi được → gộp với CSDL rồi gửi lại ngay */
+    if (dbUrl()) Object.keys(dirtyTabs).filter(d => isDirty(d) && !isLocked(d)).forEach(d => scheduleAutoSave(d));
+  });
 });
 
 /* Đang mở form: 30 giây kiểm tra 1 lần (ngày vừa bị khóa, số liệu máy khác vừa lưu) */
@@ -161,7 +165,15 @@ setInterval(() => {
 
 /* Quay lại cửa sổ → cập nhật dữ liệu mới các máy khác đã lưu */
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && dbUrl()) syncAround(currentDate, { force: true });
+  if (!dbUrl()) return;
+  if (document.visibilityState === 'visible') {
+    syncAround(currentDate, { force: true });
+    Object.keys(dirtyTabs).filter(d => isDirty(d) && !isLocked(d)).forEach(d => scheduleAutoSave(d));
+  } else if (anyDirty()) {
+    /* Chuyển sang ứng dụng khác (Zalo…) / khóa màn hình → lưu ngay, không đợi */
+    Object.keys(dirtyTabs).filter(d => isDirty(d) && !isLocked(d)).forEach(d => autoSaveDates.add(d));
+    clearTimeout(autoSaveTimer); runAutoSave();
+  }
 });
 window.addEventListener('beforeunload', e => {
   if (dbUrl() && anyDirty()) { e.preventDefault(); e.returnValue = ''; }

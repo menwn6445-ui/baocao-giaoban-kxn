@@ -49,12 +49,19 @@ function merge3(b, l, s) {
       });
       return out;
     }
-    const n = Math.max(l.length, s.length), out = [];
+    const n = Math.max(l.length, s.length), out = [], lost = [];
     for (let i = 0; i < n; i++) {
       if (i >= l.length) { if (i >= ba.length || !jeq(ba[i], s[i])) out.push(s[i]); continue; }
       if (i >= s.length) { if (i >= ba.length || !jeq(ba[i], l[i])) out.push(l[i]); continue; }
-      out.push(merge3(ba[i], l[i], s[i]));
+      const v = merge3(ba[i], l[i], s[i]);
+      /* 2 máy cùng điền 1 ô danh sách chữ (VD: nhân sự trực) → giữ cả hai, không để mất tên của máy kia */
+      if (typeof s[i] === 'string' && !blankVal(s[i]) && !jeq(s[i], ba[i]) && !jeq(v, s[i])) lost.push(s[i]);
+      out.push(v);
     }
+    lost.filter(x => !out.some(y => typeof y === 'string' && y.trim() === x.trim())).forEach(x => {
+      const k = out.findIndex(y => typeof y === 'string' && blankVal(y));
+      if (k >= 0) out[k] = x; else out.push(x);
+    });
     return out;
   }
   if (isObjX(l) && isObjX(s)) {
@@ -199,7 +206,7 @@ window.addEventListener('pagehide', () => {
     dirtyTabs[d].forEach(t => { if (tabHasContent(t, rep[t], d)) tabs[t] = rep[t]; });   // không gửi mục trống
     if (!Object.keys(tabs).length) return;
     const bases = {};
-    Object.keys(tabs).forEach(t => { const b = getBase(d, t); if (b !== undefined) bases[t] = hashStr(b); });
+    Object.keys(tabs).forEach(t => { const b = getBase(d, t); bases[t] = hashStr(b === undefined ? '' : b); });   // luôn kèm mã băm: CSDL đã đổi → máy chủ từ chối, lần mở sau sẽ gộp rồi lưu
     navigator.sendBeacon(dbUrl(), new Blob([JSON.stringify({ key: dbKey(), ngay: d, tabs, bases, nguoiLap: leaderName(rep) })], { type: 'text/plain;charset=utf-8' }));
   });
 });
@@ -257,9 +264,9 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
       });
       var payload = {}, snap = {}, bases = {};
       tabs.forEach(t => { payload[t] = rep[t]; snap[t] = JSON.stringify(rep[t]); bases[t] = hashStr(curSrv[t] ? JSON.stringify(curSrv[t]) : ''); });
-      try { json = await dbPost({ ngay: date, tabs: payload, bases: attempt < 2 ? bases : undefined, nguoiLap: leaderName(rep) }); break; }   // lần cuối: đã gộp, gửi không kèm mã băm
+      try { json = await dbPost({ ngay: date, tabs: payload, bases, nguoiLap: leaderName(rep) }); break; }   // luôn kèm mã băm – không bao giờ ghi đè mù
       catch (err) {
-        if (!err.conflict || attempt === 2) throw err;
+        if (!err.conflict || attempt === 2) { if (err.conflict) err.message = 'Nhiều máy đang lưu cùng lúc – sẽ tự gộp và thử lại'; throw err; }
         const again = await dbGet({ action: 'range', from: date, to: date });   // CSDL vừa đổi giữa chừng → tải lại, gộp lại
         curSrv = (again.reports || {})[date] || {};
       }
