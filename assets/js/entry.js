@@ -718,7 +718,7 @@ function renderXN() {
         ${k === 0 ? teamCell : ''}
         <td><div class="xn-edit">
             <input class="cell-input wide strong" value="${escapeHtml(x.label)}" data-xn="${i}" data-key="label" placeholder="Tên phân nhóm" />
-            <label class="mini-check" title="Bỏ tích nếu chỉ theo dõi, không cộng vào tổng XN"><input type="checkbox" data-xn="${i}" ${x.count ? 'checked' : ''} />Cộng tổng</label>
+            <label class="mini-check" title="Bỏ tích nếu chỉ theo dõi (VD: số lam, số block – hiện là nhánh con, không cộng nhóm, không cộng tổng)"><input type="checkbox" data-xn="${i}" ${x.count ? 'checked' : ''} />Cộng tổng</label>
             <button class="icon-btn danger sm" data-xn-del="${i}" title="Xóa phân nhóm">✕</button>
           </div></td>
         ${full ? `<td class="tc">${numInput(x.full, `data-xn="${i}" data-key="full"`)}</td>`
@@ -736,7 +736,7 @@ function recalcXN() {
   const m = computeMetrics(rep);
   rep.tab4.rows.forEach((r, i) => {
     const el = document.getElementById(`xn-row-${i}`);
-    if (el) el.textContent = fmtNum(xnRowTotal(rep, r));
+    if (el) el.textContent = r.count ? fmtNum(xnRowTotal(rep, r)) : '—'; /* nhánh con chỉ hiển thị: không cộng nhóm */
   });
   LAB_TEAMS.forEach(t => {
     const el = document.getElementById(`xn-team-${t.id}`);

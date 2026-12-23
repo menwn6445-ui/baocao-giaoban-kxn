@@ -969,3 +969,22 @@ button.src-tag:disabled{cursor:not-allowed}
 .hn-table.cs-tl td { vertical-align: top; }
 .hn-table.cs-tl tr.cs-teamhead td, .hn-table.cs-tl tr.cs-team-row td { border-top: 3px solid #b9d7ea; }
 .row-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Bản in: chữ 11pt, dãn dòng 12pt (giữ nguyên cỡ tiêu đề / khung tên) */
+.iso-sheet, .iso-sheet p, .iso-sheet li { font-size: 11pt; line-height: 12pt; }
+.iso-table, .iso-table.sm { font-size: 11pt; line-height: 12pt; }
+.iso-sheet .iso-sub, .iso-footer { font-size: 11pt; line-height: 12pt; }
+.iso-lines p { margin: 0 0 2pt; }
+.iso-table td.xn-child { padding-left: 16pt; }
+.iso-table td.xn-child i { font-size: 10pt; }
+.duplex-note { color: #b91c1c; }
+@media print {
+  .iso-sheet, .iso-sheet p, .iso-sheet li, .iso-table, .iso-table.sm { font-size: 11pt; line-height: 12pt; }
+  .iso-table th, .iso-table td { padding: 1pt 4pt; }
+}
+.iso-sheet .iso-h { line-height: 1.3; }
+/* Số lam / số block: nhánh con của Số chỉ định, chỉ hiển thị */
+.table tr.nocount .xn-edit { padding-left: 26px; position: relative; }
+.table tr.nocount .xn-edit::before { content: '+'; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--muted); }
+.hn-table.xnt td.xn-child { padding-left: 46px; }
+.hn-table.xnt td.xn-child em, .hn-table.wk .sub.child em { font-style: normal; font-size: 17px; color: #0b6fb8; }
+.hn-table.wk .sub.child { padding-left: 64px; }

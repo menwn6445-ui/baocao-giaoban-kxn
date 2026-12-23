@@ -6,7 +6,7 @@
   <title>Giao ban Khoa Xét nghiệm – BV Nhi Hà Nội (BM02.QTQL.KXN.01 v2.0)</title>
   <meta name="description" content="Hệ thống báo cáo giao ban hàng ngày Khoa Xét nghiệm – Bệnh viện Nhi Hà Nội. Nhập liệu, in biểu mẫu ISO 15189:2022, trình chiếu, dữ liệu dùng chung nhiều máy." />
   <link rel="icon" href="assets/img/logo-icon.png" type="image/png" />
-    <link rel="stylesheet" href="assets/css/app.css?v=20261221c" />
+    <link rel="stylesheet" href="assets/css/app.css?v=20261223a" />
 </head>
 <body>
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
@@ -214,10 +214,10 @@
       <!-- ===================== VIEW: ISO PRINT ===================== -->
       <section class="view iso-wrapper" id="view-iso">
         <div class="iso-toolbar no-print">
-          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b> <span class="badge bad" id="iso-lock-badge" hidden>🔒 Đã khóa</span><p class="muted">Dữ liệu lấy từ báo cáo của ngày đang chọn</p></div>
+          <div><b>Bản xem trước biểu mẫu lưu hồ sơ (khổ A4)</b> <span class="badge bad" id="iso-lock-badge" hidden>🔒 Đã khóa</span><p class="muted">Dữ liệu lấy từ báo cáo của ngày đang chọn · <b class="duplex-note">⚠ Nhớ chọn IN HAI MẶT</b></p></div>
           <div class="btn-row">
             <button class="btn btn-ghost btn-sm" data-goto="entry">← Sửa số liệu</button>
-            <button class="btn btn-primary btn-sm" onclick="window.print()">⎙ In / Xuất PDF</button>
+            <button class="btn btn-primary btn-sm" onclick="printISO()">⎙ In / Xuất PDF</button>
           </div>
         </div>
         <div id="iso-print-content" class="iso-sheet"></div>
@@ -371,16 +371,16 @@
         '. Bấm <b>Ctrl + F5</b> (điện thoại: tải lại trang) để tải bản mới nhất. <button onclick="location.reload(true)">Tải lại</button>';
     }, true);
   </script>
-  <script src="assets/js/config.js?v=20261221c"></script>
-  <script src="assets/js/data.js?v=20261221c"></script>
-  <script src="assets/js/db.js?v=20261221c"></script>
-  <script src="assets/js/charts.js?v=20261221c"></script>
-  <script src="assets/js/entry.js?v=20261221c"></script>
-  <script src="assets/js/dashboard.js?v=20261221c"></script>
-  <script src="assets/js/iso.js?v=20261221c"></script>
-  <script src="assets/js/slides.js?v=20261221c"></script>
-  <script src="assets/js/history.js?v=20261221c"></script>
-  <script src="assets/js/settings.js?v=20261221c"></script>
-  <script src="assets/js/main.js?v=20261221c"></script>
+  <script src="assets/js/config.js?v=20261223a"></script>
+  <script src="assets/js/data.js?v=20261223a"></script>
+  <script src="assets/js/db.js?v=20261223a"></script>
+  <script src="assets/js/charts.js?v=20261223a"></script>
+  <script src="assets/js/entry.js?v=20261223a"></script>
+  <script src="assets/js/dashboard.js?v=20261223a"></script>
+  <script src="assets/js/iso.js?v=20261223a"></script>
+  <script src="assets/js/slides.js?v=20261223a"></script>
+  <script src="assets/js/history.js?v=20261223a"></script>
+  <script src="assets/js/settings.js?v=20261223a"></script>
+  <script src="assets/js/main.js?v=20261223a"></script>
 </body>
 </html>

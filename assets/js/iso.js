@@ -28,10 +28,14 @@ function renderISOForm() {
     </table>`;
 
   /* III thiết bị gộp theo tổ */
+  /* Bản in chỉ liệt kê máy có vi phạm / lỗi (slide vẫn trình toàn bộ TTB) */
+  const devFlag = d => devHasVP(d) || m.devIssues.includes(d);
   const devHtml = LAB_TEAMS.map(t => {
-    const list = rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d));
+    const list = rep.tab3.devices.filter(d => d.team === t.id && !isBlankDevice(d) && devFlag(d));
     return list.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${list.length}" class="b">${t.name}</td>` : ''}<td>${v(d.name)}</td><td class="c">${e(d.ttb)}</td><td class="${devHasVP(d) ? 'b' : ''}">${isNone(d.moTa) ? 'Không' : e(d.moTa)}</td><td>${v(d.nhanDinh)}</td></tr>`).join('');
   }).join('');
+
+  const devBad = !!devHtml;
 
   /* III kho máu */
   const bloodHtml = BLOOD_PRODUCTS.map(p => BLOOD_ABO.map((g, gi) => {
@@ -46,8 +50,8 @@ function renderISOForm() {
     if (!rows.length) return `<tr><td class="b">${ti + 1}. ${t.name}</td><td class="i">—</td>${full ? '<td></td>' : '<td></td><td></td><td></td>'}<td class="c b">0</td></tr>`;
     return rows.map((x, ri) => {
       return `<tr>${ri === 0 ? `<td rowspan="${rows.length}" class="b">${ti + 1}. ${t.name}</td>` : ''}
-        <td>${e(x.label)}${x.count ? '' : ' <i>(không cộng tổng)</i>'}</td>
-        ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${fmtNum(xnRowTotal(rep, x))}</td>`}
+        ${x.count ? `<td>${e(x.label)}</td>` : `<td class="xn-child">+ ${e(x.label)} <i>(chỉ hiển thị)</i></td>`}
+        ${full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c">${x.count ? fmtNum(xnRowTotal(rep, x)) : ''}</td>`}
         ${ri === 0 ? `<td rowspan="${rows.length}" class="c b">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`;
     }).join('');
   }).join('');
@@ -114,12 +118,12 @@ function renderISOForm() {
 
     <div class="iso-section">
       <div class="iso-h">III. Báo cáo nhanh tình hình QLCL</div>
-      <p class="iso-sub">1. Tình hình nội kiểm</p>
-      <ul class="iso-check"><li class="${devOk ? 'on' : ''}">${devOk ? 'Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm' : `${m.qcViPham} máy có vi phạm nội kiểm; ${m.devIssues.length} thiết bị cần lưu ý`}.</li></ul>
+      <div class="iso-keep"><p class="iso-sub">1. Tình hình nội kiểm</p>
+      ${devBad ? `<ul class="iso-check"><li>${m.qcViPham} máy có vi phạm nội kiểm; ${m.devIssues.length} thiết bị cần lưu ý.</li></ul>
       <table class="iso-table sm">
         <thead><tr><th style="width:15%">Tổ</th><th style="width:27%">Thiết bị / Hệ thống</th><th style="width:13%">Tình trạng TTB</th><th>Mô tả vi phạm</th><th style="width:18%">Nhận định</th></tr></thead>
-        <tbody>${devHtml || '<tr><td colspan="5" class="c i">Không có dữ liệu thiết bị.</td></tr>'}</tbody>
-      </table>
+        <tbody>${devHtml}</tbody>
+      </table>` : '<ul class="iso-check"><li class="on">Toàn bộ thiết bị hoạt động tốt, không có vi phạm nội kiểm.</li></ul>'}</div>
       <p class="iso-sub">2. Hạ tầng / CNTT</p>
       <p>${v(rep.tab3.haTang, 'Không')}</p>
       <p class="iso-sub">3. Kho máu</p>
@@ -165,7 +169,7 @@ function renderISOForm() {
     <div class="iso-sign-wrap">
       <div class="iso-sign-date">Ngày ${dd} tháng ${mm} năm ${yyyy}</div>
       <div class="iso-sign-row single">
-        <div class="iso-sign-col"><div class="role">Trưởng khoa</div><div class="sign-space"></div><div>........................................</div></div>
+        <div class="iso-sign-col"><div class="role">Trưởng khoa</div><div class="sign-space"></div><div class="b">BS. Trịnh Thị Thu Hiền</div></div>
       </div>
     </div>
 
@@ -187,4 +191,10 @@ function guiPrintTable(rep, m) {
   return `<table class="iso-table sm">
     <thead><tr><th style="width:22%">Nơi gửi</th><th>Tên xét nghiệm</th><th style="width:9%">Số lượng</th><th style="width:9%">Đã trả</th><th style="width:9%">Còn chờ</th><th style="width:22%">Ghi chú</th></tr></thead>
     <tbody>${body}<tr class="shade"><td colspan="2" class="b">TỔNG GỬI MẪU ĐI</td><td class="c b">${m.extOut}</td><td class="c b">${m.extOut - m.extOutCho}</td><td class="c b">${m.extOutCho || ''}</td><td></td></tr></tbody></table>`;
+}
+
+/* In: nhắc in hai mặt trước khi mở hộp thoại in */
+function printISO() {
+  if (!confirm('⚠ NHỚ CHỌN IN HAI MẶT\n\nTrong hộp thoại in: chọn "In hai mặt" (Two-sided / Duplex – lật theo cạnh dài).\n\nBấm OK để mở hộp thoại in.')) return;
+  window.print();
 }

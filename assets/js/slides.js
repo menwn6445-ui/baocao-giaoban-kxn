@@ -281,8 +281,8 @@ function slideContent(cur) {
               <thead><tr><th>Tổ chuyên môn</th><th>Phân nhóm chi tiết</th>${m.full ? `<th class="c">${XN_24_LABEL}</th>` : `<th class="c">Hành chính<br/><small>06h–16h30</small></th><th class="c">Tua trực<br/><small>16h30–06h</small></th><th class="c">Cộng nhóm</th>`}<th class="c hl">Cộng tổ</th></tr></thead>
               <tbody>${LAB_TEAMS.map(t => { const rows = teamRows(rep, t.id); return rows.map((x, ri) => { const r = x; return `<tr class="${ri === 0 ? 'grp' : ''}">
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="b"><i class="dot" style="background:${t.color}"></i>${t.name}</td>` : ''}
-                <td class="sm">${e(r.label)}${x.count ? '' : ' <em>(không cộng tổng)</em>'}</td>
-                ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${fmtNum(xnRowTotal(rep, x))}</td>`}
+                ${x.count ? `<td class="sm">${e(r.label)}</td>` : `<td class="sm xn-child">+ ${e(r.label)} <em>(chỉ hiển thị)</em></td>`}
+                ${m.full ? `<td class="c">${fmtNum(x.full)}</td>` : `<td class="c">${fmtNum(x.hc)}</td><td class="c">${fmtNum(x.tt)}</td><td class="c b">${x.count ? fmtNum(xnRowTotal(rep, x)) : '<span class="cs-muted">—</span>'}</td>`}
                 ${ri === 0 ? `<td rowspan="${rows.length}" class="c hl xl">${fmtNum(m.teamTotals[t.id].total)}</td>` : ''}</tr>`; }).join(''); }).join('')}</tbody>
               <tfoot><tr><td colspan="2">TỔNG SẢN LƯỢNG TOÀN KHOA</td>${m.full ? '' : `<td class="c">${fmtNum(m.sumHC)}</td><td class="c">${fmtNum(m.sumTT)}</td>`}<td class="c">${fmtNum(m.grandTotal)}</td>${m.full ? '' : ''}<td class="c">${fmtNum(m.grandTotal)}</td></tr></tfoot>
             </table>
@@ -695,9 +695,9 @@ function weekendSlideList(days) {
 
   /* 7. Số lượng XN */
   const xnBody = LAB_TEAMS.map(t => {
-    const labels = [...new Set(W.flatMap(w => (w.rep ? teamRows(w.rep, t.id).filter(r => r.count).map(r => r.label) : [])))];
+    const labels = [...new Map(W.flatMap(w => (w.rep ? teamRows(w.rep, t.id).map(r => [r.label, r.count]) : []))).entries()];
     const team = numRow(`<i class="dot" style="background:${t.color}"></i>${t.name}`, w => w.m.teamTotals[t.id].total, { cls: 'grp em' });
-    return team + labels.map(l => numRow(`<span class="sub">${e(l)}</span>`, w => { const r = teamRows(w.rep, t.id).find(x => x.label === l); return r ? xnRowTotal(w.rep, r) : 0; })).join('');
+    return team + labels.map(([l, cnt]) => numRow(cnt ? `<span class="sub">${e(l)}</span>` : `<span class="sub child">+ ${e(l)} <em>(chỉ hiển thị)</em></span>`, w => { const r = teamRows(w.rep, t.id).find(x => x.label === l); return r ? xnRowTotal(w.rep, r) : 0; }, { sum: cnt })).join('');
   }).join('');
   push(7, 'Số lượng XN', `${hnTitle(7, 'IV.2 Số lượng xét nghiệm', range)}
     <div class="hn-body"><div class="hn-card flush"><table class="hn-table wk xnw">${head('<th>Tổ / phân nhóm</th>')}<tbody>${xnBody}</tbody>
