@@ -200,6 +200,13 @@ function initEntry() {
   /* ---- IV.3 Ca bệnh đặc biệt ---- */
   document.getElementById('btn-add-case').addEventListener('click', addCaseCard);
   const cc = document.getElementById('cases-container');
+  /* Một số trình duyệt chỉ báo 'change' cho ô giờ / ngày */
+  cc.addEventListener('change', e => {
+    const el = e.target;
+    if (!el.dataset.dt || el.dataset.caseIdx === undefined) return;
+    const c = getCurrentReport().tab5[Number(el.dataset.caseIdx)], v = tmDateTimeValue(el);
+    if (c.tm[el.dataset.key] !== v) { c.tm[el.dataset.key] = v; persistDB('tab5'); }
+  });
   cc.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.caseIdx === undefined || el.type === 'checkbox') return;
@@ -215,7 +222,7 @@ function initEntry() {
       return;
     }
     if (el.dataset.xnTeam !== undefined) { c.xnTen[el.dataset.xnTeam][Number(el.dataset.xnK)].kq = el.value; persistDB('tab5'); return; }
-    if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.value;
+    if (el.dataset.group === 'tm') c.tm[el.dataset.key] = el.dataset.dt ? tmDateTimeValue(el) : el.value;
     else c[el.dataset.key] = el.value;
     persistDB('tab5');
   });
@@ -870,6 +877,20 @@ function sortCurrentCases() {
   if (s.some((c, i) => c !== rep.tab5[i])) { rep.tab5.splice(0, rep.tab5.length, ...s); return true; }
   return false;
 }
+/* Thời gian truyền máu: ô Giờ + ô Ngày riêng (dễ nhập hơn ô ngày-giờ gộp, không mất khi chưa điền đủ) */
+function tmDateTimeHtml(c, idx, k, label) {
+  const m = String(c.tm[k] || '').match(/^(\d{4}-\d{2}-\d{2})?T?(\d{2}:\d{2})?/) || [];
+  const at = `data-case-idx="${idx}" data-group="tm" data-key="${k}"`;
+  return `<div class="field sm"><span>${label}</span><div class="dt-pair">
+    <input type="time" class="dt-time" value="${m[2] || ''}" ${at} data-dt="time" title="Giờ" />
+    <input type="date" class="dt-date" value="${m[1] || ''}" ${at} data-dt="date" title="Ngày (tự điền ngày báo cáo khi nhập giờ)" /></div></div>`;
+}
+function tmDateTimeValue(el) {
+  const box = el.closest('.dt-pair');
+  const tEl = box.querySelector('.dt-time'), dEl = box.querySelector('.dt-date');
+  if (tEl.value && !dEl.value) dEl.value = currentDate;
+  return dEl.value || tEl.value ? `${dEl.value}T${tEl.value}` : '';
+}
 function renderCasesList() {
   const rep = getCurrentReport();
   sortCurrentCases(); /* luôn hiển thị theo thứ tự HSTC-CC → Sơ sinh → Khoa khác */
@@ -921,7 +942,7 @@ function renderCasesList() {
           ${t.id === 'hhtm' ? `<tr class="tm-row">
             <td class="case-team" style="--team:${t.color}"><label class="mini-check tm-check"><input type="checkbox" data-case-idx="${idx}" ${c.truyenMau ? 'checked' : ''} />🩸 Truyền máu</label></td>
             <td data-prev="${idx}-tm">${casePrevCell(prev.tm)}</td>
-            <td>${c.truyenMau ? `<div class="tm-grid">${TM_FIELDS.map(([k, l, type, phd]) => `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}</div>` : '<span class="muted small">Tích “Truyền máu” nếu có truyền trong ca trực</span>'}</td></tr>` : ''}${t.id === 'vs' ? ncRowsHtml(c, idx, t.color) : ''}`).join('')}
+            <td>${c.truyenMau ? `<div class="tm-grid">${TM_FIELDS.map(([k, l, type, phd]) => type === 'datetime-local' ? tmDateTimeHtml(c, idx, k, l) : `<label class="field sm"><span>${l}</span><input type="${type}" value="${escapeHtml(c.tm[k])}" data-case-idx="${idx}" data-group="tm" data-key="${k}" ${phd ? `placeholder="${phd}"` : ''} /></label>`).join('')}</div>` : '<span class="muted small">Tích “Truyền máu” nếu có truyền trong ca trực</span>'}</td></tr>` : ''}${t.id === 'vs' ? ncRowsHtml(c, idx, t.color) : ''}`).join('')}
         </tbody></table></div>
     </div>`;
   }).join('');

@@ -988,3 +988,8 @@ button.src-tag:disabled{cursor:not-allowed}
 .hn-table.xnt td.xn-child { padding-left: 46px; }
 .hn-table.xnt td.xn-child em, .hn-table.wk .sub.child em { font-style: normal; font-size: 17px; color: #0b6fb8; }
 .hn-table.wk .sub.child { padding-left: 64px; }
+.dt-pair { display: flex; gap: 6px; }
+.dt-pair .dt-time { flex: 0 0 110px; }
+.dt-pair .dt-date { flex: 1; min-width: 0; }
+.tm-grid { grid-template-columns: 1.35fr 1.35fr 1fr 1fr 1fr; }
+@media (max-width: 1100px) { .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

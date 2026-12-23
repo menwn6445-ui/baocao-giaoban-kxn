@@ -274,7 +274,7 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
     tabs.forEach(t => setBase(date, t, JSON.stringify(payload[t])));
     persistBase();
     localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
-    if (mergedTabs.length) { showToast('🔀 Máy khác vừa lưu cùng ngày – đã GỘP hai bản, không mất dữ liệu của ai.'); if (date === currentDate) renderCurrentView(); }
+    if (mergedTabs.length) { showToast('🔀 Máy khác vừa lưu cùng ngày – đã GỘP hai bản, không mất dữ liệu của ai.'); if (date === currentDate) renderWhenIdle(); }
     /* mục bị sửa tiếp trong lúc đang gửi → vẫn giữ trạng thái chưa lưu */
     const still = (dirtyTabs[date] || []).filter(t => !tabs.includes(t) || JSON.stringify(rep[t]) !== snap[t]);
     if (still.length) dirtyTabs[date] = still; else delete dirtyTabs[date];
@@ -282,7 +282,7 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
     if (rep.sample) delete rep.sample;
     syncedDates.add(date); persistSynced();
     updateSaveState();
-    if (merged && date === currentDate) renderCurrentView();
+    if (merged && date === currentDate) renderWhenIdle();
     toast(`✅ Đã lưu báo cáo ngày ${formatDateVN(date)} lên CSDL dùng chung`);
     if (silent && date === currentDate && !isDirty(date)) setSaveStatus(`Đã tự lưu CSDL chung ✓ ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
     return true;
@@ -369,8 +369,7 @@ async function fetchMonths(months, { force = false, quiet = true } = {}) {
 async function syncAround(date = currentDate, opts = {}) {
   const ym = date.slice(0, 7);
   const changed = await fetchMonths([prevMonth(ym), ym], opts);
-  const typing = !isLocked(date) && currentView === 'entry' && document.activeElement && document.getElementById('view-entry').contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
-  if (changed && !typing) renderCurrentView();
+  if (changed) renderWhenIdle();
   return changed;
 }
 
@@ -508,4 +507,20 @@ function updateSaveState(isError = false, msg = '') {
   if (isError) { setSaveStatus(msg || 'Chưa lưu lên CSDL!', true); return; }
   if (dirty) setSaveStatus(dbUrl() ? 'Đang chờ tự lưu…' : 'Đã lưu trên máy', dbUrl() ? 'warn' : false);
   else setSaveStatus(dbUrl() ? 'Đã lưu CSDL chung ✓' : 'Đã lưu trên máy');
+}
+
+/* Vẽ lại trang do dữ liệu nền (tự lưu / máy khác) → KHÔNG vẽ lại khi người dùng đang nhập trên form
+   (đang ở trong ô nhập, hoặc vừa gõ trong 8 giây) – đợi rảnh rồi mới vẽ, tránh mất chữ đang gõ dở */
+let lastEntryInput = 0, idleRenderTimer = null;
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#view-entry')) lastEntryInput = Date.now(); }, true);
+function entryBusy() {
+  if (typeof currentView === 'undefined' || currentView !== 'entry' || isLocked(currentDate)) return false;
+  const a = document.activeElement;
+  const inForm = a && a !== document.body && document.getElementById('view-entry')?.contains(a) && a.matches('input, textarea, select');
+  return inForm || Date.now() - lastEntryInput < 8000;
+}
+function renderWhenIdle() {
+  clearTimeout(idleRenderTimer);
+  if (!entryBusy()) { renderCurrentView(); return; }
+  idleRenderTimer = setTimeout(renderWhenIdle, 3000);
 }

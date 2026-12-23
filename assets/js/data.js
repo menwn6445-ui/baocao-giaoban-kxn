@@ -383,8 +383,10 @@ const TM_FIELDS = [
 ];
 /* '2026-12-09T14:30' → '14:30 09/12/2026' */
 function fmtDateTime(v) {
-  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
-  return m ? `${m[4]} ${m[3]}/${m[2]}/${m[1]}` : String(v || '');
+  const s = String(v || '');
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})?/);
+  if (m) return `${m[4] ? m[4] + ' ' : ''}${m[3]}/${m[2]}/${m[1]}`;
+  return s.replace(/^T(?=\d{2}:\d{2})/, '');
 }
 
 function createEmptyDayReport(dateStr) {
