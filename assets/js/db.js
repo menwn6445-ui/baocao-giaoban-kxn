@@ -271,7 +271,7 @@ async function saveReport(date = currentDate, { silent = false } = {}) {
         curSrv = (again.reports || {})[date] || {};
       }
     }
-    tabs.forEach(t => setBase(date, t, JSON.stringify(payload[t])));
+    tabs.forEach(t => setBase(date, t, snap[t]));   // bản gốc = đúng bản ĐÃ GỬI (không lấy bản đang gõ tiếp, tránh lần lưu sau xóa nhầm chữ vừa gõ)
     persistBase();
     localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(reportsDB));
     if (mergedTabs.length) { showToast('🔀 Máy khác vừa lưu cùng ngày – đã GỘP hai bản, không mất dữ liệu của ai.'); if (date === currentDate) renderWhenIdle(); }
